@@ -5,7 +5,7 @@ export default function Page() {
   // const [switchAuth, setSwitchAuth] = useState(false);
 
   return (
-    <main className="flex flex-row h-svh">
+    <main className="flex flex-row h-svh overflow-hidden">
       <div
         className="w-[65vw] text-white
        bg-gradient-to-br from-[#4643B5] to-[#131890] hidden md:flex"

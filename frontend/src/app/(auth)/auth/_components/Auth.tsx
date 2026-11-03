@@ -7,7 +7,6 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import NProgress from "nprogress";
-import { useTheme } from "@/context/ThemeContext";
 import { isValidEmail } from "@/utils/validation";
 import BasicTextInput from "./BasicTextInput";
 import { toast } from "@/utils/toast";
@@ -26,7 +25,6 @@ export default function Auth() {
   const [forgotPassword, setForgotPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const setEmailToStore = useUserStore((s) => s.setEmail);
-  const { setTheme } = useTheme();
   const clearUserData = useUserStore((s) => s.clearUserData);
 
   async function handleSubmit(e?: React.FormEvent | any) {
@@ -128,7 +126,6 @@ export default function Auth() {
     }
     f();
     clearUserData();
-    setTheme("light");
   }, []);
 
   useEffect(() => {
@@ -165,23 +162,23 @@ export default function Auth() {
 
   const ErrorBanner = () =>
     error ? (
-      <div className="w-full text-sm text-red-500 bg-red-50 border border-red-200 rounded-md px-3 py-2 text-center">
+      <div className="w-full text-sm text-red-500 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-md px-3 py-2 text-center">
         {error}
       </div>
     ) : null;
 
   if (forgotPassword) {
     return (
-      <div className="flex-1 backgroundColor flex flex-col items-center sm:w-[35dvw] text-light-textPrimary">
-        <main className="w-3/4 sm:w-[80%] pt-[25%]">
+      <div className="flex-1 bg-light-backgroundColor dark:bg-dark-background flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
+        <main className="w-3/4 sm:w-[80%] pt-[25%] pb-20">
           <div className="mb-[13%]">
             <Logo variant="full" size={38} />
           </div>
           <ForgotPassword />
-          <p className="text-center mt-6">
+          <p className="text-center mt-6 text-zinc-600 dark:text-zinc-400">
             Remember your password?{" "}
             <b
-              className="cursor-pointer"
+              className="cursor-pointer font-bold text-zinc-900 dark:text-zinc-100"
               onClick={() => setForgotPassword(false)}
             >
               <u>Back to Login</u>
@@ -195,19 +192,19 @@ export default function Auth() {
   return (
     <>
       {switchAuth ? (
-        <div className="flex-1 backgroundColor flex flex-col items-center sm:w-[35dvw] text-light-textPrimary ">
+        <div className="flex-1 bg-light-backgroundColor dark:bg-dark-background flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
           <main className="w-3/4 sm:w-[80%]">
             <div className="pt-[25%]">
               <Logo variant="full" size={38} />
             </div>
-            <h1 className="text-textPrimary text-3xl font-bold pt-[13%]">
+            <h1 className="text-zinc-900 dark:text-zinc-100 text-3xl font-bold pt-[13%]">
               Welcome Back!
             </h1>
-            <div className="py-[7%]">
+            <div className="py-[7%] text-zinc-600 dark:text-zinc-400">
               <p className="text-base tracking-wide ">
                 Don’t have an account ?{" "}
                 <b
-                  className="cursor-pointer whitespace-nowrap"
+                  className="cursor-pointer whitespace-nowrap font-bold text-zinc-900 dark:text-zinc-100"
                   onClick={() =>
                     !isLoading ? setSwitchAuth((prev) => !prev) : null
                   }
@@ -215,7 +212,7 @@ export default function Auth() {
                   <u>Create a new account now.</u>
                 </b>
               </p>
-              <p className="text-base tracking-wide">
+              <p className="text-base tracking-wide mt-0.5">
                 It’s free takes less than a minute.
               </p>
             </div>
@@ -242,36 +239,36 @@ export default function Auth() {
                 type="submit"
                 isLoading={isLoading}
                 isDisabled={isLoading}
-                className="justify-center w-full py-3.5 mb-6 text-white rounded-md bg-light-buttonPrimary hover:bg-buttonHover"
+                className="justify-center w-full py-3.5 mb-6 text-white rounded-md bg-light-buttonPrimary dark:bg-dark-buttonPrimary hover:opacity-90"
               >
                 Login Now
               </Button>
-              <p className="text-center">
-                Forget Password ?
+              <p className="text-center text-zinc-600 dark:text-zinc-400">
+                Forget Password ?{" "}
                 <b
-                  className="cursor-pointer"
+                  className="cursor-pointer font-bold text-zinc-900 dark:text-zinc-100"
                   onClick={() => setForgotPassword(true)}
                 >
-                  <u> Click here</u>
+                  <u>Click here</u>
                 </b>
               </p>
             </form>
           </main>
         </div>
       ) : (
-        <div className="flex-1 backgroundColor flex flex-col items-center sm:w-[35dvw] text-light-textPrimary">
+        <div className="flex-1 bg-light-backgroundColor dark:bg-dark-background flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
           <main className="w-3/4 sm:w-[80%]">
             <div className="pt-[25%]">
               <Logo variant="full" size={38} />
             </div>
-            <h1 className="text-textPrimary text-3xl font-bold pt-[13%]">
+            <h1 className="text-zinc-900 dark:text-zinc-100 text-3xl font-bold pt-[13%]">
               Create Your Account
             </h1>
-            <div className="py-[7%]">
+            <div className="py-[7%] text-zinc-600 dark:text-zinc-400">
               <p className="text-base tracking-wide ">
-                Already have an account ?
+                Already have an account ?{" "}
                 <b
-                  className="cursor-pointer whitespace-nowrap"
+                  className="cursor-pointer whitespace-nowrap font-bold text-zinc-900 dark:text-zinc-100"
                   onClick={() =>
                     !isLoading ? setSwitchAuth((prev) => !prev) : null
                   }
@@ -279,7 +276,7 @@ export default function Auth() {
                   <u>Login now.</u>
                 </b>
               </p>
-              <p className="text-base tracking-wide">
+              <p className="text-base tracking-wide mt-0.5">
                 It’s free takes less than a minute.
               </p>
             </div>
@@ -317,7 +314,7 @@ export default function Auth() {
                 type="submit"
                 isLoading={isLoading}
                 isDisabled={isLoading}
-                className="justify-center w-full py-3.5 mb-6 text-white rounded-md bg-light-buttonPrimary hover:bg-buttonHover"
+                className="justify-center w-full py-3.5 mb-6 text-white rounded-md bg-light-buttonPrimary dark:bg-dark-buttonPrimary hover:opacity-90"
               >
                 Sign Up Now
               </Button>

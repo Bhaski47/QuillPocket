@@ -22,8 +22,7 @@ export default function BasicTextInput({
   return (
     <div
       onKeyDown={(k) => k.key === "Enter" && submit()}
-      style={{ colorScheme: "light" }}
-      className={`w-full border-0 border-b-2 border-b-black px-2 py-2 outline-none rounded-none sm:rounded-none flex justify-between ${className ?? ""}`}
+      className={`w-full border-0 border-b-2 border-b-black dark:border-b-white/40 focus-within:border-b-light-buttonPrimary dark:focus-within:border-b-dark-buttonPrimary px-2 py-2 outline-none rounded-none sm:rounded-none flex justify-between transition-colors ${className ?? ""}`}
     >
       <input
         ref={inputRef}
@@ -34,12 +33,11 @@ export default function BasicTextInput({
         autoComplete={autoComplete}
         value={value}
         onChange={onChange}
-        style={{ colorScheme: "light" }}
-        className="w-full bg-transparent text-light-textPrimary placeholder:text-[#8C8C8C] outline-none"
+        className="w-full bg-transparent text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 font-medium outline-none"
       />
       {isPassword && (
         <div
-          className="self-end cursor-pointer text-light-textPrimary"
+          className="self-end cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
           onClick={() => setShowPassword((prev) => !prev)}
         >
           {showPassword ? <FaRegEye size={18} /> : <FaRegEyeSlash size={18} />}

@@ -242,7 +242,12 @@ html {
   box-shadow: 0 0 0 2px #333232;
 }
 
-.formField span.filled,
+.formField span.filled {
+  transform: translateY(-2.3rem) translateX(-0.4rem) scale(0.95);
+  transition: 0.3s ease-in-out;
+  color: #333232;
+}
+
 .darkformField span.filled {
   transform: translateY(-2.3rem) translateX(-0.4rem) scale(0.95);
   transition: 0.3s ease-in-out;

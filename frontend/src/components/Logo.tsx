@@ -105,8 +105,8 @@ export default function Logo({
     >
       {LogoIcon}
       <span className={`font-extrabold tracking-tight text-xl sm:text-2xl ${textClass} flex items-center`}>
-        <span>Note</span>
-        <span className="font-black ml-0.5">Quick</span>
+        <span>NoteQuick</span>
+        {/* <span className="font-black ml-0.5">Quick</span> */}
       </span>
     </div>
   );
