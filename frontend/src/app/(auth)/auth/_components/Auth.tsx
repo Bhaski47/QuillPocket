@@ -11,6 +11,7 @@ import { useTheme } from "@/context/ThemeContext";
 import { isValidEmail } from "@/utils/validation";
 import BasicTextInput from "./BasicTextInput";
 import { toast } from "@/utils/toast";
+import Logo from "@/components/Logo";
 
 export default function Auth() {
   const router = useRouter();
@@ -173,9 +174,9 @@ export default function Auth() {
     return (
       <div className="flex-1 backgroundColor flex flex-col items-center sm:w-[35dvw] text-light-textPrimary">
         <main className="w-3/4 sm:w-[80%] pt-[25%]">
-          <h1 className="text-textPrimary text-3xl font-bold mb-[13%]">
-            NOTEQUICK
-          </h1>
+          <div className="mb-[13%]">
+            <Logo variant="full" size={38} />
+          </div>
           <ForgotPassword />
           <p className="text-center mt-6">
             Remember your password?{" "}
@@ -196,9 +197,9 @@ export default function Auth() {
       {switchAuth ? (
         <div className="flex-1 backgroundColor flex flex-col items-center sm:w-[35dvw] text-light-textPrimary ">
           <main className="w-3/4 sm:w-[80%]">
-            <h1 className="text-textPrimary text-3xl font-bold pt-[25%]">
-              NOTEQUICK
-            </h1>
+            <div className="pt-[25%]">
+              <Logo variant="full" size={38} />
+            </div>
             <h1 className="text-textPrimary text-3xl font-bold pt-[13%]">
               Welcome Back!
             </h1>
@@ -260,9 +261,9 @@ export default function Auth() {
       ) : (
         <div className="flex-1 backgroundColor flex flex-col items-center sm:w-[35dvw] text-light-textPrimary">
           <main className="w-3/4 sm:w-[80%]">
-            <h1 className="text-textPrimary text-3xl font-bold pt-[25%]">
-              NOTEQUICK
-            </h1>
+            <div className="pt-[25%]">
+              <Logo variant="full" size={38} />
+            </div>
             <h1 className="text-textPrimary text-3xl font-bold pt-[13%]">
               Create Your Account
             </h1>

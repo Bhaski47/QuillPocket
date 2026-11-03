@@ -6,6 +6,7 @@ import NavigateButton from "../NavigateButton";
 import { HiOutlineMenuAlt1 } from "react-icons/hi";
 import NameBox from "./NameBox";
 import LogOutButton from "./LogOutButton";
+import Logo from "../Logo";
 import { useUserStore } from "@/store/useUserStore";
 import { usePathname } from "next/navigation";
 
@@ -27,7 +28,7 @@ export default function SideBar() {
   return (
     <div>
       <div className="sm:hidden flex items-center justify-between px-4 py-3 border-b dark:border-dark-borderDivider">
-        <h1 className="text-xl font-bold">NOTEQUICK</h1>
+        <Logo variant="full" size={26} />
         <HiOutlineMenuAlt1
           size={26}
           className="cursor-pointer"
@@ -50,7 +51,7 @@ export default function SideBar() {
         `}
       >
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-textPrimary">NOTEQUICK</h1>
+          <Logo variant="full" size={32} />
           <span
             className="sm:hidden cursor-pointer text-xl"
             onClick={() => setOpen(false)}
