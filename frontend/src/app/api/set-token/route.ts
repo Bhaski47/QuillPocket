@@ -9,7 +9,7 @@ export async function POST(request: Request) {
     response.cookies.set({
       name: 'token',
       value: token,
-      sameSite: 'strict',
+      sameSite: 'lax',
       path: '/',
       maxAge: 86400,
     });

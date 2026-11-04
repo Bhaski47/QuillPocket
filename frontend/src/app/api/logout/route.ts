@@ -9,7 +9,7 @@ export async function GET() {
     maxAge: 0,
     path: "/",
     expires: new Date(0),
-    sameSite: "strict",
+    sameSite: "lax",
     httpOnly: true,
   });
 

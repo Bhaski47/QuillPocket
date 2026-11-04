@@ -2,17 +2,38 @@ import { Manrope } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/provider/ThemeProvider";
 import SideBar from "@/components/SideBar/SideBar";
-import { Metadata } from "next";
+import PWAInstallBanner from "@/components/PWAInstallBanner";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import { Metadata, Viewport } from "next";
 
 const manrope = Manrope({
   subsets: ["latin"],
   variable: "--font-manrope",
 });
 
+export const viewport: Viewport = {
+  themeColor: "#6457F9",
+  width: "device-width",
+  initialScale: 1,
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL("https://notequick.vercel.app"),
 
+  title: {
+    default: "NoteQuick",
+    template: "%s | NoteQuick",
+  },
+
   description: "Fast and simple note-taking app",
+
+  manifest: "/manifest.json",
+
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "NoteQuick",
+  },
 
   openGraph: {
     title: "NoteQuick",
@@ -48,9 +69,25 @@ export const metadata: Metadata = {
         url: "/favicon.ico",
         sizes: "any",
       },
+      {
+        url: "/icons/icon-192.png",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        url: "/icons/icon-512.png",
+        sizes: "512x512",
+        type: "image/png",
+      },
     ],
     shortcut: "/favicon.svg",
-    apple: "/apple-icon.png",
+    apple: [
+      {
+        url: "/apple-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
   },
 };
 
@@ -62,6 +99,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#6457F9" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="NoteQuick" />
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
         <link
           rel="icon"
@@ -81,6 +123,8 @@ export default function RootLayout({
       <body
         className={`${manrope.variable} bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary min-h-dvh`}
       >
+        <ServiceWorkerRegister />
+        <PWAInstallBanner />
         <SideBar />
         <Providers>{children}</Providers>
       </body>
