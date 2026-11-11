@@ -25,7 +25,6 @@ export default function Auth() {
   const [forgotPassword, setForgotPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const setEmailToStore = useUserStore((s) => s.setEmail);
-  const clearUserData = useUserStore((s) => s.clearUserData);
 
   async function handleSubmit(e?: React.FormEvent | any) {
     if (e && typeof e.preventDefault === "function") {
@@ -120,13 +119,7 @@ export default function Auth() {
     }
   }
 
-  useEffect(() => {
-    async function f() {
-      await axios.get("/api/logout");
-    }
-    f();
-    clearUserData();
-  }, []);
+  // Session cleanup removed — logout only happens via explicit user action (LogOutButton)
 
   useEffect(() => {
     const syncAutofill = () => {
