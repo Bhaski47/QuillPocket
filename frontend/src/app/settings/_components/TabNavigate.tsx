@@ -4,6 +4,7 @@ import { useState } from "react";
 import DetailsContent from "./DetailsContent";
 import PersonalContent from "./PersonalContent";
 import AppearanceContent from "./AppearanceContent";
+import NotesSettings from "./NotesSettings";
 import AccountContent from "./AccountContent";
 import { TabNavigateProps } from "@/types";
 
@@ -31,6 +32,7 @@ export default function TabNavigate({ userDetails }: TabNavigateProps) {
             title="Appearance"
             style={{ fontSize: "1.1rem" }}
           />
+          <Tab key="Notes" title="Notes" style={{ fontSize: "1.1rem" }} />
           <Tab key="Account" title="Account" style={{ fontSize: "1.1rem" }} />
         </Tabs>
       </div>
@@ -40,6 +42,7 @@ export default function TabNavigate({ userDetails }: TabNavigateProps) {
         )}
         {activeKey === "Personal" && <PersonalContent />}
         {activeKey === "Appearance" && <AppearanceContent />}
+        {activeKey === "Notes" && <NotesSettings enabled={userDetails.noteAutosave ?? false} />}
         {activeKey === "Account" && (
           <AccountContent userDetails={userDetails} />
         )}

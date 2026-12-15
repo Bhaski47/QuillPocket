@@ -11,7 +11,7 @@ export default async function NotesPage() {
   return (
     <main className="min-h-dvh px-4 py-8 sm:ml-[15%] sm:px-10">
       {user && <UserStoreInit user={user} />}
-      <Notes />
+      <Notes autosave={user?.noteAutosave ?? false} />
     </main>
   );
 }

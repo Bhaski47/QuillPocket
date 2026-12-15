@@ -1,21 +1,25 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { MdCheck, MdOutlineDelete, MdOutlinePushPin, MdPushPin, MdClose } from "react-icons/md";
 import { isConflict, newNote, removeNote, saveNote, type Note } from "./api";
+import NoteTags from "./NoteTags";
 import { toast } from "@/utils/toast";
 
 type Props = {
   initial: Note;
+  autosave: boolean;
+  suggestions: string[];
   onSaved: (note: Note) => void;
   onClose: (reload?: boolean) => void;
 };
 
 const iconButton = "grid size-10 place-items-center rounded-lg hover:bg-zinc-500/10 focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-40";
 
-export default function NoteEditor({ initial, onSaved, onClose }: Props) {
+export default function NoteEditor({ initial, autosave, suggestions, onSaved, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(initial);
-  const [status, setStatus] = useState<"clean" | "pending" | "failed" | "conflict">("clean");
+  const [status, setStatus] = useState<"clean" | "dirty" | "pending" | "failed" | "conflict">("clean");
   const [busy, setBusy] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const latest = useRef(initial);
   const saved = useRef(initial);
@@ -60,6 +64,16 @@ export default function NoteEditor({ initial, onSaved, onClose }: Props) {
     latest.current = { ...latest.current, ...patch };
     setDraft(latest.current);
     if (status === "conflict") return;
+    if (!autosave) {
+      const original = saved.current;
+      const next = latest.current;
+      const unchanged = next.title === original.title && next.body === original.body &&
+        next.pinned === original.pinned && next.tags.length === original.tags.length &&
+        next.tags.every((tag, index) => tag === original.tags[index]);
+      if (unchanged) latest.current = original;
+      setStatus(unchanged ? "clean" : "dirty");
+      return;
+    }
     setStatus("pending");
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(flush, 550);
@@ -67,7 +81,7 @@ export default function NoteEditor({ initial, onSaved, onClose }: Props) {
 
   // Client-side Back navigation can unmount the modal before the debounce expires.
   const flushOnLeave = useEffectEvent(() => {
-    if (status === "pending" && latest.current !== saved.current) void flush();
+    if (autosave && status === "pending" && latest.current !== saved.current) void flush();
   });
 
   useEffect(() => {
@@ -97,9 +111,18 @@ export default function NoteEditor({ initial, onSaved, onClose }: Props) {
     };
   }, [status]);
 
-  async function close() {
+  function close() {
     if (busy || status === "conflict") return;
     if (confirmDelete) return setConfirmDelete(false);
+    if (confirmDiscard) return setConfirmDiscard(false);
+    if (status === "clean") return onClose();
+    if (!autosave || status === "failed") return setConfirmDiscard(true);
+    void saveAndClose();
+  }
+
+  async function saveAndClose() {
+    if (busy || status === "conflict") return;
+    setConfirmDiscard(false);
     setBusy(true);
     if (await flush()) onClose();
     else setBusy(false);
@@ -118,6 +141,8 @@ export default function NoteEditor({ initial, onSaved, onClose }: Props) {
     }
   }
 
+  const locked = busy || confirmDelete || confirmDiscard;
+  const empty = draft.revision === null && !draft.title.trim() && !draft.body.trim();
   const problem = status === "failed" || status === "conflict";
   return (
     <dialog ref={dialog} aria-label="Note editor" onCancel={(e) => { e.preventDefault(); void close(); }}
@@ -126,9 +151,9 @@ export default function NoteEditor({ initial, onSaved, onClose }: Props) {
       <div className="flex max-h-[90dvh] flex-col p-4 sm:p-6">
         <div className="mb-3 flex items-center gap-1">
           <span role="status" className="mr-auto flex items-center gap-1 text-sm text-zinc-600 dark:text-zinc-300">
-            {problem ? "Unsaved" : status === "pending" ? "Saving…" : draft.revision === null ? "New note" : <><MdCheck /> Saved</>}
+            {problem || status === "dirty" ? "Unsaved" : status === "pending" ? "Saving…" : draft.revision === null ? "New note" : <><MdCheck /> Saved</>}
           </span>
-          <button type="button" className={iconButton} disabled={busy || confirmDelete}
+          <button type="button" className={iconButton} disabled={locked}
             aria-label={draft.pinned ? "Unpin note" : "Pin note"} title={draft.pinned ? "Unpin note" : "Pin note"}
             onClick={() => change({ pinned: !draft.pinned })}>
             {draft.pinned ? <MdPushPin size={21} className="text-light-buttonPrimary dark:text-violet-400" /> : <MdOutlinePushPin size={21} />}
@@ -136,25 +161,34 @@ export default function NoteEditor({ initial, onSaved, onClose }: Props) {
           <button type="button" className={iconButton} disabled={busy || status === "conflict"} aria-label="Close note" onClick={close}><MdClose size={22} /></button>
         </div>
         <input autoFocus aria-label="Note title" maxLength={255} placeholder="Title" value={draft.title}
-          readOnly={busy || confirmDelete} onChange={(e) => change({ title: e.target.value })}
+          readOnly={locked} onChange={(e) => change({ title: e.target.value })}
           className="mb-3 w-full bg-transparent text-2xl font-bold tracking-tight" />
         <textarea aria-label="Note body" maxLength={100000} placeholder="Start writing…" value={draft.body}
-          readOnly={busy || confirmDelete} onChange={(e) => change({ body: e.target.value })}
+          readOnly={locked} onChange={(e) => change({ body: e.target.value })}
           className="h-[42dvh] min-h-16 w-full resize-none bg-transparent leading-7" />
-        {problem && (
+        <NoteTags tags={draft.tags} suggestions={suggestions} disabled={locked}
+          onChange={(tags) => change({ tags })} />
+        {problem && !confirmDiscard && (
           <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             <p className="w-full text-rose-600 dark:text-rose-400">{status === "conflict" ? "This note changed elsewhere. Save your edits as a separate note." : "Couldn’t save. Your edits are still here."}</p>
             <button type="button" className="font-semibold underline" onClick={() => {
               if (status === "conflict") {
                 latest.current = { ...latest.current, noteId: newNote().noteId, revision: null };
               }
-              void flush();
+              if (autosave) void flush();
+              else void saveAndClose();
             }}>{status === "conflict" ? "Save a copy" : "Retry"}</button>
             <button type="button" className="underline" onClick={() => onClose(true)}>Discard changes</button>
           </div>
         )}
         <footer className="mt-4 flex flex-wrap items-center gap-3 border-t border-light-borderPrimary pt-3 text-sm dark:border-dark-borderSecondary">
-          {confirmDelete ? (
+          {confirmDiscard ? (
+            <>
+              <span className="mr-auto">Discard unsaved changes?</span>
+              <button type="button" onClick={() => setConfirmDiscard(false)}>Keep editing</button>
+              <button type="button" className="font-semibold text-rose-600 dark:text-rose-400" onClick={() => onClose()}>Discard</button>
+            </>
+          ) : confirmDelete ? (
             <>
               <span className="mr-auto">Delete this note?</span>
               <button type="button" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</button>
@@ -164,7 +198,9 @@ export default function NoteEditor({ initial, onSaved, onClose }: Props) {
             <>
               {draft.revision !== null && <button type="button" disabled={busy || status !== "clean"} aria-label="Delete note" title="Delete note"
                 className={iconButton + " hover:text-rose-600"} onClick={() => setConfirmDelete(true)}><MdOutlineDelete size={21} /></button>}
-              <button type="button" disabled={busy || status === "conflict"} className="ml-auto rounded-lg bg-light-buttonPrimary px-5 py-2.5 font-semibold text-white disabled:opacity-50 dark:bg-dark-buttonPrimary" onClick={close}>Done</button>
+              <button type="button" disabled={busy || status === "conflict" || (!autosave && empty)} className="ml-auto rounded-lg bg-light-buttonPrimary px-5 py-2.5 font-semibold text-white disabled:opacity-50 dark:bg-dark-buttonPrimary" onClick={saveAndClose}>
+                {autosave || (status === "clean" && draft.revision !== null) ? "Done" : "Save"}
+              </button>
             </>
           )}
         </footer>

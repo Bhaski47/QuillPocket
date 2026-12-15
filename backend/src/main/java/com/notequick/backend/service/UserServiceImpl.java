@@ -127,6 +127,7 @@ public class UserServiceImpl implements UserService{
         if (user.getCity() != null) u.setCity(optionalText(user.getCity()));
         if (user.getCountry() != null) u.setCountry(optionalText(user.getCountry()));
         if (user.getPhone() != null) u.setPhone(optionalText(user.getPhone()));
+        if (user.getNoteAutosave() != null) u.setNoteAutosave(user.getNoteAutosave());
         if (user.getShareProfile() != null) u.setShareProfile(user.getShareProfile());
         userJpaRepo.save(u);
     }

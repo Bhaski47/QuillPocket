@@ -78,7 +78,7 @@ test("page titles, sidebar alignment and responsive settings tabs", async ({ pag
   const tabs = page.getByRole("tablist", { name: "Settings" });
   for (const width of [1280, 458, 320]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const name of ["Details", "Personal", "Appearance", "Account"]) {
+    for (const name of ["Details", "Personal", "Appearance", "Notes", "Account"]) {
       const tab = tabs.getByRole("tab", { name, exact: true });
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");

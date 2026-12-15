@@ -9,6 +9,7 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -34,6 +35,14 @@ public class Note {
     @Column(nullable = false)
     private boolean pinned;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "json")
+    private List<String> tags;
+
+    public List<String> getTags() {
+        return tags == null ? List.of() : tags;
+    }
+
     @JsonIgnore
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
@@ -46,10 +55,11 @@ public class Note {
         this.userId = userId;
     }
 
-    public void edit(String title, String body, boolean pinned) {
+    public void edit(String title, String body, boolean pinned, List<String> tags) {
         this.title = title;
         this.body = body;
         this.pinned = pinned;
+        this.tags = tags;
         this.updatedAt = LocalDateTime.now(ZoneOffset.UTC);
     }
 }

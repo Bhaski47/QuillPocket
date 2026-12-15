@@ -5,11 +5,12 @@ export type Note = {
   title: string;
   body: string;
   pinned: boolean;
+  tags: string[];
   revision: number | null;
 };
 
 export function newNote(): Note {
-  return { noteId: crypto.randomUUID(), title: "", body: "", pinned: false, revision: null };
+  return { noteId: crypto.randomUUID(), title: "", body: "", pinned: false, tags: [], revision: null };
 }
 
 export async function loadNotes(signal?: AbortSignal) {

@@ -7,10 +7,11 @@ import { toast } from "@/utils/toast";
 import { isConflict, loadNotes, newNote, saveNote, type Note } from "./api";
 import NoteEditor from "./NoteEditor";
 
-export default function Notes() {
+export default function Notes({ autosave }: { autosave: boolean }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [filter, setFilter] = useState("");
   const [query, setQuery] = useState("");
   const [editor, setEditor] = useState<Note | null>(null);
   const [pinning, setPinning] = useState<string | null>(null);
@@ -55,9 +56,13 @@ export default function Notes() {
   }
 
   const search = query.trim().toLowerCase();
-  const visible = search ? notes.filter((note) =>
-    note.title.toLowerCase().includes(search) || note.body.toLowerCase().includes(search)
-  ) : notes;
+  const tags = [...new Set(notes.flatMap((note) => note.tags))].sort();
+  const activeTag = tags.includes(filter) ? filter : "";
+  const visible = notes.filter((note) =>
+    (!activeTag || note.tags.includes(activeTag)) &&
+    (!search || note.title.toLowerCase().includes(search) || note.body.toLowerCase().includes(search)
+      || note.tags.some((tag) => `#${tag}`.includes(search)))
+  );
   const pinned = visible.filter((n) => n.pinned);
   const others = visible.filter((n) => !n.pinned);
 
@@ -76,6 +81,13 @@ export default function Notes() {
                   className="flex min-h-36 h-full w-full flex-col gap-2 rounded-xl p-5 text-left [overflow-wrap:anywhere] focus-visible:ring-2 focus-visible:ring-violet-500">
                   <span className="line-clamp-2 w-full pr-8 font-bold">{note.title.trim() || "Untitled"}</span>
                   <span className="line-clamp-5 w-full whitespace-pre-wrap text-sm leading-6 text-zinc-600 dark:text-zinc-300">{note.body}</span>
+                  {note.tags.length > 0 && (
+                    <span className="mt-auto flex w-full flex-wrap gap-1.5 pt-2">
+                      {note.tags.map((tag) => (
+                        <span key={tag} className="rounded-md bg-violet-500/10 px-2 py-1 text-xs font-semibold text-violet-700 dark:text-violet-300">#{tag}</span>
+                      ))}
+                    </span>
+                  )}
                 </button>
                 <button type="button" aria-label={`${note.pinned ? "Unpin" : "Pin"} ${name}`}
                   title={note.pinned ? "Unpin note" : "Pin note"} disabled={!!pinning}
@@ -95,7 +107,7 @@ export default function Notes() {
     <div className="max-w-5xl">
       <header className="flex items-start justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">NOTES</h1>
-        <button type="button" disabled={loading || failed} onClick={() => { setQuery(""); setEditor(newNote()); }}
+        <button type="button" disabled={loading || failed} onClick={() => { setQuery(""); setFilter(""); setEditor(newNote()); }}
           className="flex h-10 items-center gap-2 rounded-lg bg-light-buttonPrimary px-4 text-sm font-semibold text-white shadow-sm hover:opacity-90 focus-visible:ring-2 focus-visible:ring-violet-400 disabled:opacity-50 dark:bg-dark-buttonPrimary">
           <LuPlus size={18} /> New Note
         </button>
@@ -105,6 +117,16 @@ export default function Notes() {
         <input type="search" aria-label="Search notes" placeholder="Search notes" value={query}
           onChange={(e) => setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm" />
       </label>
+      {tags.length > 0 && (
+        <div role="group" aria-label="Filter notes by tag" className="mt-4 flex flex-wrap gap-2">
+          {["", ...tags].map((tag) => (
+            <button key={tag} type="button" aria-pressed={activeTag === tag} onClick={() => setFilter(tag)}
+              className="max-w-full rounded-full border border-light-borderPrimary px-3 py-1.5 text-sm font-medium [overflow-wrap:anywhere] aria-pressed:border-transparent aria-pressed:bg-light-buttonActive aria-pressed:text-white focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-dark-borderSecondary dark:aria-pressed:bg-dark-buttonActive">
+              {tag ? `#${tag}` : "All tags"}
+            </button>
+          ))}
+        </div>
+      )}
       {loading ? <p role="status" className="mt-8">Loading notes…</p> : failed ? (
         <div role="alert" className="mt-8">Couldn’t load your notes. <button className="underline" onClick={() => refresh()}>Try again</button></div>
       ) : visible.length ? (
@@ -119,7 +141,7 @@ export default function Notes() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">{search ? "Try a different search." : "Create a note to start writing."}</p>
         </div>
       )}
-      {editor && <NoteEditor initial={editor} onSaved={update} onClose={(reload) => {
+      {editor && <NoteEditor initial={editor} autosave={autosave} suggestions={tags} onSaved={update} onClose={(reload) => {
         setEditor(null);
         if (reload) refresh();
       }} />}

@@ -122,7 +122,7 @@ export default function Auth() {
 
   if (forgotPassword) {
     return (
-      <div className="flex-1 bg-light-backgroundColor dark:bg-dark-background flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
+      <div className="flex-1 auth-panel flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
         <main className="w-3/4 sm:w-[80%] pt-[25%] pb-20">
           <div className="mb-[13%]">
             <Logo variant="full" size={38} />
@@ -145,7 +145,7 @@ export default function Auth() {
   return (
     <>
       {switchAuth ? (
-        <div className="flex-1 bg-light-backgroundColor dark:bg-dark-background flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
+        <div className="flex-1 auth-panel flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
           <main className="w-3/4 sm:w-[80%]">
             <div className="pt-[25%]">
               <Logo variant="full" size={38} />
@@ -207,7 +207,7 @@ export default function Auth() {
           </main>
         </div>
       ) : (
-        <div className="flex-1 bg-light-backgroundColor dark:bg-dark-background flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
+        <div className="flex-1 auth-panel flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
           <main className="w-3/4 sm:w-[80%]">
             <div className="pt-[25%]">
               <Logo variant="full" size={38} />

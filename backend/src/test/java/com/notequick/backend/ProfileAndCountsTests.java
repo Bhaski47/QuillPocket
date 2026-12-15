@@ -5,6 +5,8 @@ import com.notequick.backend.dto.user.CreateUserDTO;
 import com.notequick.backend.dto.user.UpdateUserDTO;
 import com.notequick.backend.entity.Todo;
 import com.notequick.backend.enums.TodoStatus;
+import com.notequick.backend.service.NoteService;
+import com.notequick.backend.service.NoteService.Draft;
 import com.notequick.backend.service.TagService;
 import com.notequick.backend.service.TodoService;
 import com.notequick.backend.service.UserService;
@@ -22,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @Transactional
 class ProfileAndCountsTests {
+    @Autowired NoteService notes;
     @Autowired UserService users;
     @Autowired TodoService todos;
     @Autowired TagService tags;
@@ -62,6 +65,28 @@ class ProfileAndCountsTests {
         edit.setShareProfile(false);
         users.updateUserDetails(token, edit);
         assertNull(users.userProfileById(username).name());
+    }
+
+    @Test
+    void privateNotePreferencesAndTagsDoNotAffectTasks() {
+        assertFalse(users.getUserDetails(token).isNoteAutosave());
+        UpdateUserDTO settings = new UpdateUserDTO();
+        settings.setNoteAutosave(true);
+        users.updateUserDetails(token, settings);
+        assertTrue(users.getUserDetails(token).isNoteAutosave());
+        assertFalse(mapper.valueToTree(users.userProfileById(username)).has("noteAutosave"));
+
+        tags.createTag(token, "work");
+        var id = UUID.randomUUID();
+        var saved = notes.save(users.getUserDetails(token).getUserId().toString(),
+                new Draft(id, "Plan", "", false, null, List.of(" Work ", "#work", "ideas")));
+        assertEquals(List.of("work", "ideas"), saved.getTags());
+        var owner = saved.getUserId();
+        var pinned = notes.save(owner, new Draft(id, "Plan", "", true, saved.getRevision(), null));
+        assertEquals(List.of("work", "ideas"), pinned.getTags());
+        assertEquals(0, tags.getTags(token).getFirst().getTodoCount());
+        assertEquals(0, users.userProfileById(username).activeTodoCount());
+        assertTrue(notes.save(owner, new Draft(id, "Plan", "", true, pinned.getRevision(), List.of())).getTags().isEmpty());
     }
 
     @Test

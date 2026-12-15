@@ -19,64 +19,15 @@
   outline: none !important;
 }
 
-/* Prevent yellow, blue, or dark background on autocomplete/autofill in Chrome, Firefox, Safari */
-input:autofill,
-input:autofill:hover,
-input:autofill:focus,
-input:autofill:active,
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #333232 !important;
-  caret-color: #333232 !important;
-  filter: none !important;
-  transition: background-color 5000000s ease-in-out 0s;
+.auth-panel {
+  --field-bg: theme("colors.light.backgroundColor");
+  --field-text: theme("colors.zinc.900");
+  background-color: var(--field-bg);
 }
 
-/* Dark mode autofill (only when not within a light container) */
-.dark input:autofill,
-.dark input:autofill:hover,
-.dark input:autofill:focus,
-.dark input:autofill:active,
-.dark input:-webkit-autofill,
-.dark input:-webkit-autofill:hover,
-.dark input:-webkit-autofill:focus,
-.dark input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #202127 inset !important;
-  box-shadow: 0 0 0 1000px #202127 inset !important;
-  -webkit-text-fill-color: #EDEDED !important;
-  caret-color: #EDEDED !important;
-  filter: none !important;
-  transition: background-color 5000000s ease-in-out 0s;
-}
-
-/* Force light autofill inside .light containers even if <html> has .dark */
-.light input:autofill,
-.light input:autofill:hover,
-.light input:autofill:focus,
-.light input:autofill:active,
-.light input:-webkit-autofill,
-.light input:-webkit-autofill:hover,
-.light input:-webkit-autofill:focus,
-.light input:-webkit-autofill:active,
-html.dark .light input:autofill,
-html.dark .light input:autofill:hover,
-html.dark .light input:autofill:focus,
-html.dark .light input:autofill:active,
-html.dark .light input:-webkit-autofill,
-html.dark .light input:-webkit-autofill:hover,
-html.dark .light input:-webkit-autofill:focus,
-html.dark .light input:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
-  box-shadow: 0 0 0 1000px #ffffff inset !important;
-  -webkit-text-fill-color: #333232 !important;
-  caret-color: #333232 !important;
-  color: #333232 !important;
-  filter: none !important;
-  transition: background-color 5000000s ease-in-out 0s;
+.dark .auth-panel {
+  --field-bg: theme("colors.dark.background");
+  --field-text: theme("colors.zinc.100");
 }
 
 :root {
@@ -199,9 +150,15 @@ html {
 }
 
 .formField {
-  /* margin: 0.8rem; */
+  --field-bg: theme("colors.light.backgroundColor");
+  --field-text: theme("colors.light.textPrimary");
   margin: 0.8rem 0;
   position: relative;
+}
+
+.auth-panel :is(.formField, .darkformField) {
+  --field-bg: inherit;
+  --field-text: inherit;
 }
 
 .formField input {
@@ -209,8 +166,8 @@ html {
   outline: none;
   border: 1px solid #ACACAC;
   border-radius: 6px;
-  background-color: #F5F5F7;
-  color: #333232;
+  background-color: var(--field-bg);
+  color: var(--field-text);
   font-size: 1rem;
   font-weight: 550;
   transition: 0.3s ease-in-out;
@@ -235,7 +192,7 @@ html {
   color: #6B6B6B;
 }
 
-:is(.formField, .darkformField) input:focus + span,
+:is(.formField, .darkformField) input:is(:focus, :autofill, :-webkit-autofill) + span,
 :is(.formField, .darkformField) span.filled {
   transform: translateY(calc(-50% - 2.3rem)) translateX(-0.4rem) scale(0.95);
   color: var(--floating-label-color, #333232);
@@ -244,10 +201,13 @@ html {
 .formField input:hover,
 .formField input:focus {
   border-color: #333232;
-  box-shadow: 0 0 0 2px #333232;
+  --field-ring: 0 0 0 2px #333232;
+  box-shadow: var(--field-ring);
 }
 
 .darkformField {
+  --field-bg: theme("colors.dark.backgroundColor");
+  --field-text: #fff;
   --floating-label-color: #fff;
   margin: 0.8rem 0;
   position: relative;
@@ -258,8 +218,8 @@ html {
   outline: none;
   border: 1px solid #4A4A4A;
   border-radius: 6px;
-  background-color: #202127;
-  color: #FFFFFF;
+  background-color: var(--field-bg);
+  color: var(--field-text);
   font-size: 1rem;
   font-weight: 550;
   transition: 0.3s ease-in-out;
@@ -269,10 +229,19 @@ html {
 .darkformField input:hover,
 .darkformField input:focus {
   border-color: #FFFFFF;
-  box-shadow: 0 0 0 2px #FFFFFF;
+  --field-ring: 0 0 0 2px #FFFFFF;
+  box-shadow: var(--field-ring);
 }
 
-
+/* Cover the browser's autofill tint while keeping the field's outer focus ring. */
+:is(.auth-panel, .formField, .darkformField) input:is(:autofill, :-webkit-autofill) {
+  box-shadow: inset 0 0 0 1000px var(--field-bg), var(--field-ring, 0 0 0 0 transparent);
+  -webkit-text-fill-color: var(--field-text);
+  color: var(--field-text);
+  caret-color: var(--field-text);
+  filter: none;
+  transition: border-color 0.3s ease-in-out;
+}
 
 .rdt {
   position: relative;

@@ -67,6 +67,9 @@ public class User implements UserDetails {
     @Column(name = "share_profile", nullable = false, columnDefinition = "boolean default false")
     private boolean shareProfile;
 
+    @Column(name = "note_autosave", nullable = false, columnDefinition = "boolean default false")
+    private boolean noteAutosave;
+
     @Override
     @JsonIgnore
     public Collection<? extends GrantedAuthority> getAuthorities() {

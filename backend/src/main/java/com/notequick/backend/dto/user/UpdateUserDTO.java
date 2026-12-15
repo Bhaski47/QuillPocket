@@ -23,4 +23,6 @@ public class UpdateUserDTO {
 
     private Boolean shareProfile;
 
+    private Boolean noteAutosave;
+
 }

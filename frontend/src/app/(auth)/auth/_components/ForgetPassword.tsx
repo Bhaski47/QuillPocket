@@ -166,7 +166,7 @@ export default function ForgotPassword() {
       {step === "email" && (
         <>
           <div>
-            <h2 className="text-2xl font-bold text-light-textPrimary ">
+            <h2 className="text-2xl font-bold text-light-textPrimary dark:text-dark-textPrimary">
               Forgot password?
             </h2>
             <p className="text-sm text-light-textSecondary dark:text-dark-textSecondary mt-1">
@@ -177,7 +177,6 @@ export default function ForgotPassword() {
             placeholder="Email"
             value={email}
             inputClassName="flex w-full"
-            customTheme="formField"
             onChange={(e) => setEmail(e.target.value)}
           />
           {error && <p className="text-xs text-rose-500">{error}</p>}
@@ -193,7 +192,7 @@ export default function ForgotPassword() {
       {step === "otp" && (
         <>
           <div>
-            <h2 className="text-2xl font-bold text-light-textPrimary ">
+            <h2 className="text-2xl font-bold text-light-textPrimary dark:text-dark-textPrimary">
               Enter OTP
             </h2>
             <p className="text-sm text-light-textSecondary dark:text-dark-textSecondary mt-1">
@@ -205,7 +204,6 @@ export default function ForgotPassword() {
             placeholder="OTP"
             value={otp}
             inputClassName="flex w-full"
-            customTheme="formField"
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
           />
           {error && <p className="text-xs text-rose-500">{error}</p>}
@@ -231,7 +229,7 @@ export default function ForgotPassword() {
       {step === "password" && (
         <>
           <div>
-            <h2 className="text-2xl font-bold text-light-textPrimary">
+            <h2 className="text-2xl font-bold text-light-textPrimary dark:text-dark-textPrimary">
               New password
             </h2>
             <p className="text-sm text-light-textSecondarymt-1">
@@ -242,7 +240,6 @@ export default function ForgotPassword() {
             placeholder="New Password"
             value={newPassword}
             inputType="password"
-            customTheme="formField"
             inputClassName="flex w-full"
             onChange={(e) => setNewPassword(e.target.value)}
           />
@@ -250,7 +247,6 @@ export default function ForgotPassword() {
             placeholder="Confirm Password"
             value={confirmPassword}
             inputType="password"
-            customTheme="formField"
             inputClassName="flex w-full"
             onChange={(e) => setConfirmPassword(e.target.value)}
           />

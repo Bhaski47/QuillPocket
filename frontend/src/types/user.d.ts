@@ -16,6 +16,7 @@ export type User = {
     status: UserStatus;
     description: string | null;
     shareProfile: boolean;
+    noteAutosave: boolean;
     username: string;
     name:string | null;
   };

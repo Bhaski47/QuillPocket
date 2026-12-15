@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,7 +19,8 @@ public class NoteService {
 
     public record Draft(@NotNull UUID noteId, @NotNull @Size(max = 255) String title,
                         @NotNull @Size(max = 100000) String body, @NotNull Boolean pinned,
-                        @PositiveOrZero Long revision) {}
+                        @PositiveOrZero Long revision,
+                        @Size(max = 20) List<@NotBlank @Size(max = 30) String> tags) {}
 
     public static class Conflict extends RuntimeException {}
 
@@ -33,13 +35,17 @@ public class NoteService {
             if (draft.revision() != null) throw new Conflict();
             return new Note(draft.noteId(), userId);
         });
+        // Older clients omit tags when pinning. Only an explicit empty list clears them.
+        List<String> tags = draft.tags() == null ? note.getTags() : draft.tags().stream()
+                .map(tag -> tag.strip().replaceFirst("^#+", "").strip().toLowerCase(Locale.ROOT))
+                .filter(tag -> !tag.isEmpty()).distinct().toList();
         if (!Objects.equals(note.getRevision(), draft.revision())) {
             // A retry after a lost response can safely acknowledge identical content.
             if (draft.title().equals(note.getTitle()) && draft.body().equals(note.getBody())
-                    && draft.pinned() == note.isPinned()) return note;
+                    && draft.pinned() == note.isPinned() && tags.equals(note.getTags())) return note;
             throw new Conflict();
         }
-        note.edit(draft.title(), draft.body(), draft.pinned());
+        note.edit(draft.title(), draft.body(), draft.pinned(), tags);
         return notes.saveAndFlush(note);
     }
 
