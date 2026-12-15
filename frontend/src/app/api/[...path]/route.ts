@@ -6,6 +6,7 @@ const publicActions = new Set([
   "authenticate/verify-otp", "authenticate/reset-password",
 ]);
 const privateActions = new Set([
+  "GET notes", "PUT notes", "POST notes/delete",
   "POST todos/addTodo", "POST todos/updateTodo", "POST todos/deleteTodo",
   "POST calendar/getCalendarDetails", "PUT user/updateUserDetails", "DELETE user/deleteUser",
 ]);
@@ -37,7 +38,8 @@ async function handle(request: NextRequest, context: RouteContext<"/api/[...path
   }
   const isPublic = method === "POST" && publicActions.has(path);
   if (!isPublic && !privateActions.has(method + " " + path)) return reply("Not found", 404);
-  if (method !== "DELETE" && request.headers.get("content-type")?.split(";")[0] !== "application/json") {
+  const hasBody = method !== "DELETE" && method !== "GET";
+  if (hasBody && request.headers.get("content-type")?.split(";")[0] !== "application/json") {
     return reply("JSON required", 415);
   }
 
@@ -52,7 +54,7 @@ async function handle(request: NextRequest, context: RouteContext<"/api/[...path
   try {
     const upstream = await fetch(api + "/" + path, {
       method, headers, cache: "no-store", redirect: "error",
-      body: method === "DELETE" ? undefined : await request.text(),
+      body: hasBody ? await request.text() : undefined,
       signal: AbortSignal.timeout(20000),
     });
     const data = await upstream.json();
@@ -78,4 +80,4 @@ async function handle(request: NextRequest, context: RouteContext<"/api/[...path
   }
 }
 
-export { handle as POST, handle as PUT, handle as DELETE };
+export { handle as GET, handle as POST, handle as PUT, handle as DELETE };

@@ -59,7 +59,7 @@ export default function SideBar() {
             ✕
           </span>
         </div>
-        <main className="flex-1">
+        <main className="min-h-0 flex-1 overflow-y-auto">
           {mainNavData.map((item, index) => (
             <NavigateButton
               key={index}

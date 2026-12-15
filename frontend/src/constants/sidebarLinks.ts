@@ -14,6 +14,12 @@ export const mainNavData: mainNavDataType = [
     iconLibrary: "md",
   },
   {
+    name: "Notes",
+    path: "/notes",
+    icon: "IoDocumentTextOutline",
+    iconLibrary: "io5",
+  },
+  {
     name: "Tags",
     path: "/tags",
     icon: "IoPricetagsOutline",
