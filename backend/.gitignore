@@ -35,3 +35,6 @@ build/
 # Private environment files
 .env*
 !.env.example
+
+# Local database scripts
+/migrations/

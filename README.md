@@ -191,7 +191,7 @@ CREATE DATABASE notequick CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
 > [!NOTE]
-> The backend validates the existing schema on startup. For an empty development database set `SPRING_JPA_HIBERNATE_DDL_AUTO=update` once, then switch back to `validate`. For an existing production database check the migration under Deployment.
+> The backend validates the existing schema on startup. For an empty development database set `SPRING_JPA_HIBERNATE_DDL_AUTO=update` once, then switch back to `validate`. For an existing production database check the schema requirements under [Deployment](#deployment).
 
 ---
 
@@ -398,7 +398,7 @@ Use `npm run test:e2e` in frontend with the production app running. Set `NOTEQUI
 
 Browser requests use same-origin Next.js handlers. Set the same Base64 JWT_SECRET on both servers, serve production traffic over HTTPS and preserve the external host and protocol at the reverse proxy. Spring accepts direct browser requests only from the configured `APP_CORS_ORIGINS` list (comma-separated, no trailing slash). The defaults are http://localhost:3000 and https://notequick.vercel.app.
 
-The backend defaults to schema validation. For existing schemas apply [the SQL migration](backend/migrations/profile-privacy-and-task-index.sql) once before deploying the new backend. MySQL 8 is required for JSON_TABLE.
+The backend defaults to schema validation and requires MySQL 8 for `JSON_TABLE`. Before deploying to an existing database, ensure the `users` table has a `share_profile BOOLEAN NOT NULL DEFAULT FALSE` column. For faster task queries, check for an index on `todos (user_id, status, from_date)` and add `idx_todos_user_status_from` if an equivalent index is missing.
 
 - **Backend**: Containerize using the included [`backend/Dockerfile`](file:///home/bhaski/Codes/NoteQuick/backend/Dockerfile) and deploy to any container platform (Docker, AWS ECS, Google Cloud Run, Render, or a Kubernetes cluster).
 - **Frontend**: Deploy to [Vercel](https://vercel.com/) or any Node.js host by configuring `NEXT_PUBLIC_API_URL` and `JWT_SECRET` in the platform environment dashboard.
