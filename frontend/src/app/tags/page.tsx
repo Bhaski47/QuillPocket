@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import TagsClient from "./_components/TagsClient";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Tags" };
 
 export default async function TagsPage() {
   const userDetails = await getUserDetails();

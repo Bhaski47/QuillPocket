@@ -69,6 +69,28 @@ test("task filters, failed saves, profile privacy and offline logout", async ({ 
   await page.goto("/settings");
   const tab = (name: string) => page.getByRole("tab", { name, exact: true });
   await tab("Personal").click();
+  const birthday = page.getByLabel("Birthday", { exact: true });
+  const labelPosition = () => birthday.evaluate((input) => {
+    const field = input.getBoundingClientRect();
+    const label = input.nextElementSibling!.getBoundingClientRect();
+    if (label.bottom <= field.top) return "above";
+    if (label.top >= field.top && label.bottom <= field.bottom) return "inside";
+    return "overlapping";
+  });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator("html")).toHaveClass(new RegExp(colorScheme));
+    await expect.poll(labelPosition).toBe("inside");
+    await birthday.focus();
+    await expect.poll(labelPosition).toBe("above");
+    await birthday.fill("2000-01-01");
+    await birthday.blur();
+    await expect.poll(labelPosition).toBe("above");
+    await birthday.clear();
+    await birthday.blur();
+    await expect.poll(labelPosition).toBe("inside");
+  }
+  await page.emulateMedia({ colorScheme: "light" });
   await page.getByLabel("Name", { exact: true }).fill("Test Person");
   await page.getByLabel("City").fill("Sample City");
   await save();
@@ -85,11 +107,18 @@ test("task filters, failed saves, profile privacy and offline logout", async ({ 
   await expect(profile.getByText(username, { exact: true }).first()).toBeVisible();
   await expect(profile.getByText("Test Person")).toHaveCount(0);
   await tab("Details").click();
-  await page.getByLabel("Show my name and bio on my public profile").check();
+  await page.getByLabel("Include my name and bio").check();
   await save();
   await profile.reload();
   await expect(profile.getByText("Test Person")).toBeVisible();
   await expect(profile.getByText(account.email)).toHaveCount(0);
+  const counts = profile.getByRole("region", { name: "Task overview" }).locator("dd");
+  await expect(counts).toHaveCount(3);
+  for (const width of [320, 768, 1280]) {
+    await profile.setViewportSize({ width, height: 800 });
+    await expect(counts.last()).toBeInViewport();
+    expect(await profile.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+  }
   await profile.close();
 
   await page.evaluate(async () => { await navigator.serviceWorker.ready; });

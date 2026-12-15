@@ -1,3 +1,4 @@
+import type { IconType } from "react-icons";
 import { userProfileData } from "./user";
 
 export type Props = {
@@ -5,12 +6,11 @@ export type Props = {
 };
 
 export type navCardProps = {
-    name:string,
-    valueClassStyle?:string,
-    wrapperClassStyle?:string,
-    values:number,
-    titleClassStyle?:string
-}
+  name: string;
+  values: number;
+  icon: IconType;
+  color: string;
+};
 
 export type infoCardType = {
     title:string,

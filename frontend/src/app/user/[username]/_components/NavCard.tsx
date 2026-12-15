@@ -1,27 +1,13 @@
-'use client'
-import { navCardProps } from "@/types/profile";
-import { motion } from "framer-motion";
+import type { navCardProps } from "@/types/profile";
 
-export default function NavCard(props:navCardProps) {
+export default function NavCard({ name, values, icon: Icon, color }: navCardProps) {
   return (
-    <motion.div
-      whileHover={{
-        y: -4,
-        boxShadow: "0 20px 40px rgba(0,0,0,0.15)",
-      }}
-      whileTap={{
-        y: -8,
-        boxShadow: "0 20px 40px rgba(0,0,0,0.15)",
-      }}
-      transition={{ type: "tween" }}
-      className={`rounded-3xl p-6 w-full md:w-72 h-fit shadow-lg ${props.wrapperClassStyle} select-none touch-manipulation [&_*]:select-none`}
-      style={{
-        WebkitUserSelect: "none",
-        WebkitTouchCallout: "none",
-      }}
-    >
-      <h4 className={`${props.titleClassStyle}`}>{props.name ?? "-"}</h4>
-      <h2 className={`font-semibold text-3xl ${props.valueClassStyle}`}>{props.values ?? "0"}</h2>
-    </motion.div>
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800 sm:flex-col sm:items-start sm:p-5">
+      <dt className="flex items-center gap-2 text-sm font-semibold text-zinc-600 dark:text-zinc-300">
+        <Icon size={20} className={color} aria-hidden />
+        {name}
+      </dt>
+      <dd className="min-w-0 text-xl font-bold tabular-nums [overflow-wrap:anywhere] sm:text-3xl">{values}</dd>
+    </div>
   );
 }

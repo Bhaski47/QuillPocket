@@ -2,7 +2,7 @@
 import Divider from "@/utils/Divider";
 import React, { useState } from "react";
 import { Textarea } from "@heroui/input";
-import StaticInput from "@/utils/StaticInput";
+import ProfileLink from "./ProfileLink";
 import { Button } from "@heroui/react";
 import { useUserStore } from "@/store/useUserStore";
 import axios from "axios";
@@ -27,23 +27,22 @@ export default function DetailsContent() {
         </p>
       </div>
       <Divider />
-      <div className="py-8 px-4 sm:px-8 flex flex-col">
-        <header className="text-lg font-bold">Public Profile</header>
-        <div className="flex flex-col sm:flex-row gap-4">
-          <p className="font-bold sm:w-1/4 text-textSecondary min-w-0">
-            Your username and task counts are public. Contact details, birthday, gender and location stay private.
+      <section className="px-4 py-8 sm:px-8" aria-labelledby="public-profile">
+        <h2 id="public-profile" className="text-lg font-bold">Public Profile</h2>
+        <div className="mt-2 flex flex-col gap-4 md:flex-row">
+          <p className="text-[15px] leading-6 text-zinc-600 dark:text-dark-textSecondary md:w-1/4 md:shrink-0">
+            Anyone with the link can see your username and task counts. Your contact details stay private.
           </p>
-          <StaticInput
-            placeholder=""
-            label="https://notequick.vercel.app/user/"
-            inputValue={userName}
-          />
+          <div className="w-full min-w-0 max-w-xl">
+            <ProfileLink username={userName} />
+            <label className="mt-3 flex cursor-pointer items-start gap-2 text-[15px] leading-6">
+              <input type="checkbox" className="mt-1 size-4 shrink-0 accent-light-buttonPrimary focus-visible:ring-2 focus-visible:ring-light-buttonPrimary"
+                checked={shareProfile} onChange={(e) => setSharing(e.target.checked)} />
+              Include my name and bio
+            </label>
+          </div>
         </div>
-      </div>
-      <label className="flex items-center gap-3 px-4 sm:px-8 pb-6">
-        <input type="checkbox" checked={shareProfile} onChange={(e) => setSharing(e.target.checked)} />
-        Show my name and bio on my public profile
-      </label>
+      </section>
       <Divider />
       <div className="py-8 px-4 sm:px-8 flex flex-col">
         <header className="text-lg font-bold">Bio Description</header>

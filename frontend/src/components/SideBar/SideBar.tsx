@@ -45,7 +45,7 @@ export default function SideBar() {
       <aside
         className={`
           fixed z-50 top-0 left-0 h-dvh w-[75%] max-w-[280px] bg-light-backgroundColor dark:bg-dark-backgroundColor
-          border-r border-light-borderDivider dark:border-dark-borderDivider px-5 pt-5 flex flex-col justify-between
+          border-r border-light-borderDivider dark:border-dark-borderDivider px-5 pt-5 sm:pt-8 flex flex-col justify-between
           transform transition-transform duration-300 ease-in-out
           ${open ? "translate-x-0" : "-translate-x-full"} sm:translate-x-0 sm:w-[15vw] sm:flex
         `}

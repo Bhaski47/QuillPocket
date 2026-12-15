@@ -9,7 +9,7 @@ test.use({
   launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 });
 
-test("page titles and responsive settings tabs", async ({ page }) => {
+test("page titles, sidebar alignment and responsive settings tabs", async ({ page }) => {
   test.skip(!username || !password, "Set NOTEQUICK_TEST_USER and NOTEQUICK_TEST_PASSWORD for a test account.");
   await page.goto("/settings");
   await expect(page).toHaveURL("/auth");
@@ -18,10 +18,45 @@ test("page titles and responsive settings tabs", async ({ page }) => {
   await page.getByPlaceholder("Password").fill(password!);
   await page.getByRole("button", { name: "Login Now" }).click();
   await expect(page).toHaveTitle("Tasks | NoteQuick");
+  const brand = page.locator("aside").getByText("NoteQuick", { exact: true });
+  const textTop = (element: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().top;
+  };
+  const checkAlignment = async (title: string | RegExp) => {
+    const heading = page.getByText(title, { exact: true });
+    await expect(heading).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    for (const width of [1024, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      const offset = await brand.evaluate(textTop) - await heading.evaluate(textTop);
+      expect(Math.abs(offset), `${title} at ${width}px`).toBeLessThanOrEqual(1);
+    }
+  };
+  await checkAlignment("TO DO'S");
+  await page.goto("/tags");
+  await expect(page).toHaveTitle("Tags | NoteQuick");
+  await checkAlignment("TAGS");
   await page.goto("/calendar");
   await expect(page).toHaveTitle("Calendar | NoteQuick");
+  await checkAlignment(/\d{4} \/ W\d+$/);
   await page.goto("/settings");
   await expect(page).toHaveTitle("Settings | NoteQuick");
+  await checkAlignment("SETTINGS");
+  const profile = page.getByRole("region", { name: "Public Profile" });
+  const link = profile.getByRole("link");
+  const copy = profile.getByRole("button", { name: "Copy public profile URL" });
+  await expect(link).toHaveAttribute("href", /^https:\/\/notequick\.vercel\.app\/user\/.+/);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (url: string) => sessionStorage.setItem("test-copy", url) },
+    });
+  });
+  await copy.click();
+  await expect(copy).toHaveText("Copied");
+  expect(await page.evaluate(() => sessionStorage.getItem("test-copy"))).toBe(await link.getAttribute("href"));
 
   const tabs = page.getByRole("tablist", { name: "Settings" });
   for (const width of [1280, 458, 320]) {
@@ -31,6 +66,7 @@ test("page titles and responsive settings tabs", async ({ page }) => {
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
       await expect(tab).toBeInViewport();
+      if (name === "Details") await expect(copy).toBeInViewport({ ratio: 1 });
     }
     const overflow = await tabs.evaluate((el) => ({
       vertical: el.scrollHeight - el.clientHeight,

@@ -10,7 +10,7 @@ const CustomToolbar: React.FC<ToolbarProps<CalendarEvent, object>> = ({ date, on
     const weekNumber = moment(date).week();
 
     return (
-      <div className="pt-[2.3%] pb-[1.5%] w-full flex gap-10">
+      <div className="pt-[2.3%] sm:pt-8 pb-[1.5%] w-full flex gap-10">
         <Header>
           {formattedDate} / W{weekNumber}
         </Header>

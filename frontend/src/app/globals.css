@@ -217,23 +217,28 @@ html {
   box-shadow: 0 0 0 5px transparent;
 }
 
-.formField span {
+.formField span,
+.darkformField span {
   position: absolute;
   left: 0;
-  top: 2;
-  padding: 0.5rem 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0 1rem;
   color: #8C8C8C;
   font-size: 1rem;
   font-weight: 600;
-  transition: 0.3s ease-in-out;
+  transition: transform 0.3s ease-in-out, color 0.3s ease-in-out;
   pointer-events: none;
 }
 
-.formField input:focus+span,
-.formField input:valid+span {
-  transform: translateY(-2.3rem) translateX(-0.4rem) scale(0.95);
-  transition: 0.3s ease-in-out;
-  color: #333232;
+.darkformField span {
+  color: #6B6B6B;
+}
+
+:is(.formField, .darkformField) input:focus + span,
+:is(.formField, .darkformField) span.filled {
+  transform: translateY(calc(-50% - 2.3rem)) translateX(-0.4rem) scale(0.95);
+  color: var(--floating-label-color, #333232);
 }
 
 .formField input:hover,
@@ -242,21 +247,8 @@ html {
   box-shadow: 0 0 0 2px #333232;
 }
 
-.formField span.filled {
-  transform: translateY(-2.3rem) translateX(-0.4rem) scale(0.95);
-  transition: 0.3s ease-in-out;
-  color: #333232;
-}
-
-.darkformField span.filled {
-  transform: translateY(-2.3rem) translateX(-0.4rem) scale(0.95);
-  transition: 0.3s ease-in-out;
-  color: #fff;
-}
-
-
 .darkformField {
-  /* margin: 0.8rem; */
+  --floating-label-color: #fff;
   margin: 0.8rem 0;
   position: relative;
 }
@@ -272,25 +264,6 @@ html {
   font-weight: 550;
   transition: 0.3s ease-in-out;
   box-shadow: 0 0 0 5px transparent;
-}
-
-.darkformField span {
-  position: absolute;
-  left: 0;
-  top: 2;
-  padding: 0.5rem 1rem;
-  color: #6B6B6B;
-  font-size: 1rem;
-  font-weight: 600;
-  transition: 0.3s ease-in-out;
-  pointer-events: none;
-}
-
-.darkformField input:focus+span,
-.darkformField input:valid+span {
-  transform: translateY(-2.3rem) translateX(-0.4rem) scale(0.95);
-  transition: 0.3s ease-in-out;
-  color: #FFFFFF;
 }
 
 .darkformField input:hover,

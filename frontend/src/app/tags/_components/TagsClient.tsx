@@ -153,10 +153,10 @@ export default function TagsClient({
   };
 
   return (
-    <div className="w-full min-h-dvh flex-1 px-4 sm:px-10 py-6 bg-light-backgroundColor dark:bg-dark-backgroundColor">
+    <div className="w-full min-h-dvh flex-1 px-4 sm:px-10 py-6 sm:pt-8 bg-light-backgroundColor dark:bg-dark-backgroundColor">
       <div className="max-w-4xl w-full">
         {/* Page Title */}
-        <div className="pt-4 pb-4">
+        <div className="pt-4 sm:pt-0 pb-4">
           <h1 className="text-2xl font-bold text-light-textPrimary dark:text-dark-textPrimary tracking-tight">
             TAGS
           </h1>
