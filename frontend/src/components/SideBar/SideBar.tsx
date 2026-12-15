@@ -10,6 +10,9 @@ import Logo from "../Logo";
 import { useUserStore } from "@/store/useUserStore";
 import { usePathname } from "next/navigation";
 
+const brandRow = "flex items-center justify-between pt-5";
+const brandSize = 32;
+
 export default function SideBar() {
   const [open, setOpen] = useState(false);
   const { userName } = useUserStore();
@@ -27,14 +30,18 @@ export default function SideBar() {
 
   return (
     <div>
-      <div className="sm:hidden flex items-center justify-between px-4 py-3 border-b dark:border-dark-borderDivider">
-        <Logo variant="full" size={26} />
-        <HiOutlineMenuAlt1
-          size={26}
-          className="cursor-pointer"
+      <header className={`${brandRow} sm:hidden px-5 pb-3 border-b dark:border-dark-borderDivider`}>
+        <Logo variant="full" size={brandSize} />
+        <button
+          type="button"
+          aria-label="Open sidebar"
+          aria-expanded={open}
+          className="grid size-8 place-items-center rounded focus-visible:ring-2 focus-visible:ring-violet-500"
           onClick={() => setOpen(true)}
-        />
-      </div>
+        >
+          <HiOutlineMenuAlt1 size={26} />
+        </button>
+      </header>
       <div
         className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity duration-300 
           ${open ? "opacity-100 visible" : "opacity-0 invisible"} 
@@ -45,19 +52,21 @@ export default function SideBar() {
       <aside
         className={`
           fixed z-50 top-0 left-0 h-dvh w-[75%] max-w-[280px] bg-light-backgroundColor dark:bg-dark-backgroundColor
-          border-r border-light-borderDivider dark:border-dark-borderDivider px-5 pt-5 sm:pt-8 flex flex-col justify-between
+          border-r border-light-borderDivider dark:border-dark-borderDivider px-5 flex flex-col justify-between
           transform transition-transform duration-300 ease-in-out
           ${open ? "translate-x-0" : "-translate-x-full"} sm:translate-x-0 sm:w-[15vw] sm:flex
         `}
       >
-        <div className="flex justify-between items-center mb-6">
-          <Logo variant="full" size={32} />
-          <span
-            className="sm:hidden cursor-pointer text-xl"
+        <div className={`${brandRow} sm:pt-8 mb-6`}>
+          <Logo variant="full" size={brandSize} />
+          <button
+            type="button"
+            aria-label="Close sidebar"
+            className="sm:hidden size-8 rounded text-xl focus-visible:ring-2 focus-visible:ring-violet-500"
             onClick={() => setOpen(false)}
           >
             ✕
-          </span>
+          </button>
         </div>
         <main className="min-h-0 flex-1 overflow-y-auto">
           {mainNavData.map((item, index) => (

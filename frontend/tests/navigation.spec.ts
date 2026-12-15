@@ -35,6 +35,23 @@ test("page titles, sidebar alignment and responsive settings tabs", async ({ pag
     }
   };
   await checkAlignment("TO DO'S");
+  const mobileHeader = page.locator("header").filter({ hasText: "NoteQuick" });
+  for (const width of [320, 390, 458]) {
+    await page.setViewportSize({ width, height: 800 });
+    const mobileBrand = mobileHeader.getByText("NoteQuick", { exact: true });
+    const top = await mobileBrand.evaluate(textTop);
+    const logo = await mobileHeader.locator("svg").first().boundingBox();
+    await page.getByRole("button", { name: "Open sidebar" }).click();
+    await expect(brand).toBeInViewport();
+    await expect.poll(() => page.locator("aside svg").first().boundingBox()).toEqual(logo);
+    expect(await brand.evaluate(textTop)).toBe(top);
+    await page.getByRole("button", { name: "Close sidebar" }).click();
+    await expect(brand).not.toBeInViewport();
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/notes");
+  await expect(page).toHaveTitle("Notes | NoteQuick");
+  await checkAlignment("NOTES");
   await page.goto("/tags");
   await expect(page).toHaveTitle("Tags | NoteQuick");
   await checkAlignment("TAGS");
