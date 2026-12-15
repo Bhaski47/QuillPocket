@@ -1,18 +1,12 @@
-import { Manrope } from "next/font/google";
 import { Metadata, Viewport } from "next";
 export const metadata: Metadata = {
-  title: "Notequick | Settings",
-  description: "Customize your settings",
+  title: "Calendar",
+  description: "View your tasks and events",
 };
 
 export const viewport: Viewport = {
   themeColor: "#4643B5",
 };
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-});
 
 export default function CalendarLayout({
   children,
@@ -20,7 +14,7 @@ export default function CalendarLayout({
   children: React.ReactNode;
 }) {
   return (
-      <div className={`${manrope.variable} font-manrope`}>
+      <div className={`font-manrope`}>
         <div className={`w-full bg-light-backgroundColor dark:bg-dark-backgroundColor`}>{children}</div>
       </div>
   );

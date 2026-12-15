@@ -21,4 +21,6 @@ public class UpdateUserDTO {
 
     private String description;
 
+    private Boolean shareProfile;
+
 }

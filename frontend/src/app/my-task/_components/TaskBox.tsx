@@ -1,8 +1,7 @@
 "use client";
 import { getAllTodos } from "@/actions/getAllTodos";
 import { useTodoStore } from "@/store/useTodoStore";
-import { allTodos, taskBoxProps } from "@/types";
-import { getCookie } from "@/utils/getCookie";
+import { taskBoxProps } from "@/types";
 import {
   DatePicker,
   Input,
@@ -19,7 +18,6 @@ import {
   Chip,
 } from "@heroui/react";
 import {
-  CalendarDate,
   CalendarDateTime,
   today,
   now,
@@ -27,7 +25,7 @@ import {
 } from "@internationalized/date";
 import axios from "axios";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { getLocalTimeZone } from "@internationalized/date";
 import { toCalendarDateTimeValue, toNoonISO } from "@/utils/FormatTime";
 import { LuTrash2, LuX } from "react-icons/lu";
@@ -44,16 +42,11 @@ export default function TaskBox({
   mode: "new" | "edit";
 }) {
   const [isLoading, setIsLoading] = useState(false);
-  const initialTodo = useRef<taskBoxProps>({
-    ...taskData,
-    tags: [...(taskData.tags || [])],
-  });
-  const [hasChanges, setHasChanges] = useState(false);
+  // CheckBox remounts the editor when the selected task changes.
+  const [initialTodo] = useState(taskData);
   const setTodoListData = useTodoStore((s) => s.setAllTodos);
   const allTodos = useTodoStore((s) => s.allTodos);
   const storeTags = useTodoStore((s) => s.tags);
-  const statusFilter = useTodoStore((s) => s.statusFilter);
-  const sortOrder = useTodoStore((s) => s.sortOrder);
   const todayDate = today(getLocalTimeZone());
   const { isOpen, onOpen, onClose } = useDisclosure();
 
@@ -145,56 +138,12 @@ export default function TaskBox({
   const todayNoon = getNowDateTime();
   const defaultEndTime = getNowDateTime().add({ minutes: 30 });
 
-  useEffect(() => {
-    if (mode === "new") {
-      const nowDt = getNowDateTime();
-      const endDt = nowDt.add({ minutes: 30 });
-      setTaskData({
-        title: "",
-        description: "",
-        fromDate: toNoonISO(nowDt),
-        toDate: toNoonISO(endDt),
-        tags: [],
-        mode: "new",
-      });
-    }
-  }, [mode]);
-
-  useEffect(() => {
-    const datesEqual = (date1?: CalendarDate, date2?: CalendarDate) => {
-      if (!date1 || !date2) return date1 === date2;
-      return (
-        date1.year === date2.year &&
-        date1.month === date2.month &&
-        date1.day === date2.day
-      );
-    };
-
-    const tagsEqual = (a?: string[], b?: string[]) => {
-      const arrA = (a || []).map((t) => t.trim().toLowerCase());
-      const arrB = (b || []).map((t) => t.trim().toLowerCase());
-      if (arrA.length !== arrB.length) return false;
-      return arrA.every((t, i) => t === arrB[i]);
-    };
-
-    const changesExist =
-      initialTodo.current.title !== taskData.title ||
-      initialTodo.current.description !== taskData.description ||
-      !datesEqual(initialTodo.current.fromDate, taskData.fromDate) ||
-      !datesEqual(initialTodo.current.toDate, taskData.toDate) ||
-      !tagsEqual(initialTodo.current.tags, taskData.tags);
-
-    setHasChanges(changesExist);
-  }, [taskData]);
-
-  useEffect(() => {
-    initialTodo.current = {
-      ...taskData,
-      tags: [...(taskData.tags || [])],
-    };
-    setHasChanges(false);
-    setTagInput("");
-  }, [taskData.todoId, mode]);
+  const hasChanges =
+    initialTodo.title !== taskData.title ||
+    initialTodo.description !== taskData.description ||
+    toNoonISO(initialTodo.fromDate) !== toNoonISO(taskData.fromDate) ||
+    toNoonISO(initialTodo.toDate) !== toNoonISO(taskData.toDate) ||
+    JSON.stringify(initialTodo.tags ?? []) !== JSON.stringify(taskData.tags ?? []);
 
   const handleSave = async () => {
     try {
@@ -204,32 +153,26 @@ export default function TaskBox({
       }
       setIsLoading(true);
       NProgress.start();
-      const token = getCookie("token");
-      const apiHost =
-        process.env.NEXT_PUBLIC_API_URL ||
-        process.env.host ||
-        "http://localhost:8080";
+      const apiHost = "/api";
       const isNew = taskData.mode === "new" || mode === "new";
       const url = isNew
         ? `${apiHost}/todos/addTodo`
         : `${apiHost}/todos/updateTodo`;
 
       const payload = {
-        ...taskData,
+        todoId: taskData.todoId,
+        title: taskData.title,
+        description: taskData.description,
         fromDate: taskData.fromDate ?? toNoonISO(todayNoon),
         toDate: taskData.toDate ?? toNoonISO(todayNoon),
         tags: currentTags,
       };
 
-      await axios.post(url, payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      await axios.post(url, payload);
 
-      const todos = await getAllTodos({
-        status: statusFilter,
-        order: sortOrder,
-      });
-      if (todos) setTodoListData(todos as allTodos);
+      const todos = await getAllTodos();
+      if (Array.isArray(todos)) setTodoListData(todos);
+      else toast.warning("Refresh needed", "Reload to see the latest tasks.");
       toast.success(
         isNew ? "Task Created" : "Task Updated",
         `"${taskData.title}" ${isNew ? "added to your list" : "saved successfully"}`
@@ -248,21 +191,14 @@ export default function TaskBox({
     try {
       setIsLoading(true);
       NProgress.start();
-      const token = getCookie("token");
-      const apiHost =
-        process.env.NEXT_PUBLIC_API_URL ||
-        process.env.host ||
-        "http://localhost:8080";
+      const apiHost = "/api";
       await axios.post(
         `${apiHost}/todos/deleteTodo`,
         { todoId: taskData.todoId },
-        { headers: { Authorization: `Bearer ${token}` } },
       );
-      const todos = await getAllTodos({
-        status: statusFilter,
-        order: sortOrder,
-      });
-      if (todos) setTodoListData(todos as allTodos);
+      const todos = await getAllTodos();
+      if (Array.isArray(todos)) setTodoListData(todos);
+      else toast.warning("Refresh needed", "Reload to see the latest tasks.");
       toast.success("Task Deleted", `"${taskData.title || "Task"}" has been deleted`);
       onClose();
       setTaskData({});
@@ -500,12 +436,13 @@ export default function TaskBox({
             <main className="p-8 flex flex-col h-full overflow-hidden">
               <div className="flex justify-between items-center mb-4">
                 <p className="text-xl font-bold text-textPrimary">Task :</p>
-                <button
+                {taskData.todoId && <button
                   className="text-2xl text-rose-500 cursor-pointer hover:text-rose-600 transition-colors"
+                  aria-label="Delete task"
                   onClick={onOpen}
                 >
                   <LuTrash2 />
-                </button>
+                </button>}
               </div>
 
               <div className="flex-1 overflow-y-auto pr-1">
@@ -539,8 +476,9 @@ export default function TaskBox({
               <div className="flex justify-between items-center px-5 py-3 border-b border-borderDivider">
                 <p className="text-lg font-bold text-textPrimary">Task</p>
                 <div className="flex items-center gap-3">
-                  {mode === "edit" && (
+                  {taskData.todoId && (
                     <button
+                      aria-label="Delete task"
                       onClick={onOpen}
                       className="text-rose-500 hover:text-rose-600 transition-colors"
                     >

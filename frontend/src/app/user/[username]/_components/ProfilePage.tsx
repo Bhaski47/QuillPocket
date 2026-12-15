@@ -1,7 +1,6 @@
 'use client'
 import { Props } from "@/types/profile";
 import NavCard from "./NavCard";
-import InfoCard from "./InfoCard";
 
 export default function ProfilePage({ data }: Props) {
   return (
@@ -31,19 +30,9 @@ export default function ProfilePage({ data }: Props) {
                 <h2 className="text-white text-3xl font-semibold">{data?.userName?.length >=2 ? data?.userName?.slice(0,2).toUpperCase() : data?.userName?.toUpperCase() }</h2>
               </div>
 
-              <span className="font-medium text-2xl">{data.name}</span>
+              {data.name && <span className="font-medium text-2xl">{data.name}</span>}
               <p>@{data.userName}</p>
-              <p className="text-wrap">
-
-              </p>
-              <div className="flex flex-row gap-x-4">
-                <p className="rounded-full bg-light-borderPrimary px-2 py-1">
-                  {data.email || "-"}
-                </p>
-                <p className="rounded-full bg-light-borderPrimary px-2 py-1">
-                  {data.gender === "-" || data.gender.length === 0 ? "Unknown" : data.gender}
-                </p>
-              </div>
+              {data.description && <p className="break-words">{data.description}</p>}
               <div className="flex justify-between gap-x-6">
                 <div className="rounded-lg p-4 bg-light-backgroundProfileCard w-full">
                   <p className="text-light-textSecondary">TOTAL TASKS</p>
@@ -62,21 +51,6 @@ export default function ProfilePage({ data }: Props) {
               <NavCard name="COMPLETED" wrapperClassStyle="bg-emerald-50 border-emerald-200 border-2" values={data.completedTodoCount} valueClassStyle="text-emerald-500" titleClassStyle="text-emerald-500"/>
               <NavCard name="REMOVED" wrapperClassStyle="bg-rose-50 border-rose-200 border-2" values={data.removedTodoCount} valueClassStyle="text-rose-500" titleClassStyle="text-rose-500"/>
             </nav>
-            <section className="shadow-lg my-6 rounded-3xl border border-gray-100 p-6">
-              <div className="my-4">
-                <p className="text-light-textSecondary">Personal Information</p>
-                <h2 className="font-semibold">Account Details</h2>
-              </div>
-              <div className="flex flex-wrap gap-6">
-                <InfoCard name={data.name} title="FULL NAME" />
-                <InfoCard name={data.userName} title="USERNAME" />
-                <InfoCard name={data.email} title="EMAIL" />
-                <InfoCard name={data.gender} title="GENDER" />
-                <InfoCard name={data.birthDay} title="BIRTHDAY" />
-                <InfoCard name={data.city} title="CITY" />
-                <InfoCard name={data.country} title="COUNTRY" />
-              </div>
-            </section>
           </div>
         </div>
       </main>

@@ -1,8 +1,7 @@
 import { Metadata, Viewport } from "next";
-import { Manrope } from "next/font/google";
 
 export const metadata: Metadata = {
-  title: "Notequick | Settings",
+  title: "Settings",
   description: "Customize your settings",
 };
 
@@ -11,18 +10,13 @@ export const viewport: Viewport = {
   // colorScheme:'only light'
 };
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-});
-
 export default function SettingsLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   return (
-    <div className={`overflow-y-hidden ${manrope.variable} font-manrope`}>
+    <div className={`overflow-y-hidden font-manrope`}>
       <div className="w-full bg-light-backgroundColor dark:bg-dark-backgroundColor">
         {children}
       </div>

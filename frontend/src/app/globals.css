@@ -80,7 +80,7 @@ html.dark .light input:-webkit-autofill:active {
 }
 
 :root {
-  --font-manrope: var(--font-manrope);
+  --font-manrope: "Manrope Variable", sans-serif;
 }
 
 body {

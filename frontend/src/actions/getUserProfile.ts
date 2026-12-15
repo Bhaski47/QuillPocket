@@ -14,7 +14,7 @@ export async function getUserProfile(userName: string): Promise<userProfileData 
     }
     return profile as userProfileData;
   } catch (error) {
-    console.warn("Error fetching user profile:", error);
+    console.warn("Error fetching user profile:", axios.isAxiosError(error) ? error.response?.status : "unexpected error");
     return null;
   }
 }

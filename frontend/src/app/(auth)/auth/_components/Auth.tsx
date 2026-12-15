@@ -1,10 +1,7 @@
 "use client";
 import ForgotPassword from "@/app/(auth)/auth/_components/ForgetPassword";
-import { useUserStore } from "@/store/useUserStore";
-import { loginResponse } from "@/types";
 import { Button } from "@heroui/react";
 import axios from "axios";
-import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import NProgress from "nprogress";
 import { isValidEmail } from "@/utils/validation";
@@ -13,7 +10,6 @@ import { toast } from "@/utils/toast";
 import Logo from "@/components/Logo";
 
 export default function Auth() {
-  const router = useRouter();
   const [switchAuth, setSwitchAuth] = useState(true);
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
@@ -24,9 +20,8 @@ export default function Auth() {
   const [isLoading, setIsLoading] = useState(false);
   const [forgotPassword, setForgotPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const setEmailToStore = useUserStore((s) => s.setEmail);
 
-  async function handleSubmit(e?: React.FormEvent | any) {
+  async function handleSubmit(e?: React.FormEvent) {
     if (e && typeof e.preventDefault === "function") {
       e.preventDefault();
     }
@@ -49,16 +44,12 @@ export default function Auth() {
 
     setIsLoading(true);
     NProgress.start();
-    const apiHost = process.env.host || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
     try {
       if (switchAuth) {
-        const response: loginResponse = await axios
-          .post(`${apiHost}/authenticate/login`, {
-            identifier: currentUserName,
-            password: currentPassword,
-          })
-          .then((res) => res.data);
-        handleApiResponse(response);
+        await axios.post("/api/authenticate/login", {
+          identifier: currentUserName,
+          password: currentPassword,
+        });
       } else {
         const currentEmail = (email || emailRef.current?.value || "").trim();
         if (!currentEmail || currentEmail.length <= 0) {
@@ -71,20 +62,17 @@ export default function Auth() {
           toast.error("Invalid Email", "Please enter a valid email format");
           return;
         }
-        const response = await axios
-          .post(`${apiHost}/authenticate/register`, {
-            username: currentUserName,
-            email: currentEmail,
-            password: currentPassword,
-          })
-          .then((res) => res.data);
-        setEmailToStore(currentEmail);
-        handleApiResponse(response);
+        await axios.post("/api/authenticate/register", {
+          username: currentUserName,
+          email: currentEmail,
+          password: currentPassword,
+        });
       }
-    } catch (err: any) {
+      window.location.replace("/my-task");
+    } catch (err) {
       const message =
-        err?.response?.data?.message ||
-        err?.message ||
+        (axios.isAxiosError(err) && err.response?.data?.message) ||
+        (err instanceof Error && err.message) ||
         "Something went wrong. Please try again.";
       setError(message);
       toast.error(switchAuth ? "Login Failed" : "Sign Up Failed", message);
@@ -93,33 +81,6 @@ export default function Auth() {
       NProgress.done();
     }
   }
-
-  async function handleApiResponse(res: loginResponse) {
-    if ("other_message" in res && res.other_message) {
-      const token = res.other_message;
-      await fetch("/api/set-token", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token }),
-      });
-      if (switchAuth) {
-        toast.success("Welcome Back!", "Logged in successfully");
-      } else {
-        toast.success("Account Created!", "Welcome to NoteQuick");
-      }
-      setIsLoading(false);
-      NProgress.done();
-      router.replace("/my-task");
-    } else {
-      const message = res.message || "An error occurred.";
-      setError(message);
-      toast.error(switchAuth ? "Login Failed" : "Sign Up Failed", message);
-      setIsLoading(false);
-      NProgress.done();
-    }
-  }
-
-  // Session cleanup removed — logout only happens via explicit user action (LogOutButton)
 
   useEffect(() => {
     const syncAutofill = () => {
@@ -143,17 +104,16 @@ export default function Auth() {
     };
   }, [switchAuth, userName, password, email]);
 
-  useEffect(() => {
+  function toggleAuth() {
+    if (isLoading) return;
+    setSwitchAuth((previous) => !previous);
     setEmail("");
     setPassword("");
     setUserName("");
     setError(null);
-    if (userNameRef.current) userNameRef.current.value = "";
-    if (passwordRef.current) passwordRef.current.value = "";
-    if (emailRef.current) emailRef.current.value = "";
-  }, [switchAuth]);
+  }
 
-  const ErrorBanner = () =>
+  const errorBanner =
     error ? (
       <div className="w-full text-sm text-red-500 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-md px-3 py-2 text-center">
         {error}
@@ -198,9 +158,7 @@ export default function Auth() {
                 Don’t have an account ?{" "}
                 <b
                   className="cursor-pointer whitespace-nowrap font-bold text-zinc-900 dark:text-zinc-100"
-                  onClick={() =>
-                    !isLoading ? setSwitchAuth((prev) => !prev) : null
-                  }
+                  onClick={toggleAuth}
                 >
                   <u>Create a new account now.</u>
                 </b>
@@ -227,7 +185,7 @@ export default function Auth() {
                 submit={handleSubmit}
                 className="mb-[7%]"
               />
-              <ErrorBanner />
+              {errorBanner}
               <Button
                 type="submit"
                 isLoading={isLoading}
@@ -262,9 +220,7 @@ export default function Auth() {
                 Already have an account ?{" "}
                 <b
                   className="cursor-pointer whitespace-nowrap font-bold text-zinc-900 dark:text-zinc-100"
-                  onClick={() =>
-                    !isLoading ? setSwitchAuth((prev) => !prev) : null
-                  }
+                  onClick={toggleAuth}
                 >
                   <u>Login now.</u>
                 </b>
@@ -302,7 +258,7 @@ export default function Auth() {
                 onChange={(e) => setPassword(e.target.value)}
                 className="mb-[7%]"
               />
-              <ErrorBanner />
+              {errorBanner}
               <Button
                 type="submit"
                 isLoading={isLoading}

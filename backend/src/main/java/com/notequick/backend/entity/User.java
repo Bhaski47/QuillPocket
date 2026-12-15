@@ -64,6 +64,9 @@ public class User implements UserDetails {
     @Column(name = "description")
     private String description;
 
+    @Column(name = "share_profile", nullable = false, columnDefinition = "boolean default false")
+    private boolean shareProfile;
+
     @Override
     @JsonIgnore
     public Collection<? extends GrantedAuthority> getAuthorities() {

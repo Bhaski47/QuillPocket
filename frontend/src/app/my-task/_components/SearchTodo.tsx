@@ -1,67 +1,18 @@
 "use client";
 
-import { getAllTodos } from "@/actions/getAllTodos";
-import { searchTodos } from "@/actions/searchTodos";
 import { useTodoStore } from "@/store/useTodoStore";
-import { allTodos } from "@/types";
 import { Button } from "@heroui/react";
 import React, { useState } from "react";
 import { IoCloseOutline, IoSearchOutline } from "react-icons/io5";
 
 export default function SearchTodo() {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isSearched, setIsSearched] = useState(false);
-  const [lastSearchedTerm, setLastSearchedTerm] = useState("");
-
-  const setAllTodos = useTodoStore((s) => s.setAllTodos);
-  const statusFilter = useTodoStore((s) => s.statusFilter);
-  const sortOrder = useTodoStore((s) => s.sortOrder);
-
-  const executeSearch = async (term: string) => {
-    const trimmed = term.trim();
-    if (!trimmed) {
-      handleClear();
-      return;
-    }
-
-    try {
-      setIsLoading(true);
-      const results = await searchTodos(trimmed, statusFilter, sortOrder);
-      if (results) {
-        setAllTodos(results);
-      }
-      setIsSearched(true);
-      setLastSearchedTerm(trimmed);
-    } catch (error) {
-      console.error("Search failed:", error);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSearch = () => {
-    executeSearch(searchTerm);
-  };
-
-  const handleClear = async () => {
+  const lastSearchedTerm = useTodoStore((s) => s.searchQuery);
+  const setSearchQuery = useTodoStore((s) => s.setSearchQuery);
+  const [searchTerm, setSearchTerm] = useState(lastSearchedTerm);
+  const handleSearch = () => setSearchQuery(searchTerm.trim());
+  const handleClear = () => {
     setSearchTerm("");
-    setIsSearched(false);
-    setLastSearchedTerm("");
-    try {
-      setIsLoading(true);
-      const originalTodos = await getAllTodos({
-        status: statusFilter,
-        order: sortOrder,
-      });
-      if (originalTodos && !("redirect" in originalTodos)) {
-        setAllTodos(originalTodos as allTodos);
-      }
-    } catch (error) {
-      console.error("Failed to restore todos:", error);
-    } finally {
-      setIsLoading(false);
-    }
+    setSearchQuery("");
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -94,7 +45,7 @@ export default function SearchTodo() {
         {searchTerm && (
           <button
             type="button"
-            onClick={() => setSearchTerm("")}
+            onClick={handleClear}
             className="p-1 text-light-textSecondary hover:text-light-textPrimary dark:text-dark-textSecondary dark:hover:text-dark-textPrimary 
             rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
             title="Clear text"
@@ -105,7 +56,6 @@ export default function SearchTodo() {
 
         <Button
           size="sm"
-          isLoading={isLoading}
           onPress={handleSearch}
           className="h-8 px-4 font-semibold text-xs rounded-lg text-white 
           bg-light-buttonPrimary dark:bg-dark-buttonPrimary hover:opacity-90 
@@ -116,7 +66,7 @@ export default function SearchTodo() {
       </div>
 
       {/* Active Search Badge */}
-      {isSearched && (
+      {lastSearchedTerm && (
         <div
           className="flex items-center justify-between text-xs py-1.5 px-3 rounded-lg 
           bg-light-buttonPrimary/10 dark:bg-dark-buttonPrimary/15 

@@ -1,7 +1,7 @@
 "use client";
 import { useUserStore } from "@/store/useUserStore";
 import Divider from "@/utils/Divider";
-import { getCookie } from "@/utils/getCookie";
+import { toast } from "@/utils/toast";
 import InputButton from "@/utils/InputButton";
 import { Button } from "@heroui/react";
 import axios from "axios";
@@ -15,13 +15,6 @@ export default function PersonalContent() {
   const storeCountry = useUserStore((s) => s.country);
   const storePhone = useUserStore((s) => s.phone);
 
-  const setStoreName = useUserStore((s) => s.setName);
-  const setStoreGender = useUserStore((s) => s.setGender);
-  const setStoreBirthday = useUserStore((s) => s.setBirthday);
-  const setStoreCity = useUserStore((s) => s.setCity);
-  const setStoreCountry = useUserStore((s) => s.setCountry);
-  const setStorePhone = useUserStore((s) => s.setPhone);
-
   const [name, setName] = useState(storeName ?? "");
   const [gender, setGender] = useState(storeGender ?? "");
   const [birthday, setBirthday] = useState(storeBirthday ?? "");
@@ -29,15 +22,6 @@ export default function PersonalContent() {
   const [country, setCountry] = useState(storeCountry ?? "");
   const [phone, setPhone] = useState(storePhone ?? "");
   const [isLoading, setIsLoading] = useState(false);
-
-  React.useEffect(() => {
-    setName(storeName ?? "");
-    setGender(storeGender ?? "");
-    setBirthday(storeBirthday ?? "");
-    setCity(storeCity ?? "");
-    setCountry(storeCountry ?? "");
-    setPhone(storePhone ?? "");
-  }, [storeName, storeGender, storeBirthday, storeCity, storeCountry, storePhone]);
 
   const hasChanges =
     name !== (storeName ?? "") ||
@@ -59,7 +43,7 @@ export default function PersonalContent() {
       <div className="py-8 px-4 sm:px-8 flex flex-col">
         <header className="text-lg font-bold">Basic Info</header>
         <p className="font-bold sm:w-1/4 text-textSecondary min-w-0">
-          Some info may be visible to other people
+          Only your name can be shared if you enable it in Details.
         </p>
         <div className="flex flex-row w-4/2 gap-x-52 gap-y-3 flex-wrap mt-5">
           <InputButton
@@ -94,7 +78,7 @@ export default function PersonalContent() {
         <header className="text-lg font-bold">Contact Info</header>
         <div className="flex flex-col sm:flex-row gap-4 mb-4">
           <p className="font-bold sm:w-1/4 text-textSecondary min-w-0">
-            Some info may be visible to other people
+            Your phone number stays private.
           </p>
         </div>
         <InputButton
@@ -128,34 +112,24 @@ export default function PersonalContent() {
             isLoading={isLoading}
             onPress={async () => {
               setIsLoading(true);
-              const token = getCookie("token");
-              const apiHost =
-                process.env.NEXT_PUBLIC_API_URL ||
-                process.env.host ||
-                "http://localhost:8080";
-              await axios.put(
-                `${apiHost}/user/updateUserDetails`,
-                {
-                  name,
-                  gender,
-                  birthday,
-                  city,
-                  country,
-                  phone,
-                },
-                {
-                  headers: {
-                    Authorization: `Bearer ${token}`,
-                  },
-                },
-              );
-              setStoreName(name);
-              setStoreGender(gender);
-              setStoreBirthday(birthday);
-              setStoreCity(city);
-              setStoreCountry(country);
-              setStorePhone(phone);
-              setIsLoading(false);
+              try {
+                const fields = {
+                  name: name.trim(), gender: gender.trim(), birthday: birthday.trim(),
+                  city: city.trim(), country: country.trim(), phone: phone.trim(),
+                };
+                await axios.put("/api/user/updateUserDetails", fields);
+                useUserStore.setState(fields);
+                setName(fields.name);
+                setGender(fields.gender);
+                setBirthday(fields.birthday);
+                setCity(fields.city);
+                setCountry(fields.country);
+                setPhone(fields.phone);
+              } catch {
+                toast.error("Save failed", "Check your details and try again.");
+              } finally {
+                setIsLoading(false);
+              }
             }}
           >
             Save Changes

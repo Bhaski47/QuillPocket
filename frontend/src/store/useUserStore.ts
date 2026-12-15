@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 
 interface userState {
   name: string;
@@ -11,6 +10,7 @@ interface userState {
   email: string;
   setEmail: (email: string) => void;
   clearEmail: () => void;
+  shareProfile: boolean;
   description: string;
   setDescription: (description: string) => void;
   gender: string;
@@ -27,45 +27,42 @@ interface userState {
 }
 
 export const useUserStore = create<userState>()(
-  persist(
-    (set) => ({
-      name: "",
-      setName: (name) => set({ name: name }),
-      clearName: () => set({ name: "" }),
-      userName: "",
-      setUserName: (name) => set({ userName: name }),
-      clearUserName: () => set({ userName: "" }),
-      email: "",
-      setEmail: (email) => set({ email }),
-      clearEmail: () => set({ email: "" }),
-      description: "",
-      setDescription: (description) => set({ description }),
-      gender: "",
-      setGender: (gender) => set({ gender }),
-      birthday: "",
-      setBirthday: (birthday) => set({ birthday }),
-      city: "",
-      setCity: (city) => set({ city }),
-      country: "",
-      setCountry: (country) => set({ country }),
-      phone: "",
-      setPhone: (phone) => set({ phone }),
-      clearUserData: () => {
-        set({
-          name: "",
-          userName: "",
-          email: "",
-          description: "",
-          gender: "",
-          birthday: "",
-          city: "",
-          country: "",
-          phone: "",
-        });
-      },
-    }),
-    {
-      name: "notequick-user-store",
-    }
-  )
+  (set) => ({
+    name: "",
+    setName: (name) => set({ name: name }),
+    clearName: () => set({ name: "" }),
+    userName: "",
+    setUserName: (name) => set({ userName: name }),
+    clearUserName: () => set({ userName: "" }),
+    email: "",
+    setEmail: (email) => set({ email }),
+    clearEmail: () => set({ email: "" }),
+    shareProfile: false,
+    description: "",
+    setDescription: (description) => set({ description }),
+    gender: "",
+    setGender: (gender) => set({ gender }),
+    birthday: "",
+    setBirthday: (birthday) => set({ birthday }),
+    city: "",
+    setCity: (city) => set({ city }),
+    country: "",
+    setCountry: (country) => set({ country }),
+    phone: "",
+    setPhone: (phone) => set({ phone }),
+    clearUserData: () => {
+      set({
+        name: "",
+        userName: "",
+        email: "",
+        shareProfile: false,
+        description: "",
+        gender: "",
+        birthday: "",
+        city: "",
+        country: "",
+        phone: "",
+      });
+    },
+  })
 );

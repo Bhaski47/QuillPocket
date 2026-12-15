@@ -20,7 +20,7 @@ export default function InputButton({
       className={`${customTheme === undefined ? resolvedTheme === "light" ? "formField" : "darkformField" : customTheme} ${buttonClassName}`}
     >
       <input
-        required
+        aria-label={placeholder}
         type={inputType !== undefined ? inputType : "text"}
         className={`${inputClassName}`}
         value={value ?? ""}

@@ -31,7 +31,30 @@ public interface TodoJpaRepo extends JpaRepository<Todo, UUID> {
 
     List<Todo> findByUserIdAndStatusIn(String userId, List<TodoStatus> statuses, Sort sort);
 
-    long countByUserIdAndStatus(String userId, TodoStatus status);
+    interface StatusCount {
+        TodoStatus getStatus();
+        long getTotal();
+    }
+
+    @Query("select t.status as status, count(t) as total from Todo t where t.userId = :userId group by t.status")
+    List<StatusCount> countByStatus(@Param("userId") String userId);
+
+    interface TagCount {
+        String getTagName();
+        long getTotal();
+    }
+
+    // MySQL 8+ and MariaDB 10.6+. Count a tag only once per task, including legacy duplicates.
+    @Query(value = """
+            SELECT LOWER(TRIM(j.label)) AS tagName, COUNT(DISTINCT t.todo_id) AS total
+            FROM todos t
+            JOIN JSON_TABLE(COALESCE(t.tags, JSON_ARRAY()), '$[*]'
+                COLUMNS (label VARCHAR(255) PATH '$')) AS j ON TRUE
+            WHERE t.user_id = :userId AND t.status IN ('ACTIVE', 'COMPLETED')
+              AND j.label IS NOT NULL AND TRIM(j.label) <> ''
+            GROUP BY LOWER(TRIM(j.label))
+            """, nativeQuery = true)
+    List<TagCount> countByTag(@Param("userId") String userId);
 
     @Query("SELECT t FROM Todo t WHERE t.userId = :userId " +
             "AND t.status IN :statuses " +

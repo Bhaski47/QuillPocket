@@ -1,23 +1,26 @@
 spring.application.name=backend
+spring.config.import=optional:file:./.env[.properties]
 
 spring.datasource.url=${DB_URL}
-#  mysql://localhost:3306/notequick
-spring.datasource.username=${DB_USER_NAME}
+spring.datasource.username=${DB_USERNAME:${DB_USER_NAME}}
 spring.datasource.password=${DB_PASSWORD}
-spring.jpa.hibernate.ddl-auto=update
+spring.datasource.hikari.maximum-pool-size=${SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE:5}
+spring.datasource.hikari.minimum-idle=${SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE:1}
+spring.jpa.hibernate.ddl-auto=${SPRING_JPA_HIBERNATE_DDL_AUTO:validate}
 spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
+spring.jpa.show-sql=${SPRING_JPA_SHOW_SQL:false}
+spring.jpa.open-in-view=${SPRING_JPA_OPEN_IN_VIEW:false}
+logging.level.org.hibernate.SQL=${LOGGING_LEVEL_ORG_HIBERNATE_SQL:OFF}
+logging.level.org.hibernate.type.descriptor.sql.BasicBinder=OFF
+logging.level.org.springframework.security=${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY:WARN}
+app.cors.origins=${APP_CORS_ORIGINS:https://notequick.vercel.app}
+
 jwt.secret=${JWT_SECRET}
-jwt.expiration=${JWT_EXPIRATION}
+jwt.expiration=${JWT_EXPIRATION:86400000}
 
-spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.format_sql=true
-logging.level.org.hibernate.SQL=DEBUG
-logging.level.org.hibernate.type.descriptor.sql.BasicBinder=TRACE
-logging.level.org.springframework.security=DEBUG
-
-spring.mail.host=${SMTP_MAIL}
-spring.mail.port=${SMTP_PORT}
-spring.mail.username=${SMTP_USER}
-spring.mail.password=${SMTP_PASSWORD}
+spring.mail.host=${SPRING_MAIL_HOST:${SMTP_MAIL}}
+spring.mail.port=${SPRING_MAIL_PORT:${SMTP_PORT}}
+spring.mail.username=${SPRING_MAIL_USERNAME:${SMTP_USER}}
+spring.mail.password=${SPRING_MAIL_PASSWORD:${SMTP_PASSWORD}}
 spring.mail.properties.mail.smtp.auth=true
 spring.mail.properties.mail.smtp.starttls.enable=true

@@ -12,7 +12,7 @@ import {
 } from "@heroui/react";
 import axios from "axios";
 import NProgress from "nprogress";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { createPortal } from "react-dom";
 import { MdOutlineLogout } from "react-icons/md";
 import { toast } from "@/utils/toast";
@@ -20,12 +20,6 @@ import { toast } from "@/utils/toast";
 export default function LogOutButton() {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const name = useUserStore((s) => s.name);
   const userName = useUserStore((s) => s.userName);
   const email = useUserStore((s) => s.email);
@@ -38,18 +32,9 @@ export default function LogOutButton() {
       onClose();
       NProgress.start();
 
-      toast.info("Logged Out", "You have been signed out successfully");
-
-      await axios.get("/api/logout").catch((err) => {
-        console.warn("Logout endpoint warning:", err);
-      });
-
+      await axios.post("/api/logout");
       clearUserData();
       clearTodoData();
-
-      // Brief delay so the user perceives the smooth signing-out transition
-      await new Promise((resolve) => setTimeout(resolve, 600));
-
       window.location.replace("/auth");
     } catch (error) {
       console.error("Logout error:", error);
@@ -172,7 +157,7 @@ export default function LogOutButton() {
       </Modal>
 
       {/* Professional Full-Screen Sign-Out Transition Overlay */}
-      {mounted &&
+      {typeof document !== "undefined" &&
         isLoggingOut &&
         createPortal(
           <div className="fixed inset-0 z-[99999] flex flex-col items-center justify-center bg-black/40 backdrop-blur-md transition-opacity duration-200">

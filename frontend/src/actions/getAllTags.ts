@@ -23,7 +23,7 @@ export async function getAllTags(): Promise<Tag[] | null | { redirect: string }>
     const data = res.data?.data ?? [];
     return (Array.isArray(data) ? data : []) as Tag[];
   } catch (error) {
-    console.warn("Error fetching tags:", error);
+    console.warn("Error fetching tags:", axios.isAxiosError(error) ? error.response?.status : "unexpected error");
     return null;
   }
 }

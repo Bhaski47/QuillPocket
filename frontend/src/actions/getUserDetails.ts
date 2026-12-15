@@ -22,7 +22,7 @@ export async function getUserDetails(): Promise<
     res = res.data;
     return res.data[0] as User;
   } catch (error) {
-    console.warn("Error fetching user details:", error);
+    console.warn("Error fetching user details:", axios.isAxiosError(error) ? error.response?.status : "unexpected error");
     return null;
   }
 }

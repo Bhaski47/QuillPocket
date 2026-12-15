@@ -1,9 +1,8 @@
 "use client";
 import TaskBox from "./TaskBox";
 import { useEffect, useMemo } from "react";
-import { taskBoxProps, userDetails } from "@/types";
+import { allTodos, taskBoxProps, userDetails } from "@/types";
 import TodoList from "./TodoList";
-import { getAllTodos } from "@/actions/getAllTodos";
 import { getAllTags } from "@/actions/getAllTags";
 import { useUserStore } from "@/store/useUserStore";
 import { useTodoStore } from "@/store/useTodoStore";
@@ -11,19 +10,21 @@ import { TodoStatus } from "@/enum/TodoStatus";
 
 export default function CheckBox({
   userDetails,
+  initialTodos,
 }: {
   userDetails: userDetails;
+  initialTodos: allTodos;
 }) {
   const taskData: taskBoxProps = useTodoStore((s) => s.currentTodo);
   const setTaskData = useTodoStore((s) => s.setCurrentTodo);
 
   const allTodos = useTodoStore((s) => s.allTodos);
   const setAllTodos = useTodoStore((s) => s.setAllTodos);
-  const setTodoListData = useTodoStore((s) => s.setAllTodos);
   const statusFilter = useTodoStore((s) => s.statusFilter);
   const sortOrder = useTodoStore((s) => s.sortOrder);
   const storeTags = useTodoStore((s) => s.tags);
   const setTags = useTodoStore((s) => s.setTags);
+  const searchQuery = useTodoStore((s) => s.searchQuery);
   const selectedTag = useTodoStore((s) => s.selectedTag);
   const setSelectedTag = useTodoStore((s) => s.setSelectedTag);
   const setEmail = useUserStore((s) => s.setEmail);
@@ -34,17 +35,11 @@ export default function CheckBox({
       setEmail(userDetails.email);
       setUserName(userDetails.username);
     }
-  }, []);
+  }, [setEmail, setUserName, userDetails]);
 
   useEffect(() => {
-    async function f() {
-      const res = await getAllTodos({ status: statusFilter, order: sortOrder });
-      if (res && !("redirect" in res)) {
-        setTodoListData(res);
-      }
-    }
-    f();
-  }, []);
+    setAllTodos(initialTodos);
+  }, [initialTodos, setAllTodos]);
 
   useEffect(() => {
     async function fetchTags() {
@@ -56,13 +51,15 @@ export default function CheckBox({
       }
     }
     fetchTags();
-  }, []);
+  }, [setTags, storeTags.length]);
 
   // Compute filtered and sorted tasks
   const displayedTodos = useMemo(() => {
     if (!allTodos || !Array.isArray(allTodos)) return [];
 
-    let list = [...allTodos];
+    const query = searchQuery.toLowerCase();
+    let list = allTodos.filter((item) => !query ||
+      item.title?.toLowerCase().includes(query) || item.description?.toLowerCase().includes(query));
 
     // 1. General Filter: When "COMPLETED", show only completed. When "ACTIVE", show only pending.
     if (statusFilter === "ACTIVE") {
@@ -123,7 +120,7 @@ export default function CheckBox({
     });
 
     return list;
-  }, [allTodos, statusFilter, selectedTag, sortOrder]);
+  }, [allTodos, statusFilter, selectedTag, sortOrder, searchQuery]);
 
   const wrappedSetTaskData: React.Dispatch<
     React.SetStateAction<taskBoxProps>
@@ -173,8 +170,6 @@ export default function CheckBox({
                 taskData={item}
                 key={item.todoId || index}
                 setTaskData={setTaskData}
-                setAllTodos={setAllTodos}
-                allTodos={allTodos}
               />
             );
           })
@@ -212,9 +207,10 @@ export default function CheckBox({
         )}
       </div>
       <TaskBox
+        key={taskData.todoId ?? taskData.mode ?? "closed"}
         taskData={taskData}
         setTaskData={wrappedSetTaskData}
-        mode="edit"
+        mode={taskData.mode ?? "edit"}
       />
     </div>
   );

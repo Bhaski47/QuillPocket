@@ -55,7 +55,7 @@ export async function getCalendarDetails(
     const data = res.data?.data ?? res.data;
     return (Array.isArray(data) ? data : []) as CalendarEvent[];
   } catch (error) {
-    console.warn("Error fetching calendar details:", error);
+    console.warn("Error fetching calendar details:", axios.isAxiosError(error) ? error.response?.status : "unexpected error");
     return null;
   }
 }

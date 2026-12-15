@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Private environment files
+.env*
+!.env.example

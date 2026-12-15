@@ -1,0 +1,110 @@
+import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+test.use({
+  baseURL: process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000",
+  launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+});
+
+test("task filters, failed saves, profile privacy and offline logout", async ({ page, context }) => {
+  test.skip(process.env.NOTEQUICK_DISPOSABLE_DB !== "1", "Requires an isolated production test instance.");
+  const username = "qa" + randomUUID().slice(0, 8);
+  const account = { username, password: randomUUID(), email: username + "@example.com" };
+  const created = await page.request.post("/api/authenticate/register", { data: account });
+  expect(created.status()).toBe(200);
+  expect(await created.json()).not.toHaveProperty("other_message");
+  const cookie = (await context.cookies()).find((item) => item.name === "token");
+  expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: "Lax" });
+  await page.goto("/my-task");
+  await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => document.cookie)).not.toContain("token=");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const task = (name: string) => page.getByRole("checkbox", { name, exact: true });
+  const save = async () => {
+    await button("Save Changes").click();
+    await expect(button("Save Changes")).toBeHidden();
+  };
+  const add = async (title: string) => {
+    await page.getByText("Add New Task", { exact: true }).click();
+    await page.getByLabel("Title").first().fill(title);
+    await save();
+  };
+  await add("First");
+  await page.route("**/api/todos/updateTodo", (route) => route.fulfill({ status: 503 }), { times: 1 });
+  await task("First").click();
+  await expect(page.getByText("Update failed", { exact: true }).first()).toBeVisible();
+  await expect(task("First")).not.toBeChecked();
+  await task("First").click();
+  await expect(task("First")).toBeChecked();
+  await page.getByRole("button", { name: /^Pending/ }).click();
+  await add("Second");
+  await expect(task("Second")).toBeAttached();
+  await page.getByRole("button", { name: /^All Tasks/ }).click();
+  await expect(task("First")).toBeChecked();
+  await expect(task("Second")).not.toBeChecked();
+  await page.getByPlaceholder("Search tasks by title or note...").fill("second");
+  await button("Search").click();
+  await expect(task("First")).toHaveCount(0);
+  await button("Clear Search").click();
+  await expect(task("First")).toBeChecked();
+  await page.reload();
+  await expect(task("First")).toBeChecked();
+
+  await page.getByRole("button", { name: /^Pending/ }).click();
+  await button("Edit Second").click();
+  await button("Delete task").click();
+  await button("Yes, Delete").click();
+  await expect(task("Second")).toHaveCount(0);
+  await page.getByRole("button", { name: /^All Tasks/ }).click();
+  await expect(task("First")).toBeChecked();
+  await expect(page.getByRole("button", { name: /^All Tasks/ })).toHaveText("All Tasks1");
+
+  await page.goto("/tags");
+  await page.getByPlaceholder("e.g. work, urgent, personal...").fill("sample");
+  await button("Add Tag").click();
+  await page.getByTitle("Delete tag #sample").click();
+  await button("Delete Tag").click();
+  await expect(page.getByTitle("Delete tag #sample")).toHaveCount(0);
+
+  await page.goto("/settings");
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+  await tab("Personal").click();
+  await page.getByLabel("Name", { exact: true }).fill("Test Person");
+  await page.getByLabel("City").fill("Sample City");
+  await save();
+  await page.reload();
+  await tab("Personal").click();
+  await expect(page.getByLabel("City")).toHaveValue("Sample City");
+  await page.getByLabel("City").clear();
+  await save();
+  await page.reload();
+  await tab("Personal").click();
+  await expect(page.getByLabel("City")).toHaveValue("");
+  const profile = await context.newPage();
+  await profile.goto("/user/" + username);
+  await expect(profile.getByText(username, { exact: true }).first()).toBeVisible();
+  await expect(profile.getByText("Test Person")).toHaveCount(0);
+  await tab("Details").click();
+  await page.getByLabel("Show my name and bio on my public profile").check();
+  await save();
+  await profile.reload();
+  await expect(profile.getByText("Test Person")).toBeVisible();
+  await expect(profile.getByText(account.email)).toHaveCount(0);
+  await profile.close();
+
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  const paths = await page.evaluate(async () => {
+    const requests = await Promise.all((await caches.keys()).map(async (key) => (await caches.open(key)).keys()));
+    return requests.flat().map((request) => new URL(request.url).pathname);
+  });
+  expect(paths).toContain("/offline.html");
+  expect(paths.some((path) => /^\/(my-task|settings|api|user|calendar|tags)(\/|$)/.test(path))).toBe(false);
+  expect((await page.request.post("/api/logout")).ok()).toBe(true);
+  await context.setOffline(true);
+  await page.goto("/settings");
+  await expect(page.getByText("Offline Mode")).toBeVisible();
+  await expect(page.getByText("Test Person")).toHaveCount(0);
+  await context.setOffline(false);
+  await page.goto("/my-task");
+  await expect(page).toHaveURL("/auth");
+});

@@ -32,11 +32,12 @@ function TaskModal({
   const [hasChanges, setHasChanges] = useState(false);
 
   useEffect(() => {
+    if (initialTodo.current.todoId === taskData.todoId) return;
     initialTodo.current = {
       ...taskData,
       tags: [...(taskData.tags || [])],
     };
-  }, [taskData.todoId]);
+  }, [taskData]);
 
   useEffect(() => {
     const initTags = initialTodo.current?.tags || [];

@@ -19,7 +19,7 @@ export default function ForgotPassword() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const apiHost = process.env.host || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
+  const apiHost = "/api";
 
   const handleSendOtp = async () => {
     if (!email) {
@@ -45,8 +45,8 @@ export default function ForgotPassword() {
       }
       toast.success("OTP Sent", "Check your email for the 6-digit code");
       setStep("otp");
-    } catch (e: any) {
-      const msg = e.response?.data?.message || "No account found with this email";
+    } catch (e) {
+      const msg = (axios.isAxiosError(e) && e.response?.data?.message) || "No account found with this email";
       setError(msg);
       toast.error("Request Failed", msg);
     } finally {
@@ -83,8 +83,8 @@ export default function ForgotPassword() {
 
       toast.success("OTP Verified", "Please enter your new password");
       setStep("password");
-    } catch (e: any) {
-      const msg = e.response?.data?.message || "Invalid or expired OTP";
+    } catch (e) {
+      const msg = (axios.isAxiosError(e) && e.response?.data?.message) || "Invalid or expired OTP";
       setError(msg);
       toast.error("Verification Failed", msg);
     } finally {
@@ -127,8 +127,8 @@ export default function ForgotPassword() {
       setSuccess("Password reset successfully!");
       toast.success("Password Reset!", "Your password has been changed. Reloading...");
       setTimeout(() => window.location.reload(), 1500);
-    } catch (e: any) {
-      const msg = e.response?.data?.message || "Invalid OTP or request expired";
+    } catch (e) {
+      const msg = (axios.isAxiosError(e) && e.response?.data?.message) || "Invalid OTP or request expired";
       setError(msg);
       toast.error("Reset Failed", msg);
       setStep("otp");

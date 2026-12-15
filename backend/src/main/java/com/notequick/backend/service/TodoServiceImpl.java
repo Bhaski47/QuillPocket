@@ -32,9 +32,11 @@ public class TodoServiceImpl implements TodoService {
         try{
             todo.setUserId(userId);
             todo.setTodoId(UUID.randomUUID());
-            if (todo.getTags() != null) {
-                todo.setTags(normalizeTags(todo.getTags()));
+            // Apply defaults only on creation. Missing update fields must stay null.
+            if (todo.getStatus() == null) {
+                todo.setStatus(TodoStatus.ACTIVE);
             }
+            todo.setTags(normalizeTags(todo.getTags()));
             todoJpaRepo.save(todo);
         }
         catch(Exception e){

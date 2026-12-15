@@ -31,7 +31,7 @@ export async function searchTodos(
     const data = res.data?.data ?? res.data;
     return (Array.isArray(data) ? data : []) as allTodos;
   } catch (error) {
-    console.warn("Error searching todos:", error);
+    console.warn("Error searching todos:", axios.isAxiosError(error) ? error.response?.status : "unexpected error");
     return null;
   }
 }

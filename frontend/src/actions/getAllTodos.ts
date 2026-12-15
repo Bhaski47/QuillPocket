@@ -32,7 +32,7 @@ export async function getAllTodos(options?: {
     const data = res.data?.data ?? res.data;
     return (Array.isArray(data) ? data : []) as allTodos;
   } catch (error) {
-    console.warn("Error fetching todo details:", error);
+    console.warn("Error fetching todo details:", axios.isAxiosError(error) ? error.response?.status : "unexpected error");
     return null;
   }
 }

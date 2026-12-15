@@ -15,6 +15,7 @@ export type User = {
     phone: string | null;
     status: UserStatus;
     description: string | null;
+    shareProfile: boolean;
     username: string;
     name:string | null;
   };
@@ -26,12 +27,6 @@ export type userProfileData = {
   removedTodoCount: number;
   activeTodoCount: number;
   userName: string;
-  email: string;
-  gender: string;
-  name: string;
-  phNo: string;
-  description: string;
-  birthDay: string;
-  city: string;
-  country: string;
+  name?: string;
+  description?: string;
 };

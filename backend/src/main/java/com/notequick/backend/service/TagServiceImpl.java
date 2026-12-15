@@ -34,21 +34,9 @@ public class TagServiceImpl implements TagService {
         String userId = jwtUtil.extractUserId(token);
         List<Tag> tags = tagJpaRepo.findByUserIdOrderByNameAsc(userId);
 
-        List<Todo> activeTodos = todoJpaRepo.findByUserIdAndStatusIn(
-                userId,
-                List.of(TodoStatus.ACTIVE, TodoStatus.COMPLETED),
-                Sort.unsorted()
-        );
-
-        Map<String, Long> tagCounts = activeTodos.stream()
-                .filter(t -> t.getTags() != null)
-                .flatMap(t -> t.getTags().stream()
-                        .filter(Objects::nonNull)
-                        .map(String::trim)
-                        .filter(s -> !s.isEmpty())
-                        .map(String::toLowerCase)
-                        .distinct())
-                .collect(Collectors.groupingBy(String::toLowerCase, Collectors.counting()));
+        if (tags.isEmpty()) return List.of();
+        Map<String, Long> tagCounts = todoJpaRepo.countByTag(userId).stream()
+                .collect(Collectors.toMap(TodoJpaRepo.TagCount::getTagName, TodoJpaRepo.TagCount::getTotal));
 
         return tags.stream()
                 .map(tag -> new TagResponseDTO(

@@ -120,14 +120,19 @@ public class UserServiceImpl implements UserService{
     public void updateUserDetails(String token, UpdateUserDTO user) {
         UUID userId = UUID.fromString(jwtUtil.extractUserId(token));
         User u = userJpaRepo.findById(userId).orElseThrow(()-> new InvalidCredentialException("User not found"));
-        if (user.getName() != null && !user.getName().isBlank())     u.setName(user.getName());
-        if (user.getDescription() != null && !user.getDescription().isBlank()) u.setDescription(user.getDescription());
-        if (user.getGender() != null && !user.getGender().isBlank())   u.setGender(user.getGender());
-        if (user.getBirthday() != null && !user.getBirthday().isBlank()) u.setBirthday(user.getBirthday());
-        if (user.getCity() != null && !user.getCity().isBlank())     u.setCity(user.getCity());
-        if (user.getCountry() != null && !user.getCountry().isBlank())  u.setCountry(user.getCountry());
-        if (user.getPhone() != null && !user.getPhone().isBlank())    u.setPhone(user.getPhone());
+        if (user.getName() != null) u.setName(optionalText(user.getName()));
+        if (user.getDescription() != null) u.setDescription(optionalText(user.getDescription()));
+        if (user.getGender() != null) u.setGender(optionalText(user.getGender()));
+        if (user.getBirthday() != null) u.setBirthday(optionalText(user.getBirthday()));
+        if (user.getCity() != null) u.setCity(optionalText(user.getCity()));
+        if (user.getCountry() != null) u.setCountry(optionalText(user.getCountry()));
+        if (user.getPhone() != null) u.setPhone(optionalText(user.getPhone()));
+        if (user.getShareProfile() != null) u.setShareProfile(user.getShareProfile());
         userJpaRepo.save(u);
+    }
+
+    private static String optionalText(String value) {
+        return value.isBlank() ? null : value.strip();
     }
 
     @Override
@@ -148,23 +153,15 @@ public class UserServiceImpl implements UserService{
         User user = userJpaRepo.findByUserNameAndStatus(userName, UserStatus.ACTIVE)
                 .orElseThrow(() -> new InvalidCredentialException("User not found"));
         String uid = user.getUserId().toString();
-        long completed = todoJpaRepo.countByUserIdAndStatus(uid, TodoStatus.COMPLETED);
-        long removed = todoJpaRepo.countByUserIdAndStatus(uid, TodoStatus.REMOVED);
-        long active = todoJpaRepo.countByUserIdAndStatus(uid, TodoStatus.ACTIVE);
+        Map<TodoStatus, Long> counts = new java.util.EnumMap<>(TodoStatus.class);
+        todoJpaRepo.countByStatus(uid).forEach(row -> counts.put(row.getStatus(), row.getTotal()));
         return new UserDetailsDTO(
-                completed,
-                removed,
-                active,
+                counts.getOrDefault(TodoStatus.COMPLETED, 0L),
+                counts.getOrDefault(TodoStatus.REMOVED, 0L),
+                counts.getOrDefault(TodoStatus.ACTIVE, 0L),
                 user.getUsername(),
-                user.getEmail(),
-                user.getGender(),
-                user.getName(),
-                user.getPhone(),
-                user.getDescription(),
-                user.getBirthday(),
-                user.getCity(),
-                user.getCountry()
-        );
+                user.isShareProfile() ? user.getName() : null,
+                user.isShareProfile() ? user.getDescription() : null);
     }
 
     @Override
@@ -205,7 +202,7 @@ public class UserServiceImpl implements UserService{
     }
 
     @Override
-    @Transactional
+    @Transactional(dontRollbackOn = InvalidCredentialException.class)
     public void verifyOtpAndResetPassword(String email, String otp, String newPassword) {
         OtpTokens token = otpTokensRepository
                 .findTopByEmailAndUsedFalseOrderByExpiresAtDesc(email)
@@ -237,7 +234,7 @@ public class UserServiceImpl implements UserService{
     }
 
     @Override
-    @Transactional
+    @Transactional(dontRollbackOn = InvalidCredentialException.class)
     public void verifyOtp(String email, String otp) {
         OtpTokens token = otpTokensRepository
                 .findTopByEmailAndUsedFalseOrderByExpiresAtDesc(email)

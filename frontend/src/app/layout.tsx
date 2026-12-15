@@ -1,15 +1,10 @@
-import { Manrope } from "next/font/google";
+import "@fontsource-variable/manrope";
 import "./globals.css";
 import { Providers } from "@/provider/ThemeProvider";
 import SideBar from "@/components/SideBar/SideBar";
 import PWAInstallBanner from "@/components/PWAInstallBanner";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { Metadata, Viewport } from "next";
-
-const manrope = Manrope({
-  subsets: ["latin"],
-  variable: "--font-manrope",
-});
 
 export const viewport: Viewport = {
   themeColor: "#6457F9",
@@ -121,7 +116,7 @@ export default function RootLayout({
         <link rel="apple-touch-icon" href="/apple-icon.png" />
       </head>
       <body
-        className={`${manrope.variable} bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary min-h-dvh`}
+        className={`bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary min-h-dvh`}
       >
         <ServiceWorkerRegister />
         <PWAInstallBanner />

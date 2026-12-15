@@ -63,6 +63,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/authenticate/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/user/getUserDetails").authenticated()
                         .requestMatchers(HttpMethod.GET, "/user/{username}").permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/todos/**").authenticated()

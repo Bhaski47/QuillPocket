@@ -4,7 +4,7 @@
 
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.4.3-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
-[![Next.js](https://img.shields.io/badge/Next.js-16.2.3-black?style=flat&logo=next.js&logoColor=white)](https://nextjs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16.5.1-black?style=flat&logo=next.js&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19.2.5-61DAFB?style=flat&logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4.1-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
@@ -35,7 +35,7 @@
     - [5. Running in Production](#5-running-in-production)
     - [Alternative: Running Backend with Docker](#alternative-running-backend-with-docker)
   - [Environment Variables](#environment-variables)
-    - [Backend (`backend/src/main/resources/application.properties`)](#backend-backendsrcmainresourcesapplicationproperties)
+    - [Backend (`backend/.env`)](#backend-backendenv)
     - [Frontend (`frontend/.env.local`)](#frontend-frontendenvlocal)
   - [API Endpoints](#api-endpoints)
     - [Authentication (`/authenticate`)](#authentication-authenticate)
@@ -72,7 +72,7 @@ Students, software engineers, freelancers, and professionals looking for a distr
 - **Tag Organization & Cascading Cleanup**: Dedicated `/tags` manager tracking active tasks per tag. Deleting a tag automatically removes it from all associated tasks' JSON tag lists without deleting the tasks themselves.
 - **Filtering, Sorting & Search**: Instant task filtering by status (`ACTIVE`, `COMPLETED`, `ALL`), chronological ordering, and server-side substring search across titles and descriptions.
 - **Soft Deletion & IDOR Protection**: Tasks are preserved under `REMOVED` status for historical metrics. Every backend mutation asserts authenticated user ownership against JWT claims.
-- **Secure Authentication & Password Recovery**: JWT-based session security (HS256) with Edge route protection via `jose`. Includes a 3-step password reset flow using 6-digit cryptographic OTPs and styled HTML emails via Spring Mail.
+- **Secure Authentication & Password Recovery**: JWT-based session security (HS256) with server-side route protection via `jose`. Includes a 3-step password reset flow using 6-digit cryptographic OTPs and styled HTML emails via Spring Mail.
 - **Public Profile Portfolio**: Shareable read-only profile route at `/user/[username]` showcasing user info and real-time productivity statistics (Active, Completed, Removed).
 - **Dark & Light Mode Support**: Theme toggling built with `next-themes`, HeroUI components, and Tailwind CSS design tokens.
 
@@ -85,7 +85,7 @@ Students, software engineers, freelancers, and professionals looking for a distr
 ### Frontend
 | Component | Technology | Version | Purpose |
 |---|---|---|---|
-| Framework | Next.js (App Router, Turbopack) | `^16.2.3` | Server Actions, API routes, SSR, and client routing |
+| Framework | Next.js (App Router, Turbopack) | `^16.5.1` | Server Actions, API routes, SSR, and client routing |
 | Language | TypeScript | `^5` | Static type safety |
 | UI Library | React / React DOM | `^19.2.5` | Core component architecture |
 | Component System | HeroUI (`@heroui/react`) | `^2.2.9` | Accessible UI components (modals, inputs, tabs, chips) |
@@ -93,7 +93,7 @@ Students, software engineers, freelancers, and professionals looking for a distr
 | State Management | Zustand | `^5.0.12` | Client state (`useTodoStore`, `useUserStore`) |
 | Calendar Engine | `react-big-calendar` | `^1.19.4` | Month, Week, Day, and Agenda schedule visualization |
 | Animations | Framer Motion | `^12.38.0` | Sidebar, modal, and route animations |
-| Edge Security | `jose` | `^6.2.2` | Web Crypto JWT verification in Next.js middleware |
+| Route Security | `jose` | `^6.2.2` | Web Crypto JWT verification in Next.js Proxy |
 | HTTP Client | Axios | `^1.15.0` | REST API communication inside server actions |
 | Theme Provider | `next-themes` | `^0.4.6` | System, light, and dark theme persistence |
 
@@ -140,15 +140,15 @@ NoteQuick/
 │       └── test/                             # JUnit 5 and Mockito test suites
 │
 └── frontend/                                 # Next.js 16 Web Application
-    ├── middleware.tsx                        # Edge route guard verifying JWT cookies
     ├── next.config.ts                        # Next.js configuration
     ├── package.json                          # Dependencies and scripts
     ├── tailwind.config.ts                    # Design system color tokens
     └── src/
+        ├── proxy.ts                          # Route guard verifying JWT cookies
         ├── actions/                          # Server Actions invoking backend endpoints
         ├── app/
         │   ├── (auth)/auth/                  # Login, registration, OTP forgot-password
-        │   ├── api/                          # Route handlers (/api/set-token, /api/logout)
+        │   ├── api/                          # Session and authenticated API handlers
         │   ├── calendar/                     # Interactive calendar view
         │   ├── my-task/                      # Task dashboard (list, filter, search, add)
         │   ├── settings/                     # User profile, appearance, account settings
@@ -157,7 +157,7 @@ NoteQuick/
         ├── components/                       # Header, SideBar, NavigateButton, ActionButton
         ├── store/                            # Zustand stores (useTodoStore, useUserStore)
         ├── types/                            # TypeScript ambient declarations
-        └── utils/                            # Date formatting, cookie helpers, toast system
+        └── utils/                            # Date formatting and toast system
 ```
 
 ---
@@ -191,7 +191,7 @@ CREATE DATABASE notequick CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
 > [!NOTE]
-> Database tables and relationships are automatically generated and updated by Hibernate on startup via `spring.jpa.hibernate.ddl-auto=update`.
+> The backend validates the existing schema on startup. For an empty development database set `SPRING_JPA_HIBERNATE_DDL_AUTO=update` once, then switch back to `validate`. For an existing production database check the migration under Deployment.
 
 ---
 
@@ -202,12 +202,14 @@ CREATE DATABASE notequick CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    cd backend
    ```
 
-2. Copy the sample configuration file:
+2. On a fresh checkout, create the local files without overwriting existing values.
    ```bash
-   cp src/main/resources/application.properties.example src/main/resources/application.properties
+   cp -n src/main/resources/application.properties.example src/main/resources/application.properties
+   cp -n .env.example .env
+   chmod 600 .env
    ```
 
-3. Update `src/main/resources/application.properties` with your database credentials, SMTP configuration, and a **Base64-encoded** JWT secret (see [Environment Variables](#environment-variables)).
+3. Fill in `backend/.env` with the MySQL, JWT and SMTP values. Run from `backend/` so Spring Boot finds the file. It uses Java properties syntax with unquoted `KEY=value` lines. Keep credentials out of application.properties, which is packaged in the JAR. Real environment variables take precedence over matching file keys.
 
 4. Start the Spring Boot backend:
    ```bash
@@ -234,7 +236,7 @@ The backend server starts on `http://localhost:8080`.
 
 4. Install dependencies:
    ```bash
-   npm install
+   npm ci
    ```
 
 5. Start the Next.js development server with Turbopack:
@@ -274,22 +276,16 @@ The backend includes a multi-stage Dockerfile based on Alpine Linux:
    docker build -t notequick-backend .
    ```
 
-2. Run the container:
+2. Supply runtime settings from a private file or your host's environment settings. The Docker build excludes local .env files. Use a database hostname reachable from the container.
    ```bash
-   docker run -p 8080:8080 \
-     -e DB_URL=jdbc:mysql://host.docker.internal:3306/notequick \
-     -e DB_USERNAME=root \
-     -e DB_PASSWORD=your_mysql_password \
-     -e JWT_SECRET=dGhpc2lzYXZlcnlsb25ncmFuZG9tc2VjcmV0a2V5MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0 \
-     -e JWT_EXPIRATION=86400000 \
-     notequick-backend
+   docker run --env-file .env -p 8080:8080 notequick-backend
    ```
 
 ---
 
 ## Environment Variables
 
-### Backend (`backend/src/main/resources/application.properties`)
+### Backend (`backend/.env`)
 
 | Variable | Purpose | Example / Dummy Value | Required |
 |---|---|---|:---:|
@@ -303,15 +299,17 @@ The backend includes a multi-stage Dockerfile based on Alpine Linux:
 | `SPRING_MAIL_USERNAME` | SMTP account email (or `SMTP_USER`) | `noreply@example.com` | For OTP |
 | `SPRING_MAIL_PASSWORD` | SMTP app password (or `SMTP_PASSWORD`) | `your_smtp_app_password` | For OTP |
 
+For production, the [Spring configuration](backend/src/main/resources/application.properties.example) defaults to the NoteQuick Vercel origin, schema validation, a pool of 1–5 connections, SQL logging off and Spring Security warnings only. Override the defaults using the keys in [backend/.env.example](backend/.env.example). Set `APP_CORS_ORIGINS` to the actual browser origins if using a custom domain. Keep the pool below the database connection limit across all app instances.
+
 > [!IMPORTANT]
-> `JWT_SECRET` **must be a valid Base64-encoded string** representing at least 256 bits (32 bytes). Both the Spring Boot backend (`Decoders.BASE64.decode`) and the Next.js edge middleware (`Buffer.from(..., 'base64')`) decode this value before verifying signatures.
+> `JWT_SECRET` **must be a valid Base64-encoded string** representing at least 256 bits (32 bytes). Both the Spring Boot backend (`Decoders.BASE64.decode`) and the Next.js Proxy (`Buffer.from(..., 'base64')`) decode this value before verifying signatures.
 
 ### Frontend (`frontend/.env.local`)
 
 | Variable | Purpose | Example / Dummy Value | Required |
 |---|---|---|:---:|
 | `NEXT_PUBLIC_API_URL` | Spring Boot REST API base endpoint | `http://localhost:8080` | Yes |
-| `JWT_SECRET` | Base64-encoded secret matching backend for Edge verification | Same Base64 string as backend | Yes |
+| `JWT_SECRET` | Base64-encoded secret matching backend for server-side verification | Same Base64 string as backend | Yes |
 
 ---
 
@@ -369,7 +367,7 @@ All responses follow the standard `HttpResponse` envelope:
 ## Testing
 
 ### Backend Tests
-Execute unit and slice tests with Maven:
+Use a disposable MySQL 8 database for the Spring integration tests. Set SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD before running Maven.
 
 ```bash
 cd backend
@@ -394,9 +392,13 @@ npm run lint
 npm run build
 ```
 
----
+Use `npm run test:e2e` in frontend with the production app running. Set `NOTEQUICK_TEST_URL`, `NOTEQUICK_TEST_USER` and `NOTEQUICK_TEST_PASSWORD` for navigation tests. Set `NOTEQUICK_DISPOSABLE_DB=1` only with an isolated database to run the workflow test, which creates a temporary account. See [the verification report](PROJECT_REVIEW.md) for test coverage.
 
 ## Deployment
+
+Browser requests use same-origin Next.js handlers. Set the same Base64 JWT_SECRET on both servers, serve production traffic over HTTPS and preserve the external host and protocol at the reverse proxy. Spring accepts direct browser requests only from the configured `APP_CORS_ORIGINS` list (comma-separated, no trailing slash). The defaults are http://localhost:3000 and https://notequick.vercel.app.
+
+The backend defaults to schema validation. For existing schemas apply [the SQL migration](backend/migrations/profile-privacy-and-task-index.sql) once before deploying the new backend. MySQL 8 is required for JSON_TABLE.
 
 - **Backend**: Containerize using the included [`backend/Dockerfile`](file:///home/bhaski/Codes/NoteQuick/backend/Dockerfile) and deploy to any container platform (Docker, AWS ECS, Google Cloud Run, Render, or a Kubernetes cluster).
 - **Frontend**: Deploy to [Vercel](https://vercel.com/) or any Node.js host by configuring `NEXT_PUBLIC_API_URL` and `JWT_SECRET` in the platform environment dashboard.

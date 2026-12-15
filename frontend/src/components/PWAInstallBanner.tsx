@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FiDownload, FiX } from "react-icons/fi";
 import { usePWAInstall } from "@/hooks/usePWAInstall";
@@ -10,12 +10,8 @@ const DISMISS_KEY = "pwa-banner-dismissed";
 
 export default function PWAInstallBanner() {
   const { isInstallable, isInstalled, promptInstall } = usePWAInstall();
-  const [dismissed, setDismissed] = useState(true); // default true until mounted to prevent hydration mismatch
-
-  useEffect(() => {
-    const isDismissed = localStorage.getItem(DISMISS_KEY) === "true";
-    setDismissed(isDismissed);
-  }, []);
+  const [dismissed, setDismissed] = useState(() =>
+    typeof window !== "undefined" && localStorage.getItem(DISMISS_KEY) === "true");
 
   const handleDismiss = () => {
     localStorage.setItem(DISMISS_KEY, "true");
@@ -51,7 +47,7 @@ export default function PWAInstallBanner() {
                   Install NoteQuick
                 </h4>
                 <p className="text-xs text-light-textSecondary dark:text-dark-textSecondary">
-                  Fast access, works offline & smooth native feel
+                  Open NoteQuick from your home screen
                 </p>
               </div>
             </div>

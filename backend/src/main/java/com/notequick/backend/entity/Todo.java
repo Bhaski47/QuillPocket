@@ -16,7 +16,6 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,7 +25,7 @@ import java.util.UUID;
 @ToString
 @EntityListeners(AuditingEntityListener.class)
 @Entity
-@Table(name = "todos")
+@Table(name = "todos", indexes = @Index(name = "idx_todos_user_status_from", columnList = "user_id,status,from_date"))
 @JsonIgnoreProperties(value = {"created_at","updated_at"})
 public class Todo {
     @Id
@@ -51,11 +50,11 @@ public class Todo {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status",nullable = false)
-    private TodoStatus status = TodoStatus.ACTIVE;
+    private TodoStatus status;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "tags", columnDefinition = "json")
-    private List<String> tags = new ArrayList<>();
+    private List<String> tags;
     
     @CreatedDate
     @JsonIgnore

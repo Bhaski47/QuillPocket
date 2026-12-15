@@ -16,7 +16,6 @@ import "react-big-calendar/lib/css/react-big-calendar.css";
 import { useUserStore } from "@/store/useUserStore";
 import { CalendarEvent, TabNavigateProps } from "@/types";
 import { useTheme } from "@/context/ThemeContext";
-import { getCookie } from "@/utils/getCookie";
 import axios from "axios";
 import {
   Modal,
@@ -47,55 +46,50 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
       setEmail(userDetails.email);
       setUserName(userDetails.username);
     }
-  }, []);
-  useEffect(() => {
-    fetchEvents(currentDate);
-  }, [currentDate]);
+  }, [setEmail, setUserName, userDetails]);
+
 
   const handleSelectEvent = (event: CalendarEvent) => {
     setSelectedEvent(event);
     onOpen();
   };
 
-  const fetchEvents = async (date: Date) => {
-    try {
-      NProgress.start();
-      const token = getCookie("token");
-      const fromDate = moment(date).startOf("week").format("DD/MM/YYYY");
-      const toDate = moment(date).endOf("week").format("DD/MM/YYYY");
+  useEffect(() => {
+    const controller = new AbortController();
+    const fetchEvents = async (date: Date) => {
+      try {
+        NProgress.start();
+        const fromDate = moment(date).startOf("week").format("DD/MM/YYYY");
+        const toDate = moment(date).endOf("week").format("DD/MM/YYYY");
 
-      const apiHost =
-        process.env.NEXT_PUBLIC_API_URL ||
-        process.env.host ||
-        "http://localhost:8080";
-      const res = await axios.post(
-        `${apiHost}/calendar/getCalendarDetails`,
-        { fromDate, toDate },
-        { headers: { Authorization: `Bearer ${token}` } },
-      );
+        const res = await axios.post("/api/calendar/getCalendarDetails", { fromDate, toDate }, { signal: controller.signal });
+        const fetched: { id: string; title: string; start: string | null; end: string | null }[] = res.data?.data ?? [];
 
-      const fetched = res.data?.data ?? [];
+        if (Array.isArray(fetched)) {
+          const mapped: CalendarEvent[] = fetched.flatMap((item) => {
+            const startTime = item.start ?? item.end;
+            if (!startTime) return [];
+            const start = new Date(startTime);
+            const end = item.end ? new Date(item.end) : start;
 
-      if (Array.isArray(fetched)) {
-        const mapped: CalendarEvent[] = fetched.map((item: any) => {
-          const start = new Date(item.start);
-          const end = item.end ? new Date(item.end) : start;
-
-          return {
-            id: item.id,
-            title: item.title || "Untitled",
-            start,
-            end,
-          };
-        });
-        setEvents(mapped);
+            return {
+              id: item.id,
+              title: item.title || "Untitled",
+              start,
+              end,
+            };
+          });
+          setEvents(mapped);
+        }
+      } catch (err) {
+        if (!axios.isCancel(err)) console.error("Failed to fetch calendar events:", err);
+      } finally {
+        NProgress.done();
       }
-    } catch (err) {
-      console.error("Failed to fetch calendar events:", err);
-    }finally{
-      NProgress.done();
-    }
-  };
+    };
+    fetchEvents(currentDate);
+    return () => controller.abort();
+  }, [currentDate]);
 
   const handleNavigate = (date: Date) => {
     setCurrentDate(date);
@@ -152,7 +146,7 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
           >
             {event.title}
           </div>
-          {"description" in event && (event as any).description && (
+          {event.description && (
             <div
               style={{
                 fontSize: "0.72rem",
@@ -162,7 +156,7 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
                 textOverflow: "ellipsis",
               }}
             >
-              {(event as any).description}
+              {event.description}
             </div>
           )}
 

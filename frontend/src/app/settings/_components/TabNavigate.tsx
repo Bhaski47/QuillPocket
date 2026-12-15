@@ -1,45 +1,24 @@
 "use client";
 import { Tab, Tabs } from "@heroui/tabs";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import DetailsContent from "./DetailsContent";
 import PersonalContent from "./PersonalContent";
 import AppearanceContent from "./AppearanceContent";
 import AccountContent from "./AccountContent";
 import { TabNavigateProps } from "@/types";
-import { useUserStore } from "@/store/useUserStore";
 
 export default function TabNavigate({ userDetails }: TabNavigateProps) {
-  console.log("userDetails");
-  console.log(userDetails);
-  
   const [activeKey, setActiveKey] = useState<string>("Details");
-  const setEmail = useUserStore((s) => s.setEmail);
-  const setUserName = useUserStore((s) => s.setUserName);
-  const setPhone = useUserStore((s) => s.setPhone);
-  const setCity = useUserStore((s) => s.setCity);
-  const setCountry = useUserStore((s) => s.setCountry);
-  const setBirthday = useUserStore((s) => s.setBirthday);
-  const setDescription = useUserStore((s) => s.setDescription);
-  const setGender = useUserStore((s) => s.setGender);
-
-  useEffect(() => {
-    setEmail(userDetails.email);
-    setUserName(userDetails.username);
-    setPhone(userDetails.phone ?? "");
-    setCity(userDetails.city ?? "");
-    setCountry(userDetails.country ?? "");
-    setBirthday(userDetails.birthday ?? "");
-    setDescription(userDetails.description ?? "");
-    setGender(userDetails.gender ?? "");
-  }, []);
 
   return (
     <div>
-      <div className="overflow-y-scroll scrollbar-hide sm:w-full">
+      <div className="w-full px-[1%] border-b-2 border-light-borderDivider dark:border-dark-borderDivider">
         <Tabs
           variant={"underlined"}
-          style={{ marginLeft: "1%", marginRight: "1%" }}
+          aria-label="Settings"
           classNames={{
+            base: "flex max-w-full",
+            tabList: "max-w-full overflow-x-auto overflow-y-hidden pb-0",
             cursor: "border-black dark:border-dark-buttonPrimary border-b-2",
           }}
           selectedKey={activeKey}
@@ -54,7 +33,6 @@ export default function TabNavigate({ userDetails }: TabNavigateProps) {
           />
           <Tab key="Account" title="Account" style={{ fontSize: "1.1rem" }} />
         </Tabs>
-        <div className="border border-light-borderDivider dark:border-dark-borderDivider -mt-1 w-full sm:w-full" />
       </div>
       <section className="">
         {activeKey === "Details" && (

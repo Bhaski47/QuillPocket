@@ -5,11 +5,10 @@ import { redirect } from "next/navigation";
 import { getUserDetails } from "@/actions/getUserDetails";
 export const dynamic = 'force-dynamic';
 export default async function TasksPage() {
-  const todoData = await getAllTodos();
+  const [todoData, userDetails] = await Promise.all([getAllTodos(), getUserDetails()]);
   if (todoData && "redirect" in todoData) {
     redirect(todoData.redirect);
   }
-  const userDetails = await getUserDetails();
   if (userDetails && "redirect" in userDetails) {
     redirect(userDetails.redirect);
   }
@@ -17,7 +16,7 @@ export default async function TasksPage() {
     <main className="sm:ml-[15%] min-h-dvh">
       <Header />
       {todoData && userDetails && !("redirect" in todoData) && (
-        <CheckBox userDetails={userDetails} />
+        <CheckBox userDetails={userDetails} initialTodos={todoData} />
       )}
     </main>
   );

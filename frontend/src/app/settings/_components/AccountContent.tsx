@@ -13,7 +13,6 @@ import {
   useDisclosure,
 } from "@heroui/react";
 import axios from "axios";
-import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { toast } from "@/utils/toast";
 
@@ -64,37 +63,19 @@ const UserIcon: React.FC<UserIconProps> = ({
 export default function AccountContent({ userDetails }: TabNavigateProps) {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [isDeleting, setIsDeleting] = useState(false);
-  const router = useRouter();
   const clearUserData = useUserStore((s) => s.clearUserData);
   const clearTodoData = useTodoStore((s) => s.resetTodo);
 
   const handleDeleteAccount = async () => {
     try {
       setIsDeleting(true);
-      const token = document.cookie
-        .split("; ")
-        .find((row) => row.startsWith("token="))
-        ?.split("=")[1];
-
-      const apiHost = process.env.host || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080";
-
-      await axios.delete(
-        `${apiHost}/user/deleteUser`,
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        },
-      );
-
-      await axios.get("/api/logout").catch(() => {});
+      await axios.delete("/api/user/deleteUser");
       clearUserData();
       clearTodoData();
 
       toast.info("Account Deleted", "Your account and data have been removed");
       onClose();
-      router.replace("/auth");
-      router.refresh();
+      window.location.replace("/auth");
     } catch (error) {
       console.error("Failed to delete account:", error);
       toast.error("Failed", "Could not delete account. Please try again.");

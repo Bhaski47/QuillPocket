@@ -20,7 +20,7 @@ export async function deleteUser() {
     (await cookies()).delete("token");
     return { redirect: "/auth" };
   } catch (error) {
-    console.warn("Failed to delete account", error);
+    console.warn("Failed to delete account", axios.isAxiosError(error) ? error.response?.status : "unexpected error");
     return null;
   }
 }

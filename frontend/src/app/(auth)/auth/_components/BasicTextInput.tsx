@@ -21,7 +21,12 @@ export default function BasicTextInput({
 
   return (
     <div
-      onKeyDown={(k) => k.key === "Enter" && submit()}
+      onKeyDown={(event) => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          submit();
+        }
+      }}
       className={`w-full border-0 border-b-2 border-b-black dark:border-b-white/40 focus-within:border-b-light-buttonPrimary dark:focus-within:border-b-dark-buttonPrimary px-2 py-2 outline-none rounded-none sm:rounded-none flex justify-between transition-colors ${className ?? ""}`}
     >
       <input
