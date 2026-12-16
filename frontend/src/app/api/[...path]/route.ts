@@ -6,7 +6,8 @@ const publicActions = new Set([
   "authenticate/verify-otp", "authenticate/reset-password",
 ]);
 const privateActions = new Set([
-  "GET notes", "PUT notes", "POST notes/delete",
+  "GET notes", "PUT notes", "POST notes/delete", "POST notes/search", "POST notes/read",
+  "GET notes/session", "POST notes/move", "POST notes/purge",
   "POST todos/addTodo", "POST todos/updateTodo", "POST todos/deleteTodo",
   "POST calendar/getCalendarDetails", "PUT user/updateUserDetails", "DELETE user/deleteUser",
 ]);
@@ -47,6 +48,20 @@ async function handle(request: NextRequest, context: RouteContext<"/api/[...path
   if (!isPublic) {
     const token = request.cookies.get("token")?.value;
     if (!token) return reply("Sign in required", 401);
+    // Bind an already-open Notes tab to its original account. Spring still
+    // derives ownership exclusively from the signed token.
+    const account = request.headers.get("X-NoteQuick-Account");
+    if ((path === "notes" || path.startsWith("notes/")) && (account || path === "notes/session")) {
+      try {
+        const { payload } = await jwtVerify(token, Buffer.from(process.env.JWT_SECRET!, "base64"), {
+          algorithms: ["HS256"], requiredClaims: ["exp", "userId"],
+        });
+        if (payload.userId !== account) return reply("Account changed", 412);
+        if (path === "notes/session") return reply("Session active", 200);
+      } catch {
+        return reply("Sign in required", 401);
+      }
+    }
     headers.set("Authorization", "Bearer " + token);
   }
 

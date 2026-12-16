@@ -1,0 +1,384 @@
+import { expect, test, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+
+test.use({
+  baseURL: process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000",
+  launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+});
+const account = () => {
+  const username = "nq" + randomUUID().slice(0, 8);
+  return { username, password: randomUUID(), email: username + "@example.com" };
+};
+const button = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
+const body = (page: Page) => page.getByRole("textbox", { name: "Note body" });
+async function seed(page: Page, title: string, text: string, html?: string) {
+  const data = {
+    noteId: randomUUID(),
+    title,
+    body: text,
+    html,
+    pinned: false,
+    tags: ["Work", " work ", "#early    Summer"],
+  };
+  const response = await page.request.put("/api/notes", { data });
+  expect(response.ok()).toBeTruthy();
+  return (await response.json()).data;
+}
+test.beforeEach(async ({ page }) => {
+  test.skip(
+    process.env.NOTEQUICK_DISPOSABLE_DB !== "1",
+    "Isolated database only",
+  );
+  expect(
+    (
+      await page.request.post("/api/authenticate/register", { data: account() })
+    ).ok(),
+  ).toBeTruthy();
+});
+
+test("rich text, safe links, checklist, colour, keyboard saves and themes", async ({
+  page,
+}) => {
+  const click = (name: string) => button(page, name).click();
+  await page.goto("/notes");
+  await click("New Note");
+  await page.getByLabel("Note title").fill("Meeting");
+  await body(page).click();
+  await click("Bold");
+  await page.keyboard.insertText("नमस्ते café 🌱");
+  await body(page).press("ControlOrMeta+z");
+  await expect(body(page)).toHaveText("");
+  await body(page).press("ControlOrMeta+Shift+z");
+  await expect(body(page)).toHaveText("नमस्ते café 🌱");
+  await body(page).press("End");
+  await body(page).press("Enter");
+  await click("Checklist");
+  await page.keyboard.insertText("Review");
+  await page.getByRole("checkbox").check();
+  await click("Link");
+  await page.getByLabel("Link URL").fill("javascript:alert(1)");
+  await expect(button(page, "Apply")).toBeDisabled();
+  await page.getByLabel("Link URL").fill("https://example.org/");
+  await click("Apply");
+  await click("Change colour");
+  await click("sage colour");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await page.keyboard.press("ControlOrMeta+s");
+  await expect(
+    page.getByRole("status").filter({ hasText: /^Saved$/ }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Open Meeting")).toBeVisible();
+  await page.reload();
+  await click("Open Meeting");
+  await expect(body(page).locator("strong").first()).toHaveText("नमस्ते café 🌱");
+  await expect(page.getByRole("checkbox")).toBeChecked();
+  await expect(body(page).getByRole("link")).toHaveAttribute(
+    "href",
+    "https://example.org/",
+  );
+  await expect(page.getByRole("dialog")).toHaveAttribute("data-color", "sage");
+});
+
+test("organize, duplicate, archive, search, restore and permanently delete", async ({
+  page,
+}) => {
+  const click = (name: string) => button(page, name).click();
+  await seed(page, "Original", "One\nTwo");
+  await page.goto("/notes");
+  await click("List view");
+  await page.getByLabel("Sort notes").selectOption("TITLE");
+  await page.reload();
+  await expect(button(page, "List view")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel("Sort notes")).toHaveValue("TITLE");
+  await click("#early summer");
+  await click("Actions for Original");
+  await click("Duplicate");
+  await expect(button(page, "Open Original (copy)")).toBeVisible();
+  await click("Open Original");
+  await expect(body(page).getByText("Two", { exact: true })).toBeVisible();
+  await click("Archive note");
+  await expect(button(page, "Open Original")).toHaveCount(0);
+  await click("Archive");
+  await page.getByRole("searchbox").fill("two");
+  await click("Open Original");
+  await click("Restore note");
+  await expect(button(page, "Open Original")).toHaveCount(0);
+  await click("Active");
+  await click("Actions for Original");
+  await click("Move to trash");
+  await expect(button(page, "Open Original")).toHaveCount(0);
+  await click("Trash");
+  await click("Restore Original");
+  await expect(button(page, "Open Original")).toHaveCount(0);
+  await click("Active");
+  await click("Actions for Original");
+  await click("Move to trash");
+  await expect(button(page, "Open Original")).toHaveCount(0);
+  await click("Trash");
+  await click("Actions for Original");
+  await click("Delete permanently");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Delete permanently" })
+    .click();
+  await expect(page.getByText("Trash is empty")).toBeVisible();
+  await click("Active");
+  await expect(button(page, "Open Original (copy)")).toBeVisible();
+});
+
+test("concurrent tabs preserve both versions", async ({ page, context }) => {
+  await seed(page, "Shared", "Draft");
+  const other = await context.newPage();
+  for (const tab of [page, other]) {
+    await tab.goto("/notes");
+    await button(tab, "Open Shared").click();
+    await expect(body(tab)).toHaveText("Draft");
+  }
+  await page.getByLabel("Note title").fill("First");
+  await button(page, "Save").click();
+  await expect(button(page, "Open First")).toBeVisible();
+  await other.getByLabel("Note title").fill("Second");
+  await button(other, "Save").click();
+  await button(other, "Save a copy").click();
+  await expect(button(other, "Open First")).toBeVisible();
+  await expect(button(other, "Open Second")).toBeVisible();
+});
+
+test("stored markup, private access, account switch and literal legacy text", async ({
+  page,
+}) => {
+  const note = await seed(
+    page,
+    "Private",
+    "Visible",
+    '<p>Visible<script>alert(1)</script><img src=x onerror=alert(1)><a href="javascript:alert(1)">link</a></p>',
+  );
+  expect(note.html).not.toMatch(/script|onerror|img/i);
+  const literal = "<b>literal</b>  中文\n\n    indented";
+  await seed(page, "Plain", literal);
+  await page.goto("/notes");
+  await button(page, "Open Plain").click();
+  await expect(body(page)).toHaveText("<b>literal</b>  中文    indented");
+  expect(await body(page).innerText()).toContain("    indented");
+  await page.keyboard.press("Escape");
+  await button(page, "Open Private").click();
+  await expect(body(page).locator("script,img,a[href]")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.request.post("/api/logout");
+  expect(
+    (await page.request.post("/api/notes/read", { data: note })).status(),
+  ).toBe(401);
+  expect(
+    (
+      await page.request.post("/api/authenticate/register", { data: account() })
+    ).ok(),
+  ).toBeTruthy();
+  for (const path of ["read", "move", "purge"])
+    expect(
+      (
+        await page.request.post("/api/notes/" + path, {
+          data: { ...note, target: "TRASH" },
+        })
+      ).status(),
+    ).toBe(409);
+  await page.reload();
+  await expect(page.getByText("No notes yet")).toBeVisible();
+  await expect(page.getByText("Private")).toHaveCount(0);
+});
+
+test("long notes, responsive surfaces, menus and safe back navigation", async ({
+  page,
+}) => {
+  const title = "https://example.com/" + "very-long-".repeat(22);
+  await seed(page, title, "語".repeat(40000) + "search target");
+  await page.goto("/notes");
+  await page.getByRole("searchbox").fill("search target");
+  await expect(button(page, "Open " + title)).toBeVisible();
+  for (const width of [320, 360, 390, 430, 768, 844, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: width === 844 ? 390 : 800 });
+    await button(page, "Actions for " + title).click();
+    await expect(button(page, "Move to trash")).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Escape");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(width);
+  }
+  await button(page, "Open " + title).click();
+  await expect(body(page)).toContainText("search target");
+  await page.getByLabel("Note title").fill("Keep this");
+  await page.goBack();
+  await button(page, "Keep editing").click();
+  await expect(page.getByLabel("Note title")).toHaveValue("Keep this");
+});
+
+test("device preferences, keyboard tags and focus restoration", async ({
+  page,
+}) => {
+  await page.goto("/settings");
+  await page.getByRole("tab", { name: "Notes" }).click();
+  await page.getByLabel("Default view").selectOption("list");
+  await page.getByLabel("Sort order").selectOption("OLDEST");
+  await page.getByLabel("Editor text size").selectOption("large");
+  await page.getByLabel("Editor width").selectOption("wide");
+  await page.getByLabel("Spacing").selectOption("compact");
+  await page.goto("/notes");
+  await expect(button(page, "List view")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByLabel("Sort notes")).toHaveValue("OLDEST");
+  await button(page, "New Note").click();
+  await expect(page.getByLabel("Note title")).toBeFocused();
+  await page.getByLabel("Note title").fill("Keyboard");
+  await expect(body(page)).toHaveCSS("font-size", "19px");
+  await button(page, "Fullscreen").click();
+  await button(page, "Exit fullscreen").click();
+  const tag = page.getByLabel("Add note tag");
+  await tag.fill("Travel");
+  await tag.press("ControlOrMeta+s");
+  await expect(page.getByRole("dialog").getByRole("status")).toHaveText(
+    "Saved",
+  );
+  await button(page, "Done").click();
+  await expect(button(page, "New Note")).toBeFocused();
+  await expect(button(page, "#travel")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await button(page, "Open Keyboard").click();
+  await button(page, "More formatting").click();
+  await expect(button(page, "Redo")).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(button(page, "Open Keyboard")).toBeFocused();
+});
+
+test("HTML paste stays inert and a lost acknowledgement cannot create duplicates", async ({
+  page,
+}) => {
+  await page.goto("/notes");
+  await button(page, "New Note").click();
+  await body(page).click();
+  await body(page).evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData(
+      "text/html",
+      '<p><b>Safe</b><img src=x onerror="window.bad=1"><script>alert(1)</script><a href="javascript:alert(1)"> text</a></p>',
+    );
+    el.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+  await expect(body(page)).toHaveText("Safe text");
+  await expect(body(page).locator("script,img,a[href]")).toHaveCount(0);
+  await page.route(
+    "**/api/notes",
+    async (route) => {
+      const committed = await route.fetch();
+      expect(committed.ok()).toBeTruthy();
+      await route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await button(page, "Save").click();
+  await button(page, "Retry").click();
+  await expect(button(page, "Open Safe text")).toBeVisible();
+  const notes = (await (await page.request.get("/api/notes")).json()).data;
+  expect(notes).toHaveLength(1);
+  expect(notes[0].html).toContain("<strong>Safe</strong>");
+});
+
+test("a stale tab cannot write a new draft into a switched account", async ({
+  page,
+}) => {
+  await page.goto("/notes");
+  await button(page, "New Note").click();
+  await page.getByLabel("Note title").fill("Never transfer");
+  await page.request.post("/api/logout");
+  expect(
+    (
+      await page.request.post("/api/authenticate/register", { data: account() })
+    ).ok(),
+  ).toBeTruthy();
+  await button(page, "Save").click();
+  await expect(
+    page.getByRole("dialog", { name: "Notes locked" }),
+  ).toBeVisible();
+  expect((await (await page.request.get("/api/notes")).json()).data).toEqual(
+    [],
+  );
+});
+
+test("editing and reopening a task leaves a similarly named note private and unchanged", async ({
+  page,
+}) => {
+  const note = await seed(page, "Grocery list", "Note only");
+  await page.goto("/my-task");
+  await page.getByText("Add New Task", { exact: true }).click();
+  await page.getByLabel("Title").first().fill("Grocery list");
+  await button(page, "Save Changes").click();
+  await button(page, "Edit Grocery list").click();
+  await page.getByLabel("Title").first().fill("Groceries");
+  await button(page, "Save Changes").click();
+  const task = page.getByRole("checkbox", { name: "Groceries", exact: true });
+  let update = page.waitForResponse((r) =>
+    r.url().endsWith("/api/todos/updateTodo"),
+  );
+  await task.click();
+  expect((await update).ok()).toBeTruthy();
+  await expect(task).toBeChecked();
+  await page.reload();
+  await expect(task).toBeChecked();
+  update = page.waitForResponse((r) =>
+    r.url().endsWith("/api/todos/updateTodo"),
+  );
+  await task.click();
+  expect((await update).ok()).toBeTruthy();
+  await expect(task).not.toBeChecked();
+  await page.reload();
+  await expect(task).not.toBeChecked();
+  expect(
+    (await (await page.request.post("/api/notes/read", { data: note })).json())
+      .data,
+  ).toEqual(note);
+});
+
+test("keyboard selection and toolbar formatting round trips", async ({
+  page,
+}) => {
+  await page.goto("/notes");
+  await button(page, "New Note").click();
+  await body(page).click();
+  await page.keyboard.insertText("Type sample");
+  for (const label of [
+    "Italic",
+    "Underline",
+    "Strikethrough",
+    "Bullet list",
+    "Numbered list",
+    "Blockquote",
+    "Inline code",
+    "Code block",
+    "Heading 1",
+  ]) {
+    await body(page).press("ControlOrMeta+a");
+    await button(page, label).click();
+    await expect(button(page, label)).toHaveAttribute("aria-pressed", "true");
+    await button(page, label).click();
+    await expect(button(page, label)).toHaveAttribute("aria-pressed", "false");
+    await expect(body(page)).toHaveText("Type sample");
+  }
+  await button(page, "Undo").click();
+  await expect(body(page).getByRole("heading", { level: 1 })).toHaveText(
+    "Type sample",
+  );
+  await button(page, "Redo").click();
+  await expect(body(page).getByRole("heading")).toHaveCount(0);
+});

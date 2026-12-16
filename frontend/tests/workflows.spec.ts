@@ -21,7 +21,13 @@ test("task filters, failed saves, profile privacy and offline logout", async ({ 
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const task = (name: string) => page.getByRole("checkbox", { name, exact: true });
   const save = async () => {
+    // HeroUI can change the button's accessible name while the spinner is
+    // visible. Wait for the write before reloading or switching panels.
+    const write = page.waitForResponse(response =>
+      /\/api\/(user\/updateUserDetails|todos\/addTodo)$/.test(response.url()) &&
+      ["PUT", "POST"].includes(response.request().method()));
     await button("Save Changes").click();
+    expect((await write).ok()).toBeTruthy();
     await expect(button("Save Changes")).toBeHidden();
   };
   const add = async (title: string) => {

@@ -27,6 +27,32 @@ public class NoteController {
         return new HttpResponse(200, "Notes loaded", service.list(jwt.extractUserId(token)));
     }
 
+    public record Lookup(@NotNull UUID noteId) {}
+    public record Move(@NotNull UUID noteId, @NotNull @PositiveOrZero Long revision,
+                       @NotNull NoteService.Collection target) {}
+
+    @PostMapping("/read")
+    public HttpResponse read(@RequestHeader("Authorization") String token, @Valid @RequestBody Lookup lookup) {
+        return new HttpResponse(200, "Note loaded", service.get(jwt.extractUserId(token), lookup.noteId()));
+    }
+
+    @PostMapping("/search")
+    public HttpResponse search(@RequestHeader("Authorization") String token, @Valid @RequestBody NoteService.Search search) {
+        return new HttpResponse(200, "Notes loaded", service.search(jwt.extractUserId(token), search));
+    }
+
+    @PostMapping("/move")
+    public HttpResponse move(@RequestHeader("Authorization") String token, @Valid @RequestBody Move move) {
+        service.move(jwt.extractUserId(token), move.noteId(), move.revision(), move.target());
+        return new HttpResponse(200, "Note moved");
+    }
+
+    @PostMapping("/purge")
+    public HttpResponse purge(@RequestHeader("Authorization") String token, @Valid @RequestBody Removal removal) {
+        service.purge(jwt.extractUserId(token), removal.noteId(), removal.revision());
+        return new HttpResponse(200, "Note permanently deleted");
+    }
+
     @PutMapping
     public HttpResponse save(@RequestHeader("Authorization") String token,
                              @Valid @RequestBody NoteService.Draft draft) {

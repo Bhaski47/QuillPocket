@@ -1,0 +1,838 @@
+.notes-app {
+  --sheet: #fff;
+  --edge: #dedee6;
+  --muted: #595965;
+  --accent: #5b48d8;
+  --wash: #ece9ff;
+  --danger: #bf2348;
+  --hover: rgb(110 110 150 / 0.1);
+  max-width: 1320px;
+  font-size: 14px;
+  scrollbar-color: var(--muted) transparent;
+}
+.dark .notes-app {
+  --sheet: #18181d;
+  --edge: #3d3e49;
+  --muted: #bbbcca;
+  --accent: #b4a8ff;
+  --wash: #35304f;
+  --danger: #ff91ab;
+  color-scheme: dark;
+}
+.notes-app *:focus-visible {
+  outline: 2px solid var(--accent) !important;
+  outline-offset: -2px;
+}
+.notes-app ::selection {
+  background: #8272ff55;
+}
+.notes-app :is(input, .ProseMirror) {
+  caret-color: var(--accent);
+}
+.notes-app input::placeholder {
+  color: var(--muted);
+}
+.notes-app button,
+.notes-app select {
+  touch-action: manipulation;
+  cursor: pointer;
+  font-weight: 600;
+  transition:
+    background-color 0.14s,
+    color 0.14s,
+    transform 0.14s;
+}
+.notes-app button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+.notes-app button:active:not(:disabled, .note-open) {
+  transform: scale(0.97);
+}
+.notes-app :is(.accent, button[aria-current], .empty > svg) {
+  color: var(--accent);
+}
+.notes-app .danger {
+  color: var(--danger);
+}
+.notes-app .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #604ee5;
+  color: white;
+  border-radius: 9px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.notes-app .primary:hover {
+  background: #513fc7;
+}
+.notes-app nav,
+.browse,
+.browse label,
+.view,
+.filters,
+.card-foot,
+.card-tools,
+.palette,
+.palette button,
+.palette span,
+.note-menu button,
+.editor-frame > header,
+.editor-frame > footer,
+.tools,
+.tools button,
+.link-form,
+.feedback {
+  display: flex;
+  align-items: center;
+}
+.notes-app nav {
+  border-bottom: 1px solid var(--edge);
+  gap: 26px;
+  margin: 14px 0 20px;
+}
+.notes-app nav button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.notes-app nav button[aria-current] {
+  border-color: var(--accent);
+}
+.browse {
+  gap: 12px;
+}
+.browse label,
+.view {
+  border: 1px solid var(--edge);
+  background: var(--sheet);
+  height: 44px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+.browse label {
+  gap: 10px;
+  padding: 0 14px;
+}
+.browse svg,
+.notes-app nav svg,
+.notes-app .primary svg {
+  font-size: 17px;
+  flex: none;
+}
+.browse .search {
+  flex: 1;
+  min-width: 0;
+}
+.browse input,
+.browse select,
+.filters select,
+.link-form input {
+  min-width: 0;
+  background: transparent;
+  color: inherit;
+  height: 100%;
+}
+.browse input {
+  flex: 1;
+  color: inherit;
+}
+.browse label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.notes-app .browse :is(input, select):focus-visible {
+  outline: none !important;
+}
+.notes-app select option {
+  background: var(--sheet);
+}
+.view {
+  padding: 3px;
+}
+.view button,
+.card-tools button,
+.tools button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 36px;
+  border-radius: 7px;
+  flex: none;
+}
+.notes-app :is(.view, .tools, .filters) button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--accent);
+}
+.filters {
+  gap: 6px;
+  margin-top: 12px;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding-bottom: 3px;
+}
+.filters :is(button, select) {
+  font-size: 13px;
+  white-space: nowrap;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: none;
+  min-height: 34px;
+  padding: 0 11px;
+  color: var(--muted);
+  border-radius: 8px;
+}
+.notes-app section {
+  margin-top: 24px;
+}
+.notes-app section h2,
+.purge h2,
+.empty h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+  margin-bottom: 12px;
+}
+.notes-app section h2 svg {
+  color: var(--accent);
+}
+.note-cards {
+  display: grid;
+  gap: 16px;
+}
+.note-cards.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+}
+.notes-app [data-color="lavender"] {
+  --tint: #9973ff;
+}
+.notes-app [data-color="sand"] {
+  --tint: #f7b441;
+}
+.notes-app [data-color="rose"] {
+  --tint: #fa7b9f;
+}
+.notes-app [data-color="sage"] {
+  --tint: #55bc8a;
+}
+.notes-app [data-color="sky"] {
+  --tint: #53aff5;
+}
+.note-cards article,
+.palette span,
+.note-editor {
+  background: color-mix(in srgb, var(--tint, var(--sheet)) 13%, var(--sheet));
+}
+.note-cards article {
+  position: relative;
+  min-width: 0;
+  border-radius: 13px;
+  border: 1px solid var(--edge);
+  transition: border-color 0.16s;
+}
+.notes-app .note-open {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 18px 19px;
+  width: 100%;
+  height: 194px;
+  text-align: left;
+  border-radius: inherit;
+  font-weight: 450;
+  overflow: hidden;
+}
+.note-open strong,
+.excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  width: 100%;
+  flex: none;
+}
+.note-open strong {
+  padding-right: 68px;
+  font-size: 17px;
+  font-weight: 750;
+  letter-spacing: -0.018em;
+  line-height: 24px;
+  -webkit-line-clamp: 1;
+}
+.excerpt {
+  color: var(--muted);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  -webkit-line-clamp: 3;
+}
+.card-tools {
+  position: absolute;
+  right: 6px;
+  top: 10px;
+  color: var(--muted);
+  font-size: 19px;
+}
+.card-foot {
+  width: 100%;
+  margin-top: auto;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.note-chip {
+  color: var(--accent);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.card-foot time {
+  margin-left: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.note-cards.list {
+  gap: 7px;
+}
+.list .note-open,
+.compact .grid .note-open {
+  height: 132px;
+  padding-block: 14px;
+  gap: 6px;
+}
+.list .excerpt,
+.compact .excerpt {
+  -webkit-line-clamp: 1;
+}
+@media (min-width: 1024px) {
+  .list .note-open {
+    height: 68px;
+    display: grid;
+    align-items: center;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    gap: 20px;
+    padding-right: 90px;
+  }
+  .list .card-tools {
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .list .card-foot {
+    margin: 0;
+    min-width: 0;
+  }
+  .list strong {
+    padding: 0;
+    font-size: 15px;
+  }
+  .compact .list .note-open {
+    height: 52px;
+  }
+}
+.note-menu,
+.purge {
+  background: var(--sheet);
+  color: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 13px;
+  box-shadow: 0 10px 40px #08082224;
+  padding: 7px;
+}
+.note-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 246px;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+}
+.note-menu > button {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+  gap: 10px;
+  border-radius: 7px;
+}
+.palette {
+  justify-content: center;
+}
+.palette button {
+  justify-content: center;
+  min-height: 42px;
+  flex: 1;
+  max-width: 44px;
+}
+.palette span {
+  justify-content: center;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  height: 28px;
+  width: 28px;
+  background: color-mix(in srgb, var(--tint, var(--sheet)) 42%, var(--sheet));
+}
+.purge {
+  margin: auto;
+  padding: 24px;
+}
+.empty,
+.skeleton {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+  padding: 12vh 0;
+  color: var(--muted);
+}
+.empty h2 {
+  margin: 0;
+}
+.skeleton {
+  background: var(--hover);
+  border-radius: 12px;
+  margin-top: 28px;
+}
+body:has(.note-editor[open]) {
+  overflow: hidden;
+}
+.notes-app dialog::backdrop {
+  background: #08091c66;
+}
+.note-editor {
+  color: inherit;
+  margin: auto;
+  border-radius: 18px;
+  width: min(92vw, 820px);
+  height: min(88dvh, 940px);
+  max-height: var(--viewport, 100dvh);
+  max-width: none;
+  box-shadow: 0 16px 80px #0003;
+  overflow: hidden;
+}
+.note-editor.wide {
+  width: min(94vw, 1080px);
+}
+.editor-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.editor-frame > header,
+.editor-frame > footer {
+  padding: 10px 18px;
+  gap: 6px;
+  flex: none;
+  font-size: 18px;
+  color: var(--muted);
+}
+.editor-frame > header {
+  border-bottom: 1px solid var(--edge);
+}
+.editor-frame > footer {
+  border-top: 1px solid var(--edge);
+  flex-wrap: wrap;
+  font-size: 14px;
+  gap: 10px;
+}
+.editor-frame > footer svg {
+  font-size: 19px;
+}
+.editor-frame > footer button {
+  min-height: 40px;
+}
+.editor-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 60px;
+}
+.paper {
+  max-width: 736px;
+  padding: 32px;
+  margin: auto;
+}
+.wide .paper {
+  max-width: 960px;
+}
+.note-title {
+  background: transparent;
+  font-size: 26px;
+  font-weight: 750;
+  width: 100%;
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+}
+.tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--sheet);
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  overflow: auto;
+  scrollbar-width: thin;
+  margin: 18px 0;
+  min-height: 46px;
+  color: var(--muted);
+  font-size: 17px;
+}
+.tools button {
+  width: calc(100% / 15);
+  min-width: 38px;
+}
+.link-form,
+.feedback {
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 10px 16px;
+}
+.link-form input {
+  flex: 1;
+  border-bottom: 1px solid var(--edge);
+  height: 40px;
+}
+.feedback p {
+  color: var(--danger);
+}
+.feedback button,
+.link-form button {
+  color: var(--accent);
+  min-height: 38px;
+}
+.ProseMirror {
+  min-height: 38vh;
+  font-size: 16px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  padding: 4px;
+}
+.small .ProseMirror {
+  font-size: 15px;
+}
+.large .ProseMirror {
+  font-size: 19px;
+}
+.ProseMirror :is(h1, h2, h3) {
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  margin: 0.5em 0 0.25em;
+  line-height: 1.35;
+}
+.ProseMirror h1 {
+  font-size: 1.55em;
+}
+.ProseMirror h2 {
+  font-size: 1.3em;
+}
+.ProseMirror h3 {
+  font-size: 1.15em;
+}
+.ProseMirror ul {
+  list-style: disc;
+  padding-left: 1.5em;
+}
+.ProseMirror ol {
+  list-style: decimal;
+  padding-left: 1.5em;
+}
+.ProseMirror ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+.ProseMirror li[data-checked] {
+  display: flex;
+  gap: 10px;
+}
+.ProseMirror li > div {
+  flex: 1;
+  min-width: 0;
+}
+.ProseMirror input[type="checkbox"] {
+  accent-color: var(--accent);
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.ProseMirror li[data-checked="true"] > div > p {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.ProseMirror blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: 16px;
+  color: var(--muted);
+}
+.ProseMirror pre,
+.ProseMirror code {
+  background: var(--hover);
+  border-radius: 5px;
+  padding: 2px 5px;
+  white-space: pre-wrap;
+}
+.ProseMirror pre {
+  padding: 12px;
+}
+.ProseMirror pre code {
+  background: none;
+  padding: 0;
+}
+.ProseMirror a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.ProseMirror > p:only-child:has(> br:only-child)::before {
+  content: "Start writing…";
+  color: var(--muted);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+@media (hover: hover) {
+  .notes-app
+    :is(nav, .filters, .view, .card-tools, .tools, .note-menu)
+    button:hover {
+    background: var(--hover);
+  }
+  .note-cards article:hover {
+    border-color: color-mix(in srgb, var(--edge), var(--accent) 55%);
+  }
+}
+@media (max-width: 740px) {
+  .browse {
+    gap: 6px;
+  }
+  .browse label {
+    padding: 0 10px;
+    gap: 6px;
+  }
+  .browse .sort {
+    position: relative;
+    width: 40px;
+  }
+  .sort select {
+    opacity: 0;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+  }
+  .notes-app nav {
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 15px;
+  }
+  .notes-app nav button {
+    gap: 5px;
+  }
+  .note-editor .expand {
+    display: none;
+  }
+  .notes-app .note-editor {
+    width: 100vw;
+    height: var(--viewport, 100dvh);
+    inset: var(--offset, 0) 0 auto;
+  }
+  .paper {
+    padding: 18px 14px;
+  }
+  .tools button {
+    width: 42px;
+    height: 40px;
+  }
+  .editor-frame > header,
+  .editor-frame > footer {
+    padding: 6px 10px;
+  }
+  .editor-frame > footer {
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+  .editor-frame > header {
+    padding-top: calc(6px + env(safe-area-inset-top));
+  }
+  .notes-app input:not(.note-title) {
+    font-size: 16px;
+  }
+  .note-cards.grid {
+    gap: 12px;
+  }
+  .note-open strong {
+    font-size: 16px;
+  }
+}
+.note-editor.expanded,
+.notes-app dialog.note-editor.expanded {
+  width: 100vw;
+  height: var(--viewport, 100dvh);
+  border-radius: 0;
+}
+@media (max-width: 740px) {
+  .notes-app .note-editor {
+    border-radius: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .note-editor[open],
+  .note-menu:popover-open,
+  .purge[open] {
+    animation: note-in 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .note-cards,
+  .note-cards article,
+  .editor-frame [role="status"] > span {
+    animation: note-fade 0.15s ease-out;
+  }
+}
+@keyframes note-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.99);
+  }
+}
+@keyframes note-fade {
+  from {
+    opacity: 0.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notes-app * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Keep the existing sidebar's wordmark and navigation intact on narrow tablets. */
+@media (min-width: 640px) and (max-width: 1399px) {
+  body:has(.notes-app) aside {
+    min-width: 210px;
+  }
+  main:has(> .notes-app) {
+    margin-left: 210px;
+    padding-inline: 24px;
+  }
+}
+@media (max-height: 500px) {
+  .notes-app .note-editor {
+    width: 100vw;
+    height: var(--viewport, 100dvh);
+    border-radius: 0;
+    inset: var(--offset, 0) 0 auto;
+  }
+  .note-editor .expand {
+    display: none;
+  }
+  .editor-frame > header,
+  .editor-frame > footer {
+    padding-block: 2px;
+  }
+  .paper {
+    padding: 10px 16px;
+  }
+  .tools {
+    margin: 6px 0;
+  }
+}
+.notes-app,
+.paper {
+  container-type: inline-size;
+}
+.tools .toggle-tools,
+.filters .narrow-tags {
+  display: none;
+}
+.filters button:not(:first-child) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.filters select {
+  max-width: 34%;
+  padding-inline: 4px;
+}
+@container (max-width:640px) {
+  .filters button:nth-of-type(n + 3) {
+    display: none;
+  }
+  .filters .narrow-tags {
+    display: block;
+  }
+  .tools {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .tools:not(.show-more) button:nth-of-type(n + 6):not(.toggle-tools) {
+    display: none;
+  }
+  .tools .toggle-tools {
+    display: grid;
+  }
+  .tools button {
+    flex: 1 0 40px;
+    max-width: 50px;
+  }
+  .tools.show-more {
+    position: static;
+  }
+}
+@container (max-width:480px) {
+  .browse .sort {
+    position: relative;
+    width: 40px;
+    padding: 0 10px;
+  }
+  .sort select {
+    opacity: 0;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+  }
+}
+.notes-app .session-lock::backdrop {
+  background: var(--sheet);
+}
+.session-lock {
+  max-width: min(92vw, 26rem);
+}
+.notes-app .ProseMirror:focus-visible {
+  outline: none !important;
+  box-shadow: -3px 0 0 var(--accent);
+  padding-inline: 10px;
+}
+.notes-app .ProseMirror {
+  padding-inline: 10px;
+}
+.ProseMirror li[data-checked] > label {
+  min-width: 24px;
+  cursor: pointer;
+}
+
+/* Fit all five navigation actions above the account controls in landscape. */
+@media (min-width: 640px) and (max-height: 520px) {
+  body:has(.notes-app) aside > div:first-child {
+    margin-bottom: 12px;
+    padding-top: 16px;
+  }
+  main:has(> .notes-app) {
+    padding-top: 16px;
+  }
+  body:has(.notes-app) aside main button {
+    margin-bottom: 5px;
+    padding-block: 1px;
+    font-size: 16px;
+  }
+  body:has(.notes-app) aside > div:last-child button {
+    margin-block: 4px;
+    padding-block: 4px;
+  }
+}

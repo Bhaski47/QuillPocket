@@ -23,6 +23,12 @@ test("private notes, autosave, pinning, retries and deletion", async ({ page, br
   await button("New Note").click();
   const title = page.getByLabel("Note title");
   const body = page.getByLabel("Note body");
+  const replaceBody = async (text: string) => {
+    await body.click();
+    await body.press("ControlOrMeta+a");
+    await page.keyboard.insertText(text);
+    await expect(body).toHaveText(text);
+  };
   const tag = page.getByLabel("Add note tag");
   await title.fill("Ideas");
   await tag.fill("Work");
@@ -37,7 +43,7 @@ test("private notes, autosave, pinning, retries and deletion", async ({ page, br
   await button("Save").click();
   await expect(button("Open Ideas")).toBeVisible();
   await button("Open Ideas").click();
-  await body.fill("Discard this edit");
+  await replaceBody("Discard this edit");
   await button("Close note").click();
   await button("Discard").click();
   await page.goto("/settings");
@@ -52,16 +58,16 @@ test("private notes, autosave, pinning, retries and deletion", async ({ page, br
   await expect(autosave).toBeChecked();
   await button("Notes").click();
   await button("Open Ideas").click();
-  await expect(body).toHaveValue("");
+  await expect(body).toHaveText("");
   await expect(button("Remove tag work")).toBeVisible();
-  await body.fill("A private thought");
+  await replaceBody("A private thought");
   await button("Pin note").click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await page.reload();
   const pinned = page.getByRole("region", { name: "Pinned" });
   await expect(pinned.getByText("Ideas")).toBeVisible();
   await button("New Note").click();
-  await body.fill("Shopping list");
+  await replaceBody("Shopping list");
   await button("Done").click();
   await expect(button("Open Shopping list")).toBeVisible();
   await button("#work").click();
@@ -72,11 +78,11 @@ test("private notes, autosave, pinning, retries and deletion", async ({ page, br
   await expect(button("Open Shopping list")).toHaveCount(0);
   await page.getByRole("searchbox").clear();
   await button("Open Ideas").click();
-  await expect(body).toHaveValue("A private thought");
+  await expect(body).toHaveText("A private thought");
   await page.route("**/api/notes", (route) => route.fulfill({ status: 503 }), { times: 1 });
-  await body.fill("Keep this edit");
+  await replaceBody("Keep this edit");
   await expect(button("Retry")).toBeVisible();
-  await expect(body).toHaveValue("Keep this edit");
+  await expect(body).toHaveText("Keep this edit");
   await button("Retry").click();
   await expect(page.getByText("Saved", { exact: true })).toBeVisible();
   await button("Done").click();
@@ -104,9 +110,9 @@ test("private notes, autosave, pinning, retries and deletion", async ({ page, br
     await gate;
     await route.continue();
   }, { times: 1 });
-  await body.fill("In flight");
+  await replaceBody("In flight");
   await sent;
-  await body.fill("Last edit");
+  await replaceBody("Last edit");
   await button("Done").click();
   release();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -115,12 +121,14 @@ test("private notes, autosave, pinning, retries and deletion", async ({ page, br
 
   // A newer revision from another tab must survive a stale save.
   await button("Open Ideas").click();
+  // The editor now fetches the document separately from the card preview.
+  await expect(body).toHaveText("Last edit");
   const latest = (await (await page.request.get("/api/notes")).json()).data;
   const current = latest.find((note: { title: string }) => note.title === "Ideas");
   expect((await page.request.put("/api/notes", { data: { ...current, body: "Newer revision" } })).ok()).toBeTruthy();
-  await body.fill("Unsaved draft");
+  await replaceBody("Unsaved draft");
   await expect(button("Save a copy")).toBeVisible();
-  await expect(body).toHaveValue("Unsaved draft");
+  await expect(body).toHaveText("Unsaved draft");
   await button("Discard changes").click();
   await expect(page.getByText("Newer revision")).toBeVisible();
 

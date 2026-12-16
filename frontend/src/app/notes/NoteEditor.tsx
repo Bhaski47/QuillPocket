@@ -1,23 +1,74 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { MdCheck, MdOutlineDelete, MdOutlinePushPin, MdPushPin, MdClose } from "react-icons/md";
-import { isConflict, newNote, removeNote, saveNote, type Note } from "./api";
+import {
+  MdCheck,
+  MdOutlineDelete,
+  MdOutlinePushPin,
+  MdPushPin,
+  MdClose,
+} from "react-icons/md";
+import { isConflict, newNote, type NotesApi, type Note } from "./api";
+import Writing from "./Writing";
+import Palette from "./Palette";
+import { usePreferences } from "./preferences";
+import {
+  LuArchive,
+  LuCopy,
+  LuMaximize2,
+  LuMinimize2,
+  LuPalette,
+  LuUndo2,
+} from "react-icons/lu";
 import NoteTags from "./NoteTags";
 import { toast } from "@/utils/toast";
 
 type Props = {
+  api: NotesApi;
   initial: Note;
+  focusTags: boolean;
   autosave: boolean;
   suggestions: string[];
   onSaved: (note: Note) => void;
   onClose: (reload?: boolean) => void;
 };
 
-const iconButton = "grid size-10 place-items-center rounded-lg hover:bg-zinc-500/10 focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-40";
+const iconButton =
+  "grid size-10 place-items-center rounded-lg hover:bg-zinc-500/10 focus-visible:ring-2 focus-visible:ring-violet-500 disabled:opacity-40";
 
-export default function NoteEditor({ initial, autosave, suggestions, onSaved, onClose }: Props) {
+export default function NoteEditor({
+  api,
+  initial,
+  focusTags,
+  autosave,
+  suggestions,
+  onSaved,
+  onClose: finish,
+}: Props) {
+  const [prefs] = usePreferences();
+  const [expanded, setExpanded] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const [message, setMessage] = useState("");
+  const trash = initial.collection === "TRASH";
   const dialog = useRef<HTMLDialogElement>(null);
+  function onClose(reload?: boolean) {
+    const node = dialog.current;
+    if (
+      !node ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      finish(reload);
+      return;
+    }
+    // Keep the native modal mounted for its short exit, without accepting more edits.
+    node.inert = true;
+    node.animate(
+      [{ opacity: 1 }, { opacity: 0, transform: "translateY(4px)" }],
+      { duration: 110, easing: "ease-out", fill: "forwards" },
+    ).onfinish = () => finish(reload);
+  }
   const [draft, setDraft] = useState(initial);
-  const [status, setStatus] = useState<"clean" | "dirty" | "pending" | "failed" | "conflict">("clean");
+  const [status, setStatus] = useState<
+    "clean" | "dirty" | "pending" | "failed" | "conflict"
+  >("clean");
   const [busy, setBusy] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -32,16 +83,31 @@ export default function NoteEditor({ initial, autosave, suggestions, onSaved, on
     try {
       while (latest.current !== saved.current) {
         const sent = latest.current;
-        if (sent.revision === null && !sent.title.trim() && !sent.body.trim()) {
+        if (
+          sent.revision === null &&
+          !sent.title.trim() &&
+          !sent.body.trim() &&
+          !sent.tags.length
+        ) {
           setStatus("clean");
           return true;
         }
-        const result = await saveNote(sent);
+        if (sent.body.length > 100000 || (sent.html?.length ?? 0) > 1500000)
+          throw new Error("Too long");
+        const result = await api.saveNote(sent);
         saved.current = result;
-        latest.current = latest.current === sent ? result : { ...latest.current, revision: result.revision };
+        latest.current =
+          latest.current === sent
+            ? result
+            : { ...latest.current, revision: result.revision };
         setDraft(latest.current);
         onSaved(result);
+        if (!autosave && latest.current !== result) {
+          setStatus("dirty");
+          return false;
+        }
       }
+      window.clearTimeout(timer.current);
       setStatus("clean");
       return true;
     } catch (error) {
@@ -55,7 +121,9 @@ export default function NoteEditor({ initial, autosave, suggestions, onSaved, on
     window.clearTimeout(timer.current);
     if (!saving.current) {
       setStatus("pending");
-      saving.current = drain().finally(() => { saving.current = null; });
+      saving.current = drain().finally(() => {
+        saving.current = null;
+      });
     }
     return saving.current;
   }
@@ -64,14 +132,25 @@ export default function NoteEditor({ initial, autosave, suggestions, onSaved, on
     latest.current = { ...latest.current, ...patch };
     setDraft(latest.current);
     if (status === "conflict") return;
-    if (!autosave) {
+    if (!saving.current) {
       const original = saved.current;
       const next = latest.current;
-      const unchanged = next.title === original.title && next.body === original.body &&
-        next.pinned === original.pinned && next.tags.length === original.tags.length &&
+      const unchanged =
+        next.html === original.html &&
+        next.color === original.color &&
+        next.title === original.title &&
+        next.body === original.body &&
+        next.pinned === original.pinned &&
+        next.tags.length === original.tags.length &&
         next.tags.every((tag, index) => tag === original.tags[index]);
       if (unchanged) latest.current = original;
-      setStatus(unchanged ? "clean" : "dirty");
+      if (unchanged || !autosave) {
+        setStatus(unchanged ? "clean" : "dirty");
+        return;
+      }
+    }
+    if (!autosave) {
+      setStatus("dirty");
       return;
     }
     setStatus("pending");
@@ -81,18 +160,64 @@ export default function NoteEditor({ initial, autosave, suggestions, onSaved, on
 
   // Client-side Back navigation can unmount the modal before the debounce expires.
   const flushOnLeave = useEffectEvent(() => {
-    if (autosave && status === "pending" && latest.current !== saved.current) void flush();
+    if (autosave && status === "pending" && latest.current !== saved.current)
+      void flush();
   });
 
+  const shortcut = useEffectEvent((event: KeyboardEvent) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+      event.preventDefault();
+      if (!disabled && status !== "conflict") void flush();
+    }
+  });
+  const back = useEffectEvent(() => close());
   useEffect(() => {
     const node = dialog.current!;
     node.showModal();
+    const viewport = window.visualViewport;
+    const fit = () => {
+      node.style.setProperty(
+        "--viewport",
+        (viewport?.height ?? innerHeight) + "px",
+      );
+      node.style.setProperty("--offset", (viewport?.offsetTop ?? 0) + "px");
+    };
+    fit();
+    viewport?.addEventListener("resize", fit);
+    viewport?.addEventListener("scroll", fit);
+    if (initial.revision === null)
+      node.querySelector<HTMLInputElement>(".note-title")?.focus();
+    if (focusTags)
+      node
+        .querySelector<HTMLInputElement>('[aria-label="Add note tag"]')
+        ?.focus();
+    const mark = () =>
+      history.pushState(
+        { ...history.state, noteDialog: true },
+        "",
+        location.href,
+      );
+    if (!history.state?.noteDialog) mark();
+    function saveKey(e: KeyboardEvent) {
+      shortcut(e);
+    }
+    window.addEventListener("keydown", saveKey);
+    function pop() {
+      mark();
+      back();
+    }
+    window.addEventListener("popstate", pop);
     return () => {
       window.clearTimeout(timer.current);
       flushOnLeave();
+      window.removeEventListener("popstate", pop);
+      viewport?.removeEventListener("resize", fit);
+      viewport?.removeEventListener("scroll", fit);
+      window.removeEventListener("keydown", saveKey);
       node.close();
+      if (history.state?.noteDialog) history.back();
     };
-  }, []);
+  }, [focusTags, initial.revision]);
 
   useEffect(() => {
     if (status === "clean") return;
@@ -116,91 +241,296 @@ export default function NoteEditor({ initial, autosave, suggestions, onSaved, on
     if (confirmDelete) return setConfirmDelete(false);
     if (confirmDiscard) return setConfirmDiscard(false);
     if (status === "clean") return onClose();
+    if (status === "pending" && saving.current) return void saveAndClose();
     if (!autosave || status === "failed") return setConfirmDiscard(true);
     void saveAndClose();
   }
 
   async function saveAndClose() {
-    if (busy || status === "conflict") return;
+    if (busy) return;
     setConfirmDiscard(false);
     setBusy(true);
     if (await flush()) onClose();
     else setBusy(false);
   }
 
-  async function deleteNote() {
+  async function move(target: "ACTIVE" | "TRASH" | "ARCHIVE") {
     setBusy(true);
     try {
-      await removeNote(saved.current);
+      await api.moveNote(saved.current, target);
       onClose(true);
     } catch (error) {
       setConfirmDelete(false);
       if (isConflict(error)) setStatus("conflict");
-      else toast.error("Couldn’t delete note", "Please try again.");
+      else toast.error("Couldn’t move note", "Please try again.");
       setBusy(false);
     }
   }
 
   const locked = busy || confirmDelete || confirmDiscard;
-  const empty = draft.revision === null && !draft.title.trim() && !draft.body.trim();
+  const empty =
+    draft.revision === null &&
+    !draft.title.trim() &&
+    !draft.body.trim() &&
+    !draft.tags.length;
   const problem = status === "failed" || status === "conflict";
+  const disabled = locked || trash;
+  const count = draft.body.trim() ? draft.body.trim().split(/\s+/).length : 0;
+  const tooLong =
+    draft.body.length > 100000 || (draft.html?.length ?? 0) > 1500000;
   return (
-    <dialog ref={dialog} aria-label="Note editor" onCancel={(e) => { e.preventDefault(); void close(); }}
-      onClick={(e) => { if (e.target === dialog.current) void close(); }}
-      className="m-auto w-[min(92vw,42rem)] max-w-none rounded-2xl bg-white text-light-textPrimary shadow-xl backdrop:bg-black/40 dark:bg-dark-backgroundColor dark:text-dark-textPrimary">
-      <div className="flex max-h-[90dvh] flex-col p-4 sm:p-6">
-        <div className="mb-3 flex items-center gap-1">
-          <span role="status" className="mr-auto flex items-center gap-1 text-sm text-zinc-600 dark:text-zinc-300">
-            {problem || status === "dirty" ? "Unsaved" : status === "pending" ? "Saving…" : draft.revision === null ? "New note" : <><MdCheck /> Saved</>}
-          </span>
-          <button type="button" className={iconButton} disabled={locked}
-            aria-label={draft.pinned ? "Unpin note" : "Pin note"} title={draft.pinned ? "Unpin note" : "Pin note"}
-            onClick={() => change({ pinned: !draft.pinned })}>
-            {draft.pinned ? <MdPushPin size={21} className="text-light-buttonPrimary dark:text-violet-400" /> : <MdOutlinePushPin size={21} />}
+    <dialog
+      ref={dialog}
+      aria-label="Note editor"
+      data-color={draft.color}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        if (e.target === dialog.current) close();
+      }}
+      className={
+        "note-editor " +
+        prefs.width +
+        " " +
+        prefs.font +
+        (expanded ? " expanded" : "")
+      }
+    >
+      <div className="editor-frame">
+        <header>
+          <button
+            className={iconButton}
+            disabled={busy || status === "conflict"}
+            aria-label="Close note"
+            onClick={close}
+          >
+            <MdClose size={22} />
           </button>
-          <button type="button" className={iconButton} disabled={busy || status === "conflict"} aria-label="Close note" onClick={close}><MdClose size={22} /></button>
+          <span
+            role="status"
+            className="mr-auto flex items-center gap-1 text-sm"
+            aria-atomic="true"
+          >
+            <span key={status} className="flex items-center gap-1">
+              {trash ? (
+                "Trash"
+              ) : problem ? (
+                "Failed"
+              ) : status === "dirty" ? (
+                "Unsaved"
+              ) : status === "pending" ? (
+                "Saving…"
+              ) : draft.revision === null ? (
+                "New note"
+              ) : (
+                <>
+                  <MdCheck aria-hidden />
+                  Saved
+                </>
+              )}
+            </span>
+          </span>
+          <button
+            className={iconButton + " expand"}
+            aria-label={expanded ? "Exit fullscreen" : "Fullscreen"}
+            onClick={() => setExpanded(!expanded)}
+          >
+            {expanded ? <LuMinimize2 /> : <LuMaximize2 />}
+          </button>
+          {!trash && (
+            <>
+              <button
+                className={iconButton}
+                disabled={locked}
+                aria-label={draft.pinned ? "Unpin note" : "Pin note"}
+                onClick={() => change({ pinned: !draft.pinned })}
+              >
+                {draft.pinned ? (
+                  <MdPushPin className="accent" size={21} />
+                ) : (
+                  <MdOutlinePushPin size={21} />
+                )}
+              </button>
+              {!confirmDelete && !confirmDiscard && (
+                <button
+                  className="primary"
+                  disabled={
+                    busy || status === "conflict" || (!autosave && empty)
+                  }
+                  onClick={saveAndClose}
+                >
+                  {autosave || (status === "clean" && draft.revision !== null)
+                    ? "Done"
+                    : "Save"}
+                </button>
+              )}
+            </>
+          )}
+        </header>
+        <div className="editor-scroll">
+          <div className="paper">
+            <input
+              autoFocus={!focusTags && !trash}
+              aria-label="Note title"
+              maxLength={255}
+              placeholder="Title"
+              value={draft.title}
+              readOnly={disabled}
+              onChange={(e) => change({ title: e.target.value })}
+              className="note-title"
+            />
+            <NoteTags
+              tags={draft.tags}
+              suggestions={suggestions}
+              disabled={disabled}
+              onChange={(tags) => change({ tags })}
+            />
+            <Writing initial={initial} locked={disabled} onChange={change} />
+          </div>
         </div>
-        <input autoFocus aria-label="Note title" maxLength={255} placeholder="Title" value={draft.title}
-          readOnly={locked} onChange={(e) => change({ title: e.target.value })}
-          className="mb-3 w-full bg-transparent text-2xl font-bold tracking-tight" />
-        <textarea aria-label="Note body" maxLength={100000} placeholder="Start writing…" value={draft.body}
-          readOnly={locked} onChange={(e) => change({ body: e.target.value })}
-          className="h-[42dvh] min-h-16 w-full resize-none bg-transparent leading-7" />
-        <NoteTags tags={draft.tags} suggestions={suggestions} disabled={locked}
-          onChange={(tags) => change({ tags })} />
+        {tooLong && (
+          <p role="alert">
+            Shorten this note to 100,000 characters and 1.5 MB of formatting.
+          </p>
+        )}
         {problem && !confirmDiscard && (
-          <div role="alert" className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-            <p className="w-full text-rose-600 dark:text-rose-400">{status === "conflict" ? "This note changed elsewhere. Save your edits as a separate note." : "Couldn’t save. Your edits are still here."}</p>
-            <button type="button" className="font-semibold underline" onClick={() => {
-              if (status === "conflict") {
-                latest.current = { ...latest.current, noteId: newNote().noteId, revision: null };
-              }
-              if (autosave) void flush();
-              else void saveAndClose();
-            }}>{status === "conflict" ? "Save a copy" : "Retry"}</button>
-            <button type="button" className="underline" onClick={() => onClose(true)}>Discard changes</button>
+          <div role="alert" className="feedback">
+            <p>
+              {status === "conflict"
+                ? "This note changed elsewhere. Save your edits as a separate note."
+                : "Couldn’t save. Your edits are still here."}
+            </p>
+            <button
+              disabled={busy}
+              onClick={() => {
+                if (status === "conflict")
+                  latest.current = {
+                    ...latest.current,
+                    noteId: newNote().noteId,
+                    revision: null,
+                    collection: "ACTIVE",
+                  };
+                if (autosave) void flush();
+                else void saveAndClose();
+              }}
+            >
+              {status === "conflict" ? "Save a copy" : "Retry"}
+            </button>
+            <button onClick={() => onClose(true)}>Discard changes</button>
           </div>
         )}
-        <footer className="mt-4 flex flex-wrap items-center gap-3 border-t border-light-borderPrimary pt-3 text-sm dark:border-dark-borderSecondary">
+        {palette && !locked && (
+          <Palette
+            value={draft.color}
+            choose={(color) => {
+              change({ color });
+              setPalette(false);
+            }}
+          />
+        )}
+        <footer>
           {confirmDiscard ? (
             <>
-              <span className="mr-auto">Discard unsaved changes?</span>
-              <button type="button" onClick={() => setConfirmDiscard(false)}>Keep editing</button>
-              <button type="button" className="font-semibold text-rose-600 dark:text-rose-400" onClick={() => onClose()}>Discard</button>
+              <span>Save your changes?</span>
+              <button onClick={() => setConfirmDiscard(false)}>
+                Keep editing
+              </button>
+              <button className="danger" onClick={() => onClose()}>
+                Discard
+              </button>
+              <button className="primary" onClick={saveAndClose}>
+                Save
+              </button>
             </>
           ) : confirmDelete ? (
             <>
-              <span className="mr-auto">Delete this note?</span>
-              <button type="button" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancel</button>
-              <button type="button" disabled={busy} className="rounded-lg bg-rose-600 px-4 py-2 text-white" onClick={deleteNote}>Delete</button>
+              <span>Move to trash?</span>
+              <button disabled={busy} onClick={() => setConfirmDelete(false)}>
+                Cancel
+              </button>
+              <button
+                className="danger"
+                disabled={busy}
+                onClick={() => move("TRASH")}
+              >
+                Delete
+              </button>
             </>
           ) : (
             <>
-              {draft.revision !== null && <button type="button" disabled={busy || status !== "clean"} aria-label="Delete note" title="Delete note"
-                className={iconButton + " hover:text-rose-600"} onClick={() => setConfirmDelete(true)}><MdOutlineDelete size={21} /></button>}
-              <button type="button" disabled={busy || status === "conflict" || (!autosave && empty)} className="ml-auto rounded-lg bg-light-buttonPrimary px-5 py-2.5 font-semibold text-white disabled:opacity-50 dark:bg-dark-buttonPrimary" onClick={saveAndClose}>
-                {autosave || (status === "clean" && draft.revision !== null) ? "Done" : "Save"}
+              <button
+                className={iconButton}
+                aria-label="Copy note"
+                title="Copy note"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      [draft.title, draft.body].filter(Boolean).join("\n\n"),
+                    );
+                    setMessage("Copied");
+                  } catch {
+                    setMessage("Copy failed");
+                  }
+                  setTimeout(() => setMessage(""), 2200);
+                }}
+              >
+                <LuCopy />
               </button>
+              {!trash && (
+                <button
+                  className={iconButton}
+                  disabled={locked}
+                  aria-label="Change colour"
+                  title="Change colour"
+                  aria-expanded={palette}
+                  onClick={() => setPalette(!palette)}
+                >
+                  <LuPalette />
+                </button>
+              )}
+              <span className="mr-auto" aria-live="polite">
+                {message || count + (count === 1 ? " word" : " words")}
+              </span>
+              {draft.revision !== null && (
+                <>
+                  <button
+                    className={iconButton}
+                    disabled={busy || status !== "clean"}
+                    title={
+                      initial.collection === "ACTIVE" ? "Archive" : "Restore"
+                    }
+                    aria-label={
+                      initial.collection === "ACTIVE"
+                        ? "Archive note"
+                        : "Restore note"
+                    }
+                    onClick={() =>
+                      move(
+                        initial.collection === "ACTIVE" ? "ARCHIVE" : "ACTIVE",
+                      )
+                    }
+                  >
+                    {initial.collection === "ACTIVE" ? (
+                      <LuArchive />
+                    ) : (
+                      <LuUndo2 />
+                    )}
+                  </button>
+                  {!trash && (
+                    <button
+                      disabled={busy || status !== "clean"}
+                      className={iconButton}
+                      aria-label="Delete note"
+                      title="Move to trash"
+                      onClick={() => setConfirmDelete(true)}
+                    >
+                      <MdOutlineDelete size={21} />
+                    </button>
+                  )}
+                </>
+              )}
             </>
           )}
         </footer>

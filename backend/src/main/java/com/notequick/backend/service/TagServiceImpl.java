@@ -29,13 +29,28 @@ public class TagServiceImpl implements TagService {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @org.springframework.beans.factory.annotation.Value("${spring.datasource.url}")
+    private String databaseUrl;
+
+    // MySQL JSON_TABLE is unavailable in the standalone H2 distribution.
+    private Map<String, Long> localCounts(String userId) {
+        Map<String, Long> counts = new HashMap<>();
+        for (Todo task : todoJpaRepo.findByUserIdAndStatusIn(userId,
+                List.of(TodoStatus.ACTIVE, TodoStatus.COMPLETED), Sort.unsorted())) {
+            if (task.getTags() != null) task.getTags().stream().filter(Objects::nonNull)
+                    .map(t -> t.trim().toLowerCase(Locale.ROOT)).distinct().forEach(t -> counts.merge(t, 1L, Long::sum));
+        }
+        return counts;
+    }
+
     @Override
     public List<TagResponseDTO> getTags(String token) {
         String userId = jwtUtil.extractUserId(token);
         List<Tag> tags = tagJpaRepo.findByUserIdOrderByNameAsc(userId);
 
         if (tags.isEmpty()) return List.of();
-        Map<String, Long> tagCounts = todoJpaRepo.countByTag(userId).stream()
+        Map<String, Long> tagCounts = databaseUrl != null && databaseUrl.startsWith("jdbc:h2:")
+                ? localCounts(userId) : todoJpaRepo.countByTag(userId).stream()
                 .collect(Collectors.toMap(TodoJpaRepo.TagCount::getTagName, TodoJpaRepo.TagCount::getTotal));
 
         return tags.stream()
