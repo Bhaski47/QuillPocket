@@ -1,5 +1,6 @@
 "use client";
 
+import { useGeneral } from "@/provider/GeneralProvider";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Button,
@@ -12,6 +13,7 @@ import {
   ModalHeader,
   useDisclosure,
 } from "@heroui/react";
+import { SearchField, SortField } from "@/components/FilterControls";
 import { Tag, User } from "@/types";
 import { useTodoStore } from "@/store/useTodoStore";
 import { useUserStore } from "@/store/useUserStore";
@@ -36,7 +38,9 @@ export default function TagsClient({
   const setEmail = useUserStore((s) => s.setEmail);
   const setUserName = useUserStore((s) => s.setUserName);
 
+  const { prefs } = useGeneral();
   const [newTagName, setNewTagName] = useState("");
+  const [order, setOrder] = useState("name");
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreating, setIsCreating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -63,9 +67,11 @@ export default function TagsClient({
 
   const filteredTags = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return tags;
-    return tags.filter((t) => t.name.toLowerCase().includes(q));
-  }, [tags, searchQuery]);
+    return tags.filter(t => t.name.toLowerCase().includes(q)).sort((a, b) => {
+      if (order === "count" && a.todoCount !== b.todoCount) return b.todoCount - a.todoCount;
+      return a.name.localeCompare(b.name);
+    });
+  }, [tags, searchQuery, order]);
 
   const handleCreateTag = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -122,20 +128,21 @@ export default function TagsClient({
   };
 
   const handleOpenDelete = (tag: Tag) => {
+    if (isDeleting) return;
+    if (!prefs.confirmDelete) return void deleteTag(tag);
     setTagToDelete(tag);
     onOpen();
   };
 
-  const handleConfirmDelete = async () => {
-    if (!tagToDelete) return;
+  const deleteTag = async (tag: Tag) => {
     try {
       setIsDeleting(true);
-      const res = await onDeleteTag(tagToDelete.tagId);
+      const res = await onDeleteTag(tag.tagId);
       if (res.success) {
-        removeTag(tagToDelete.tagId, tagToDelete.name);
+        removeTag(tag.tagId, tag.name);
         toast.success(
           "Tag Deleted",
-          `Tag #${tagToDelete.name} was removed from all tasks`
+          `Tag #${tag.name} was removed from all tasks`
         );
         onClose();
         setTagToDelete(null);
@@ -153,11 +160,11 @@ export default function TagsClient({
   };
 
   return (
-    <div className="w-full min-h-dvh flex-1 px-4 sm:px-10 py-6 sm:pt-8 bg-light-backgroundColor dark:bg-dark-backgroundColor">
+    <div className="w-full min-h-dvh flex-1 page-gutter py-8 bg-light-backgroundColor dark:bg-dark-backgroundColor">
       <div className="max-w-4xl w-full">
         {/* Page Title */}
-        <div className="pt-4 sm:pt-0 pb-4">
-          <h1 className="text-2xl font-bold text-light-textPrimary dark:text-dark-textPrimary tracking-tight">
+        <div className="pb-4">
+          <h1 className="page-title">
             TAGS
           </h1>
           <p className="text-sm text-light-textSecondary dark:text-dark-textSecondary mt-1">
@@ -167,7 +174,7 @@ export default function TagsClient({
         </div>
 
         {/* Create Tag Card */}
-        <div className="bg-white dark:bg-[#202127] border border-borderDivider rounded-xl p-5 shadow-sm mb-6">
+        <div className="bg-white dark:bg-dark-background border border-light-borderPrimary dark:border-dark-borderSecondary rounded-xl p-5 shadow-sm mb-6">
           <h2 className="text-base font-semibold text-light-textPrimary dark:text-dark-textPrimary mb-3 flex items-center gap-2">
             <LuTag className="text-light-buttonPrimary dark:text-dark-buttonPrimary" />
             Create New Tag
@@ -210,25 +217,12 @@ export default function TagsClient({
         </div>
 
         {/* Search Bar & Tag Stats */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-          <Input
-            isClearable
-            type="text"
-            placeholder="Search tags..."
-            value={searchQuery}
-            onClear={() => setSearchQuery("")}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            startContent={
-              <LuSearch className="text-zinc-400 dark:text-zinc-500" size={16} />
-            }
-            variant="bordered"
-            size="sm"
-            className="w-full sm:max-w-xs"
-            classNames={{
-              inputWrapper:
-                "border-gray-200 dark:border-zinc-700 hover:border-light-buttonPrimary dark:hover:border-dark-buttonPrimary",
-            }}
-          />
+        <div className="filter-bar">
+          <div className="filter-row">
+            <SearchField label="Search tags" placeholder="Search tags..." value={searchQuery} onChange={setSearchQuery} />
+            <SortField label="Sort tags" value={order} onChange={setOrder}
+              options={{ name: "Title A–Z", count: "Most tasks" }} />
+          </div>
           <span className="text-xs text-light-textSecondary dark:text-dark-textSecondary font-medium">
             {tags.length} {tags.length === 1 ? "tag" : "tags"} total
             {searchQuery.trim() && ` (${filteredTags.length} matched)`}
@@ -236,31 +230,18 @@ export default function TagsClient({
         </div>
 
         {/* Tags List Container */}
-        <div className="bg-white dark:bg-[#202127] border border-borderDivider rounded-xl p-4 sm:p-5 shadow-sm min-h-[220px]">
+        <div className="min-h-[220px]">
           {tags.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="w-12 h-12 rounded-full bg-light-buttonPrimary/10 dark:bg-dark-buttonPrimary/20 flex items-center justify-center mb-3">
-                <IoPricetagsOutline
-                  size={24}
-                  className="text-light-buttonPrimary dark:text-dark-buttonPrimary"
-                />
-              </div>
-              <h3 className="text-sm font-semibold text-light-textPrimary dark:text-dark-textPrimary">
-                No tags created yet
-              </h3>
-              <p className="text-xs text-light-textSecondary dark:text-dark-textSecondary mt-1 max-w-xs">
-                Create tags above to categorize and filter your tasks easily.
-              </p>
+            <div className="empty-state">
+              <IoPricetagsOutline />
+              <h3>No tags created yet</h3>
+              <p>Create a tag to group related tasks.</p>
             </div>
           ) : filteredTags.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <LuSearch className="text-zinc-400 mb-2" size={24} />
-              <h3 className="text-sm font-semibold text-light-textPrimary dark:text-dark-textPrimary">
-                No tags found
-              </h3>
-              <p className="text-xs text-light-textSecondary dark:text-dark-textSecondary mt-1">
-                No tags match &quot;{searchQuery}&quot;. Try a different search.
-              </p>
+            <div className="empty-state">
+              <LuSearch />
+              <h3>No tags found</h3>
+              <p>No tags match &quot;{searchQuery}&quot;. Try a different search.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
@@ -269,7 +250,7 @@ export default function TagsClient({
                 return (
                   <div
                     key={tag.tagId}
-                    className="flex items-center justify-between p-3 rounded-lg border border-borderDivider bg-white/60 dark:bg-zinc-800/40 hover:border-light-buttonPrimary/40 dark:hover:border-dark-buttonPrimary/40 hover:bg-light-buttonPrimary/5 dark:hover:bg-dark-buttonPrimary/10 transition-all group"
+                    className="flex items-center justify-between p-3 rounded-lg border border-borderDivider bg-white/60 dark:bg-zinc-800/40 hover:border-light-buttonPrimary/40 dark:hover:border-dark-buttonPrimary/40 hover:bg-light-buttonPrimary/5 dark:hover:bg-dark-buttonPrimary/10 transition-colors group"
                   >
                     <div className="flex items-center gap-2 min-w-0 pr-2">
                       <span className="font-semibold text-sm text-light-buttonPrimary dark:text-dark-buttonPrimary truncate">
@@ -338,7 +319,7 @@ export default function TagsClient({
                   color="danger"
                   size="sm"
                   isLoading={isDeleting}
-                  onPress={handleConfirmDelete}
+                  onPress={() => tagToDelete && deleteTag(tagToDelete)}
                 >
                   Delete Tag
                 </Button>

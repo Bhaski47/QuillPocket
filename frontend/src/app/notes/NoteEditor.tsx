@@ -1,3 +1,4 @@
+import { useGeneral } from "@/provider/GeneralProvider";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   MdCheck,
@@ -43,6 +44,7 @@ export default function NoteEditor({
   onSaved,
   onClose: finish,
 }: Props) {
+  const { prefs: general } = useGeneral();
   const [prefs] = usePreferences();
   const [expanded, setExpanded] = useState(false);
   const [palette, setPalette] = useState(false);
@@ -62,7 +64,7 @@ export default function NoteEditor({
     node.inert = true;
     node.animate(
       [{ opacity: 1 }, { opacity: 0, transform: "translateY(4px)" }],
-      { duration: 110, easing: "ease-out", fill: "forwards" },
+      { duration: 140, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "forwards" },
     ).onfinish = () => finish(reload);
   }
   const [draft, setDraft] = useState(initial);
@@ -524,7 +526,7 @@ export default function NoteEditor({
                       className={iconButton}
                       aria-label="Delete note"
                       title="Move to trash"
-                      onClick={() => setConfirmDelete(true)}
+                      onClick={() => general.confirmDelete ? setConfirmDelete(true) : move("TRASH")}
                     >
                       <MdOutlineDelete size={21} />
                     </button>

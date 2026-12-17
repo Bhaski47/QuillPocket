@@ -1,3 +1,4 @@
+import GeneralPreferences from "@/provider/GeneralPreferences";
 import Header from "./_components/Header";
 import CheckBox from "./_components/CheckBox";
 import { getAllTodos } from "@/actions/getAllTodos";
@@ -13,11 +14,13 @@ export default async function TasksPage() {
     redirect(userDetails.redirect);
   }
   return (
-    <main className="sm:ml-[15%] min-h-dvh">
-      <Header />
-      {todoData && userDetails && !("redirect" in todoData) && (
-        <CheckBox userDetails={userDetails} initialTodos={todoData} />
-      )}
-    </main>
+    <GeneralPreferences userId={userDetails?.userId}>
+      <main className="sm:ml-[15%] min-h-dvh">
+        <Header />
+        {todoData && userDetails && !("redirect" in todoData) && (
+          <CheckBox userDetails={userDetails} initialTodos={todoData} />
+        )}
+      </main>
+    </GeneralPreferences>
   );
 }

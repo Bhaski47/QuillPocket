@@ -1,39 +1,35 @@
-import Header from "@/components/Header";
-import { CalendarEvent } from "@/types";
+import { useGeneral } from "@/provider/GeneralProvider";
 import moment from "moment";
-import { ToolbarProps } from "react-big-calendar";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa6";
 
+function CustomToolbar({ date, onNavigate }: { date: Date; onNavigate: (date: Date) => void }) {
+  const { prefs } = useGeneral();
+  const formattedDate = moment(date).format("MMMM YYYY");
+  const weekNumber = prefs.weekStart === "mon" ? moment(date).isoWeek() : moment(date).week();
 
-const CustomToolbar: React.FC<ToolbarProps<CalendarEvent, object>> = ({ date, onNavigate }: ToolbarProps<CalendarEvent, object>) => {
-    const formattedDate = moment(date).format("MMMM YYYY");
-    const weekNumber = moment(date).week();
-
-    return (
-      <div className="pt-[2.3%] sm:pt-8 pb-[1.5%] w-full flex gap-10">
-        <Header>
-          {formattedDate} / W{weekNumber}
-        </Header>
-        <div className="flex gap-4">
-          <button
-            className="px-3 py-1 font-extrabold text-2xl"
-            onClick={() => {onNavigate("PREV")}}
-          >
-            <FaArrowLeft />
-          </button>
-          <button
-            className="px-3 py-1 font-extrabold text-2xl"
-            onClick={() => {
-                console.log("12123");
-                
-                onNavigate("NEXT")
-            }}
-          >
-            <FaArrowRight />
-          </button>
-        </div>
+  return (
+    <div className="pt-8 w-full flex flex-wrap items-start gap-x-2 gap-y-2 sm:gap-x-6">
+      <h1 className="page-title max-sm:text-lg">
+        {formattedDate} / W{weekNumber}
+      </h1>
+      <div className="flex gap-1 max-sm:ml-auto">
+        <button
+          className="grid size-10 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+          aria-label="Previous week"
+          onClick={() => onNavigate(moment(date).subtract(1, "week").toDate())}
+        >
+          <FaArrowLeft />
+        </button>
+        <button
+          className="grid size-10 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5"
+          aria-label="Next week"
+          onClick={() => onNavigate(moment(date).add(1, "week").toDate())}
+        >
+          <FaArrowRight />
+        </button>
       </div>
-    );
-    };
-  
-  export default CustomToolbar;
+    </div>
+  );
+}
+
+export default CustomToolbar;

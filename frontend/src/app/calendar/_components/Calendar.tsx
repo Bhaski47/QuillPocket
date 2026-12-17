@@ -1,5 +1,7 @@
 "use client";
+import { useGeneral } from "@/provider/GeneralProvider";
 import React, { useEffect, useState } from "react";
+import { SearchField } from "@/components/FilterControls";
 import CustomToolbar from "../_components/CustomToolbar";
 import CustomWeekHeader from "../_components/CustomWeekHeader";
 import CustomGutterTimeWrapper from "../_components/CustomGutterTimeWrapper";
@@ -29,9 +31,24 @@ import {
 } from "@heroui/react";
 import NProgress from "nprogress";
 
-const localizer = momentLocalizer(moment);
-
 function CalendarComponent({ userDetails }: TabNavigateProps) {
+  const { prefs } = useGeneral();
+  const monday = prefs.weekStart === "mon";
+  const timeFormat = prefs.timeFormat === "24" ? "HH:mm" : "h:mm A";
+  const localizer = React.useMemo(() => {
+    const adapter = momentLocalizer(moment);
+    // The Moment adapter ignores the first-day argument in its week arithmetic.
+    const { startOf, endOf } = adapter;
+    adapter.startOfWeek = () => monday ? 1 : 0;
+    adapter.startOf = (date, unit) => unit === "week"
+      ? moment(date).startOf(monday ? "isoWeek" : "week").toDate()
+      : startOf(date, unit);
+    adapter.endOf = (date, unit) => unit === "week"
+      ? moment(date).endOf(monday ? "isoWeek" : "week").toDate()
+      : endOf(date, unit);
+    return adapter;
+  }, [monday]);
+  const [query, setQuery] = useState("");
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [currentDate, setCurrentDate] = useState(new Date());
   const { resolvedTheme } = useTheme();
@@ -59,8 +76,8 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
     const fetchEvents = async (date: Date) => {
       try {
         NProgress.start();
-        const fromDate = moment(date).startOf("week").format("DD/MM/YYYY");
-        const toDate = moment(date).endOf("week").format("DD/MM/YYYY");
+        const fromDate = moment(date).startOf(monday ? "isoWeek" : "week").format("DD/MM/YYYY");
+        const toDate = moment(date).endOf(monday ? "isoWeek" : "week").format("DD/MM/YYYY");
 
         const res = await axios.post("/api/calendar/getCalendarDetails", { fromDate, toDate }, { signal: controller.signal });
         const fetched: { id: string; title: string; start: string | null; end: string | null }[] = res.data?.data ?? [];
@@ -89,7 +106,7 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
     };
     fetchEvents(currentDate);
     return () => controller.abort();
-  }, [currentDate]);
+  }, [currentDate, monday]);
 
   const handleNavigate = (date: Date) => {
     setCurrentDate(date);
@@ -171,9 +188,9 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
           >
             {isSameDay
               ? event.start.getTime() === event.end.getTime()
-                ? moment(event.start).format("h:mm A")
-                : `${moment(event.start).format("h:mm A")} – ${moment(event.end).format("h:mm A")}`
-              : `${moment(event.start).format("MMM D")} – ${moment(event.end).format("MMM D")}`}
+                ? moment(event.start).format(timeFormat)
+                : `${moment(event.start).format(timeFormat)} – ${moment(event.end).format(timeFormat)}`
+              : `${moment(event.start).format(prefs.dateFormat)} – ${moment(event.end).format(prefs.dateFormat)}`}
           </div>
         </div>
       </>
@@ -182,9 +199,16 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
 
   return (
     <>
+      <CustomToolbar date={currentDate} onNavigate={handleNavigate} />
+      <div className="filter-bar">
+        <div className="filter-row">
+          <SearchField label="Search this week" value={query} onChange={setQuery} />
+        </div>
+      </div>
       <Calendar
+        toolbar={false}
         localizer={localizer}
-        events={events}
+        events={events.filter(event => event.title.toLowerCase().includes(query.trim().toLowerCase()))}
         defaultView={Views.WEEK}
         date={currentDate}
         onNavigate={handleNavigate}
@@ -192,7 +216,6 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
         startAccessor="start"
         endAccessor="end"
         components={{
-          toolbar: CustomToolbar,
           event: CustomEvent,
           week: {
             header: CustomWeekHeader,
@@ -203,7 +226,7 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
           dayColumnWrapper: CustomDayColumnWrapper,
         }}
         formats={{
-          timeGutterFormat: (date) => moment(date).format("h A"),
+          timeGutterFormat: (date) => moment(date).format(prefs.timeFormat === "24" ? "HH:mm" : "h A"),
         }}
       />
       <Modal
@@ -242,14 +265,14 @@ function CalendarComponent({ userDetails }: TabNavigateProps) {
                           "text-light-textPrimary dark:text-dark-textPrimary font-medium",
                       }}
                     >
-                      {moment(selectedEvent?.start).format("ddd, MMM D YYYY")}
+                      {moment(selectedEvent?.start).format("ddd, " + prefs.dateFormat)}
                     </Chip>
                     <span className="text-light-textMuted dark:text-dark-textMuted text-sm">
                       {selectedEvent &&
                       selectedEvent.start.getTime() ===
                         selectedEvent.end.getTime()
-                        ? moment(selectedEvent.start).format("h:mm A")
-                        : `${moment(selectedEvent?.start).format("h:mm A")} – ${moment(selectedEvent?.end).format("h:mm A")}`}
+                        ? moment(selectedEvent.start).format(timeFormat)
+                        : `${moment(selectedEvent?.start).format(timeFormat)} – ${moment(selectedEvent?.end).format(timeFormat)}`}
                     </span>
                   </div>
                 </div>

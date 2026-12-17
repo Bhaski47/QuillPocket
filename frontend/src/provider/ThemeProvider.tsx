@@ -1,5 +1,6 @@
 "use client";
 
+import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "next-themes";
 import { HeroProvider } from "./HeroProvider";
 
@@ -14,7 +15,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
         enableSystem
         disableTransitionOnChange
       >
-        <HeroProvider>{children}</HeroProvider>
+        <MotionConfig reducedMotion="user">
+          <HeroProvider>{children}</HeroProvider>
+        </MotionConfig>
       </ThemeProvider>
     </>
   );

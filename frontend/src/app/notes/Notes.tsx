@@ -1,17 +1,17 @@
 "use client";
 
+import { useGeneral } from "@/provider/GeneralProvider";
+import { FilterGroup, SearchField, SortField, TagFilters } from "@/components/FilterControls";
 import dynamic from "next/dynamic";
 import { useEffect, useState, useMemo, useRef, useId } from "react";
 import {
   LuArchive,
-  LuArrowUpDown,
   LuCopy,
   LuEllipsis,
   LuLayoutGrid,
   LuList,
   LuNotebookPen,
   LuPlus,
-  LuSearch,
   LuTags,
   LuTrash2,
   LuUndo2,
@@ -59,7 +59,12 @@ function Card({
     note.title.trim() ||
     note.body.trim().split("\n")[0].slice(0, 60) ||
     "Untitled";
+  const { prefs } = useGeneral();
   const date = new Date(note.updatedAt + "Z");
+  const timestamp = date.toLocaleString(prefs.dateFormat === "DD/MM/YYYY" ? "en-GB" : "en-US", {
+    day: "2-digit", month: "2-digit", year: "numeric",
+    hour: "numeric", minute: "2-digit", hourCycle: prefs.timeFormat === "24" ? "h23" : "h12",
+  });
   const trash = collection === "TRASH";
   const tags = note.tags || [];
   function choose(action: Action, color?: string) {
@@ -87,14 +92,8 @@ function Card({
             </span>
           ))}
           {tags.length > 2 && <span>+{tags.length - 2}</span>}
-          <time dateTime={date.toISOString()} title={date.toLocaleString()}>
-            {date.toLocaleString(undefined, {
-              month: "short",
-              day: "numeric",
-              ...(date.getFullYear() === new Date().getFullYear()
-                ? { hour: "numeric", minute: "2-digit" }
-                : { year: "numeric" }),
-            })}
+          <time dateTime={date.toISOString()} title={timestamp}>
+            {timestamp}
           </time>
         </span>
       </button>
@@ -130,7 +129,7 @@ function Card({
             const rect = e.currentTarget.getBoundingClientRect();
             const box = menu.current!;
             box.style.left =
-              Math.max(8, Math.min(innerWidth - 256, rect.right - 246)) + "px";
+              Math.max(8, Math.min(document.documentElement.clientWidth - 254, rect.right - 246)) + "px";
             box.style.top =
               Math.max(
                 8,
@@ -193,6 +192,7 @@ export default function Notes({
   autosave: boolean;
   account: string;
 }) {
+  const { prefs: general } = useGeneral();
   const [locked, setLocked] = useState(false);
   const api = useMemo(() => createNotesApi(account, setLocked), [account]);
   useEffect(() => {
@@ -220,7 +220,8 @@ export default function Notes({
   const [busy, setBusy] = useState(false);
   const [editor, setEditor] = useState<Note | null>(null);
   const [focusTags, setFocusTags] = useState(false);
-  const [purge, setPurge] = useState<Preview | null>(null);
+  const [deletion, setDeletion] = useState<{ note: Preview; action: "PURGE" | "TRASH" } | null>(null);
+  const permanent = deletion?.action === "PURGE";
   const createButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const loaded = useRef("");
@@ -372,9 +373,13 @@ export default function Notes({
               collection={collection}
               note={n}
               busy={busy}
-              act={(action, color) =>
-                action === "PURGE" ? setPurge(n) : void act(n, action, color)
-              }
+              act={(action, color) => {
+                if (general.confirmDelete && (action === "TRASH" || action === "PURGE")) {
+                  setDeletion({ note: n, action });
+                } else {
+                  void act(n, action, color);
+                }
+              }}
             />
           ))}
         </div>
@@ -384,7 +389,7 @@ export default function Notes({
   return (
     <div className={"notes-app " + prefs.density}>
       <header className="flex items-start justify-between">
-        <h1 className="text-2xl font-bold tracking-tight">NOTES</h1>
+        <h1 className="page-title">NOTES</h1>
         <button
           className="primary"
           ref={createButton}
@@ -400,106 +405,58 @@ export default function Notes({
           New Note
         </button>
       </header>
-      <nav aria-label="Note collections">
-        {(Object.keys(collections) as Collection[]).map((key) => {
-          const [label, Icon] = collections[key];
-          return (
-            <button
-              key={key}
-              aria-current={collection === key ? "page" : undefined}
-              onClick={() => switchTo(key)}
-            >
-              <Icon />
-              {label}
-            </button>
-          );
-        })}
-      </nav>
-      <div className="browse">
-        <label className="search">
-          <LuSearch />
-          <input
-            type="search"
-            placeholder="Search"
-            maxLength={255}
-            aria-label="Search notes"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
+      <div className="filter-bar">
+        <FilterGroup label="Note collections">
+          {(Object.keys(collections) as Collection[]).map((key) => {
+            const [label, Icon] = collections[key];
+            return (
+              <button
+                key={key}
+                aria-pressed={collection === key}
+                onClick={() => switchTo(key)}
+              >
+                <Icon />
+                {label}
+              </button>
+            );
+          })}
+        </FilterGroup>
+        <div className="filter-row">
+          <SearchField label="Search notes" maxLength={255} value={query}
+            onChange={value => {
+              setQuery(value);
               setPage(0);
-            }}
-          />
-        </label>
-        <label className="sort">
-          <LuArrowUpDown />
-          <select
-            aria-label="Sort notes"
-            value={prefs.sort}
-            onChange={(e) => {
+            }} />
+          <SortField label="Sort notes" value={prefs.sort} options={options.sort}
+            onChange={value => {
               setPage(0);
-              update("sort", e.target.value);
-            }}
-          >
-            {Object.entries(options.sort).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
+              update("sort", value);
+            }} />
+          <div className="view">
+            {(
+              [
+                ["grid", LuLayoutGrid],
+                ["list", LuList],
+              ] as const
+            ).map(([key, Icon]) => (
+              <button
+                key={key}
+                title={options.view[key] + " view"}
+                aria-label={options.view[key] + " view"}
+                aria-pressed={prefs.view === key}
+                onClick={() => update("view", key)}
+              >
+                <Icon />
+              </button>
             ))}
-          </select>
-        </label>
-        <div className="view">
-          {(
-            [
-              ["grid", LuLayoutGrid],
-              ["list", LuList],
-            ] as const
-          ).map(([key, Icon]) => (
-            <button
-              key={key}
-              title={options.view[key] + " view"}
-              aria-label={options.view[key] + " view"}
-              aria-pressed={prefs.view === key}
-              onClick={() => update("view", key)}
-            >
-              <Icon />
-            </button>
-          ))}
+          </div>
         </div>
+        <TagFilters label="Filter notes by tag" tags={tags} value={tag}
+          onChange={value => {
+            setTag(value);
+            setPage(0);
+          }} />
       </div>
-      {tags.length > 0 && (
-        <div className="filters" role="group" aria-label="Filter notes by tag">
-          {["", ...tags.slice(0, 6)].map((t) => (
-            <button
-              key={t}
-              aria-pressed={tag === t}
-              onClick={() => {
-                setPage(0);
-                setTag(t);
-              }}
-            >
-              {t ? "#" + t : "All tags"}
-            </button>
-          ))}
-          {tags.length > 1 && (
-            <select
-              className={tags.length <= 6 ? "narrow-tags" : ""}
-              aria-label="More tags"
-              value={tag}
-              onChange={(e) => {
-                setTag(e.target.value);
-                setPage(0);
-              }}
-            >
-              <option value="">More tags</option>
-              {tags.map((t) => (
-                <option key={t} value={t}>
-                  #{t}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-      )}
       {failed ? (
         <div role="alert" className="mt-8">
           Couldn’t load notes.{" "}
@@ -532,7 +489,7 @@ export default function Notes({
           Loading notes…
         </div>
       ) : (
-        <div className="empty">
+        <div className="empty-state">
           <LuNotebookPen size={32} />
           <h2>
             {query || tag
@@ -613,27 +570,27 @@ export default function Notes({
           </a>
         </dialog>
       )}
-      {purge && (
+      {deletion && (
         <dialog
           ref={(node) => {
             if (node && !node.open) node.showModal();
           }}
           className="purge"
-          aria-label="Delete permanently"
-          onCancel={() => setPurge(null)}
+          aria-label={permanent ? "Delete permanently" : "Move to trash"}
+          onCancel={() => setDeletion(null)}
         >
-          <h2>Delete permanently?</h2>
-          <p>This note can’t be recovered.</p>
+          <h2>{permanent ? "Delete permanently?" : "Move to trash?"}</h2>
+          <p>{permanent ? "This note can’t be recovered." : "You can restore this note from Trash."}</p>
           <div className="mt-5 flex justify-end gap-5">
-            <button onClick={() => setPurge(null)}>Cancel</button>
+            <button onClick={() => setDeletion(null)}>Cancel</button>
             <button
               className="danger"
               onClick={() => {
-                void act(purge, "PURGE");
-                setPurge(null);
+                void act(deletion.note, deletion.action);
+                setDeletion(null);
               }}
             >
-              Delete permanently
+              {permanent ? "Delete permanently" : "Move to trash"}
             </button>
           </div>
         </dialog>

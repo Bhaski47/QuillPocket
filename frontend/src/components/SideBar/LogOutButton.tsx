@@ -51,8 +51,8 @@ export default function LogOutButton() {
     <>
       <Button
         color="danger"
-        className="w-full my-3 py-5 text-lg rounded-lg flex self-start justify-start"
-        startContent={<MdOutlineLogout size={28} />}
+        className="w-full my-3 py-5 text-base rounded-lg flex self-start justify-start"
+        startContent={<MdOutlineLogout size={22} />}
         variant="bordered"
         onPress={onOpen}
       >
@@ -62,7 +62,7 @@ export default function LogOutButton() {
       <Modal
         isOpen={isOpen}
         size="sm"
-        backdrop="blur"
+        backdrop="opaque"
         isDismissable={!isLoggingOut}
         hideCloseButton={isLoggingOut}
         onClose={!isLoggingOut ? onClose : undefined}
@@ -83,7 +83,7 @@ export default function LogOutButton() {
               scale: 0.96,
               transition: {
                 duration: 0.1,
-                ease: "easeIn",
+                ease: "easeOut",
               },
             },
           },

@@ -10,20 +10,14 @@ export default function AppearanceContent() {
 
   return (
     <main className="flex flex-col w-full sm:w-full overflow-hidden">
-      <div className="w-full py-8 px-4 sm:px-8">
-        <header className="text-lg font-bold">Appearance</header>
-        <p className="font-bold text-textSecondary">
-          Edit and manage your customization here
-        </p>
-      </div>
-      <Divider />
       <div className="py-8 px-4 sm:px-8 flex flex-col">
-        <header className="text-lg font-bold">Interface Theme</header>
+        <h2 id="theme-label" className="text-lg font-bold">Interface Theme</h2>
         <div className="flex flex-col sm:flex-row">
           <p className="font-bold sm:w-1/4 text-textSecondary min-w-0">
-            Select or customize your UI Theme
+            Choose how NoteQuick looks on this device.
           </p>
           <RadioGroup
+            aria-labelledby="theme-label"
             orientation="horizontal"
             classNames={{
               wrapper:

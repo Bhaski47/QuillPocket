@@ -1,6 +1,8 @@
 "use client";
 import { Tab, Tabs } from "@heroui/tabs";
 import { useState } from "react";
+import { useIsSSR } from "@react-aria/ssr";
+import GeneralContent from "./GeneralContent";
 import DetailsContent from "./DetailsContent";
 import PersonalContent from "./PersonalContent";
 import AppearanceContent from "./AppearanceContent";
@@ -9,34 +11,36 @@ import AccountContent from "./AccountContent";
 import { TabNavigateProps } from "@/types";
 
 export default function TabNavigate({ userDetails }: TabNavigateProps) {
-  const [activeKey, setActiveKey] = useState<string>("Details");
+  const isSSR = useIsSSR();
+  const [activeKey, setActiveKey] = useState("General");
 
   return (
-    <div>
-      <div className="w-full px-[1%] border-b-2 border-light-borderDivider dark:border-dark-borderDivider">
+    <div inert={isSSR}>
+      <div className="w-full px-4 sm:px-8 border-b border-light-borderDivider dark:border-dark-borderDivider">
         <Tabs
           variant={"underlined"}
           aria-label="Settings"
           classNames={{
             base: "flex max-w-full",
-            tabList: "max-w-full overflow-x-auto overflow-y-hidden pb-0",
-            cursor: "border-black dark:border-dark-buttonPrimary border-b-2",
+            tabList: "max-w-full overflow-x-auto overflow-y-hidden gap-6 pb-0 px-0",
+            cursor: "bg-light-buttonPrimary dark:bg-dark-buttonPrimary",
+            tab: "w-auto h-11 px-0 text-sm sm:text-base font-semibold shrink-0",
           }}
           selectedKey={activeKey}
           onSelectionChange={(k) => setActiveKey(k as string)}
         >
-          <Tab key="Details" title="Details" style={{ fontSize: "1.1rem" }} />
-          <Tab key="Personal" title="Personal" style={{ fontSize: "1.1rem" }} />
-          <Tab
-            key="Appearance"
-            title="Appearance"
-            style={{ fontSize: "1.1rem" }}
-          />
-          <Tab key="Notes" title="Notes" style={{ fontSize: "1.1rem" }} />
-          <Tab key="Account" title="Account" style={{ fontSize: "1.1rem" }} />
+          <Tab key="General" title="General" />
+          <Tab key="Details" title="Details" />
+          <Tab key="Personal" title="Personal" />
+          <Tab key="Appearance" title="Appearance" />
+          <Tab key="Notes" title="Notes" />
+          <Tab key="Account" title="Account" />
         </Tabs>
       </div>
-      <section className="">
+      <section key={activeKey} className="settings-panel">
+        {activeKey === "General" && (
+          <GeneralContent />
+        )}
         {activeKey === "Details" && (
           <DetailsContent />
         )}

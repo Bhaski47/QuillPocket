@@ -1,3 +1,4 @@
+import GeneralPreferences from "@/provider/GeneralPreferences";
 import { redirect } from "next/navigation";
 import { getUserDetails } from "@/actions/getUserDetails";
 import UserStoreInit from "../settings/_components/UserStoreInit";
@@ -19,13 +20,15 @@ export default async function NotesPage() {
       </main>
     );
   return (
-    <main className="min-h-dvh px-4 py-8 sm:ml-[15%] sm:px-10">
-      <UserStoreInit user={user} />
-      <Notes
-        key={user.userId}
-        account={user.userId}
-        autosave={user.noteAutosave ?? false}
-      />
-    </main>
+    <GeneralPreferences userId={user?.userId}>
+      <main className="min-h-dvh page-gutter py-8 sm:ml-[15%]">
+        <UserStoreInit user={user} />
+        <Notes
+          key={user.userId}
+          account={user.userId}
+          autosave={user.noteAutosave ?? false}
+        />
+      </main>
+    </GeneralPreferences>
   );
 }

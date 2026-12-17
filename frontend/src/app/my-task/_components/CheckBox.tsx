@@ -1,6 +1,11 @@
 "use client";
+import { useGeneral } from "@/provider/GeneralProvider";
 import TaskBox from "./TaskBox";
-import { useEffect, useMemo } from "react";
+import { Modal } from "@heroui/react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useMediaQuery } from "react-responsive";
+import { LuListChecks, LuTag } from "react-icons/lu";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { allTodos, taskBoxProps, userDetails } from "@/types";
 import TodoList from "./TodoList";
 import { getAllTags } from "@/actions/getAllTags";
@@ -15,6 +20,15 @@ export default function CheckBox({
   userDetails: userDetails;
   initialTodos: allTodos;
 }) {
+  const { prefs } = useGeneral();
+  const [saving, setSaving] = useState(false);
+  const desktop = useMediaQuery({ minWidth: 1024 });
+  const reduced = useReducedMotion();
+  const ease = [0.23, 1, 0.32, 1] as const;
+  useLayoutEffect(() => {
+    useTodoStore.setState({ statusFilter: prefs.taskFilter, sortOrder: prefs.taskSort });
+  }, [prefs.taskFilter, prefs.taskSort]);
+
   const taskData: taskBoxProps = useTodoStore((s) => s.currentTodo);
   const setTaskData = useTodoStore((s) => s.setCurrentTodo);
 
@@ -57,7 +71,7 @@ export default function CheckBox({
   const displayedTodos = useMemo(() => {
     if (!allTodos || !Array.isArray(allTodos)) return [];
 
-    const query = searchQuery.toLowerCase();
+    const query = searchQuery.trim().toLowerCase();
     let list = allTodos.filter((item) => !query ||
       item.title?.toLowerCase().includes(query) || item.description?.toLowerCase().includes(query));
 
@@ -140,78 +154,98 @@ export default function CheckBox({
   };
 
   return (
-    <div className="sm:mx-7 sm:pr-0 px-7 flex">
-      <div className="flex flex-col justify-between flex-1">
-        {/* Active Tag Filter Indicator */}
-        {selectedTag && (
-          <div className="flex items-center justify-between text-xs py-1.5 px-3 rounded-lg bg-light-buttonPrimary/10 dark:bg-dark-buttonPrimary/15 border border-light-buttonPrimary/20 dark:border-dark-buttonPrimary/25 text-light-textPrimary dark:text-dark-textPrimary mb-3 sm:w-[40.8%]">
-            <div className="flex items-center gap-2 truncate">
-              <span className="w-1.5 h-1.5 rounded-full bg-light-buttonPrimary dark:bg-dark-buttonPrimary shrink-0" />
-              <span className="truncate">
-                Filtered by tag: <b className="font-semibold">#{selectedTag}</b>{" "}
-                ({displayedTodos.length}{" "}
-                {displayedTodos.length === 1 ? "task" : "tasks"})
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setSelectedTag(null)}
-              className="text-xs text-light-buttonPrimary dark:text-dark-buttonPrimary hover:underline font-semibold cursor-pointer shrink-0 ml-2"
-            >
-              Clear Filter
-            </button>
-          </div>
-        )}
-
-        {displayedTodos.length > 0 ? (
-          displayedTodos.map((item: taskBoxProps, index: number) => {
-            return (
-              <TodoList
-                taskData={item}
-                key={item.todoId || index}
-                setTaskData={setTaskData}
-              />
-            );
-          })
-        ) : (
-          <div className="py-12 sm:w-[40.8%] flex flex-col items-center justify-center text-center gap-1.5 border border-dashed border-light-borderPrimary dark:border-dark-borderPrimary rounded-xl my-4 p-6">
-            <span className="text-2xl">{selectedTag ? "🏷️" : "📋"}</span>
-            <p className="font-semibold text-sm text-light-textPrimary dark:text-dark-textPrimary">
-              {selectedTag
-                ? `No tasks with tag #${selectedTag}`
-                : statusFilter === "COMPLETED"
-                ? "No completed tasks"
-                : statusFilter === "ACTIVE"
-                ? "No pending tasks"
-                : "No tasks yet"}
-            </p>
-            <p className="text-xs text-light-textSecondary dark:text-dark-textSecondary">
-              {selectedTag
-                ? "No tasks match the active tag filter."
-                : statusFilter === "COMPLETED"
-                ? "Tasks marked as completed will appear here."
-                : statusFilter === "ACTIVE"
-                ? "You are all caught up! Add a new task above."
-                : "Click 'Add New Task' above to add your first task."}
-            </p>
-            {selectedTag && (
-              <button
-                type="button"
-                onClick={() => setSelectedTag(null)}
-                className="mt-2 px-3 py-1 text-xs font-semibold rounded-lg bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white hover:opacity-90 transition-opacity cursor-pointer"
-              >
-                Clear Tag Filter
-              </button>
-            )}
-          </div>
-        )}
+    <div className="page-gutter">
+      <div className="relative min-w-0 lg:w-[48%]">
+        <AnimatePresence initial={false} mode="popLayout">
+          {displayedTodos.length > 0 ? (
+            displayedTodos.map((item: taskBoxProps, index: number) => {
+              return (
+                <motion.div
+                  key={item.todoId ?? index}
+                  layout={reduced ? false : "position"}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0, pointerEvents: "none" }}
+                  transition={{ duration: 0.14, ease, layout: { duration: 0.2, ease } }}
+                >
+                  <TodoList taskData={item} setTaskData={setTaskData} />
+                </motion.div>
+              );
+            })
+          ) : (
+            <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="empty-state">
+              {selectedTag ? <LuTag size={24} /> : <LuListChecks size={24} />}
+              <h2>
+                {searchQuery
+                  ? "No matching tasks"
+                  : selectedTag
+                  ? `No tasks with tag #${selectedTag}`
+                  : statusFilter === "COMPLETED"
+                  ? "No completed tasks"
+                  : statusFilter === "ACTIVE"
+                  ? "No pending tasks"
+                  : "No tasks yet"}
+              </h2>
+              <p>
+                {searchQuery
+                  ? "Try another search or clear your filters."
+                  : selectedTag
+                  ? "No tasks match the active tag filter."
+                  : statusFilter === "COMPLETED"
+                  ? "Tasks marked as completed will appear here."
+                  : statusFilter === "ACTIVE"
+                  ? "You are all caught up! Add a new task above."
+                  : "Choose Add New Task to get started."}
+              </p>
+              {selectedTag && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTag(null)}
+                  className="mt-2 px-3 py-1 text-xs font-semibold rounded-lg bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white hover:opacity-90 transition-opacity cursor-pointer"
+                >
+                  Clear Tag Filter
+                </button>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
-      <TaskBox
-        key={taskData.todoId ?? taskData.mode ?? "closed"}
-        taskData={taskData}
-        setTaskData={wrappedSetTaskData}
-        mode={taskData.mode ?? "edit"}
-      />
+      {/* Keep the modal mounted so HeroUI retains the last form during exit. */}
+      <Modal
+        isOpen={Object.keys(taskData).length > 0}
+        onClose={() => setTaskData({})}
+        isDismissable={!saving}
+        isKeyboardDismissDisabled={saving}
+        hideCloseButton
+        placement="bottom"
+        classNames={{
+          backdrop: "bg-black/40 lg:bg-black/15",
+          wrapper: "items-end sm:items-end lg:items-start lg:justify-end lg:pt-12 lg:pr-8",
+          base: "m-0 sm:m-0 max-w-none lg:w-[40vw] lg:max-w-xl max-h-[90dvh] rounded-t-2xl rounded-b-none lg:rounded-2xl bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary",
+        }}
+        motionProps={{
+          variants: {
+            enter: {
+              opacity: 1, transform: "translateY(0%) scale(1)",
+              transition: { duration: reduced ? 0.1 : desktop ? 0.21 : 0.26, ease },
+            },
+            exit: {
+              opacity: 0,
+              transform: reduced ? "none" : desktop ? "translateY(8px) scale(0.98)" : "translateY(100%) scale(1)",
+              transition: { duration: reduced ? 0.08 : desktop ? 0.16 : 0.22, ease },
+            },
+          },
+        }}
+      >
+        <TaskBox
+          key={taskData.todoId ?? taskData.mode ?? "closed"}
+          taskData={taskData}
+          setTaskData={wrappedSetTaskData}
+          mode={taskData.mode ?? "edit"}
+          isLoading={saving}
+          setIsLoading={setSaving}
+        />
+      </Modal>
     </div>
   );
 }

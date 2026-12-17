@@ -1,4 +1,6 @@
 "use client";
+import { useGeneral } from "@/provider/GeneralProvider";
+import { I18nProvider } from "@react-aria/i18n";
 import { getAllTodos } from "@/actions/getAllTodos";
 import { useTodoStore } from "@/store/useTodoStore";
 import { taskBoxProps } from "@/types";
@@ -24,7 +26,7 @@ import {
   ZonedDateTime,
 } from "@internationalized/date";
 import axios from "axios";
-import { AnimatePresence, motion } from "framer-motion";
+import { useIsPresent } from "framer-motion";
 import { useMemo, useState } from "react";
 import { getLocalTimeZone } from "@internationalized/date";
 import { toCalendarDateTimeValue, toNoonISO } from "@/utils/FormatTime";
@@ -36,12 +38,17 @@ export default function TaskBox({
   taskData,
   setTaskData,
   mode,
+  isLoading,
+  setIsLoading,
 }: {
   taskData: taskBoxProps;
   setTaskData: React.Dispatch<React.SetStateAction<taskBoxProps>>;
   mode: "new" | "edit";
+  isLoading: boolean;
+  setIsLoading: (saving: boolean) => void;
 }) {
-  const [isLoading, setIsLoading] = useState(false);
+  const { prefs } = useGeneral();
+  const present = useIsPresent();
   // CheckBox remounts the editor when the selected task changes.
   const [initialTodo] = useState(taskData);
   const setTodoListData = useTodoStore((s) => s.setAllTodos);
@@ -211,7 +218,6 @@ export default function TaskBox({
     }
   };
 
-  const isVisible = Object.keys(taskData).length !== 0;
 
   const formContent = (
     <div className="flex flex-col gap-4">
@@ -306,57 +312,63 @@ export default function TaskBox({
           ))}
         </Autocomplete>
       </div>
-      <div className="flex flex-col sm:flex-row gap-3">
-        <DatePicker
-          label="From Date & Time"
-          variant="bordered"
-          granularity="minute"
-          minValue={todayDate}
-          value={
-            toCalendarDateTimeValue(taskData.fromDate as string | undefined) ??
-            todayNoon
-          }
-          onChange={(date) => {
-            const newFrom =
-              date ?? (todayNoon as ZonedDateTime | CalendarDateTime);
-            const currentTo =
-              toCalendarDateTimeValue(taskData.toDate as string | undefined) ??
-              defaultEndTime;
-            const newTo =
-              currentTo.compare(newFrom) > 0
-                ? currentTo
-                : newFrom.add({ minutes: 30 });
-            setTaskData((prev) => ({
-              ...prev,
-              fromDate: toNoonISO(newFrom),
-              toDate: toNoonISO(newTo),
-            }));
-          }}
-        />
-        <DatePicker
-          label="To Date & Time"
-          variant="bordered"
-          granularity="minute"
-          minValue={todayDate}
-          value={
-            toCalendarDateTimeValue(taskData.toDate as string | undefined) ??
-            defaultEndTime
-          }
-          onChange={(date) => {
-            const currentFrom =
+      <I18nProvider locale={prefs.dateFormat === "DD/MM/YYYY" ? "en-GB" : "en-US"}>
+        <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
+          <DatePicker
+            label="From Date & Time"
+            variant="bordered"
+            granularity="minute"
+            firstDayOfWeek={prefs.weekStart}
+            hourCycle={prefs.timeFormat === "24" ? 24 : 12}
+            minValue={todayDate}
+            value={
               toCalendarDateTimeValue(taskData.fromDate as string | undefined) ??
-              todayNoon;
-            const newTo =
-              date && date.compare(currentFrom) >= 0
-                ? date
-                : currentFrom.add({ minutes: 30 });
-            setTaskData((prev) => ({
-              ...prev,
-              toDate: toNoonISO(newTo),
-            }));
-          }}
-        />
-      </div>
+              todayNoon
+            }
+            onChange={(date) => {
+              const newFrom =
+                date ?? (todayNoon as ZonedDateTime | CalendarDateTime);
+              const currentTo =
+                toCalendarDateTimeValue(taskData.toDate as string | undefined) ??
+                defaultEndTime;
+              const newTo =
+                currentTo.compare(newFrom) > 0
+                  ? currentTo
+                  : newFrom.add({ minutes: 30 });
+              setTaskData((prev) => ({
+                ...prev,
+                fromDate: toNoonISO(newFrom),
+                toDate: toNoonISO(newTo),
+              }));
+            }}
+          />
+          <DatePicker
+            label="To Date & Time"
+            variant="bordered"
+            granularity="minute"
+            firstDayOfWeek={prefs.weekStart}
+            hourCycle={prefs.timeFormat === "24" ? 24 : 12}
+            minValue={todayDate}
+            value={
+              toCalendarDateTimeValue(taskData.toDate as string | undefined) ??
+              defaultEndTime
+            }
+            onChange={(date) => {
+              const currentFrom =
+                toCalendarDateTimeValue(taskData.fromDate as string | undefined) ??
+                todayNoon;
+              const newTo =
+                date && date.compare(currentFrom) >= 0
+                  ? date
+                  : currentFrom.add({ minutes: 30 });
+              setTaskData((prev) => ({
+                ...prev,
+                toDate: toNoonISO(newTo),
+              }));
+            }}
+          />
+        </div>
+      </I18nProvider>
     </div>
   );
 
@@ -366,6 +378,7 @@ export default function TaskBox({
         color="default"
         variant="bordered"
         className="rounded-lg flex-1 h-11"
+        isDisabled={isLoading}
         onPress={() => setTaskData({})}
       >
         Close
@@ -375,7 +388,7 @@ export default function TaskBox({
         variant="bordered"
         isLoading={isLoading}
         isDisabled={!hasChanges || isLoading}
-        className={`rounded-lg flex-1 h-11 transition-all font-semibold ${
+        className={`rounded-lg flex-1 h-11 transition-colors font-semibold ${
           hasChanges && !isLoading
             ? "bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white border-light-buttonPrimary dark:border-dark-buttonPrimary cursor-pointer shadow-md"
             : "bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-600 border-transparent cursor-not-allowed opacity-60"
@@ -387,7 +400,7 @@ export default function TaskBox({
     </div>
   );
   const deleteModal = (
-    <Modal isOpen={isOpen} onClose={onClose} size="sm" backdrop="blur">
+    <Modal isOpen={isOpen} onClose={onClose} size="sm" backdrop="opaque">
       <ModalContent>
         {(onClose) => (
           <>
@@ -424,86 +437,30 @@ export default function TaskBox({
   );
 
   return (
-    <>
-      <AnimatePresence>
-        {isVisible && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="hidden md:block border-1.5 border-borderDivider h-[80%] w-[40%] fixed right-7 top-12 rounded-lg bg-light-backgroundColor dark:bg-dark-backgroundColor shadow-xl"
-          >
-            <main className="p-8 flex flex-col h-full overflow-hidden">
-              <div className="flex justify-between items-center mb-4">
-                <p className="text-xl font-bold text-textPrimary">Task :</p>
-                {taskData.todoId && <button
-                  className="text-2xl text-rose-500 cursor-pointer hover:text-rose-600 transition-colors"
-                  aria-label="Delete task"
-                  onClick={onOpen}
-                >
-                  <LuTrash2 />
-                </button>}
-              </div>
-
-              <div className="flex-1 overflow-y-auto pr-1">
-                {formContent}
-              </div>
-              {actionButtons}
-            </main>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {isVisible && (
-          <div className="md:hidden">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/50 z-40"
-              onClick={() => setTaskData({})}
-            />
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="overflow-hidden overscroll-contain fixed bottom-0 left-0 right-0 z-50 bg-light-backgroundColor dark:bg-dark-backgroundColor rounded-t-2xl shadow-2xl max-h-[90vh] flex flex-col"
-            >
-              <div className="flex justify-center pt-3 pb-1">
-                <div className="w-10 h-1 rounded-full bg-light-borderSecondary dark:bg-dark-borderSecondary" />
-              </div>
-              <div className="flex justify-between items-center px-5 py-3 border-b border-borderDivider">
-                <p className="text-lg font-bold text-textPrimary">Task</p>
-                <div className="flex items-center gap-3">
-                  {taskData.todoId && (
-                    <button
-                      aria-label="Delete task"
-                      onClick={onOpen}
-                      className="text-rose-500 hover:text-rose-600 transition-colors"
-                    >
-                      <LuTrash2 size={18} />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setTaskData({})}
-                    className="text-light-textMuted dark:text-dark-textMuted"
-                  >
-                    <LuX size={18} />
-                  </button>
-                </div>
-              </div>
-              <div className="flex-1 overflow-y-auto px-5 py-4">
-                {formContent}
-              </div>
-              <div className="px-5 pb-3">
-                {actionButtons}
-              </div>
-            </motion.div>
+    <ModalContent aria-label="Task editor">
+      <div inert={!present} className="flex min-h-0 flex-1 flex-col">
+        <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-light-borderSecondary dark:bg-dark-borderSecondary lg:hidden" />
+        <div className="flex items-center justify-between border-b border-light-borderPrimary px-5 py-2 dark:border-dark-borderSecondary">
+          <h2 className="text-lg font-bold">{mode === "new" ? "New task" : "Edit task"}</h2>
+          <div className="flex">
+            {taskData.todoId && (
+              <Button isIconOnly variant="light" color="danger" aria-label="Delete task" isDisabled={isLoading} onPress={prefs.confirmDelete ? onOpen : handleDelete}>
+                <LuTrash2 size={18} />
+              </Button>
+            )}
+            <Button isIconOnly variant="light" aria-label="Close task editor" isDisabled={isLoading} onPress={() => setTaskData({})}>
+              <LuX size={20} />
+            </Button>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+          {formContent}
+        </div>
+        <div className="px-5 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+          {actionButtons}
+        </div>
+      </div>
       {deleteModal}
-    </>
+    </ModalContent>
   );
 }

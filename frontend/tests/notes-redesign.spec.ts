@@ -112,6 +112,7 @@ test("organize, duplicate, archive, search, restore and permanently delete", asy
   await click("Active");
   await click("Actions for Original");
   await click("Move to trash");
+  await page.getByRole("dialog").getByRole("button", { name: "Move to trash" }).click();
   await expect(button(page, "Open Original")).toHaveCount(0);
   await click("Trash");
   await click("Restore Original");
@@ -119,6 +120,7 @@ test("organize, duplicate, archive, search, restore and permanently delete", asy
   await click("Active");
   await click("Actions for Original");
   await click("Move to trash");
+  await page.getByRole("dialog").getByRole("button", { name: "Move to trash" }).click();
   await expect(button(page, "Open Original")).toHaveCount(0);
   await click("Trash");
   await click("Actions for Original");
@@ -381,4 +383,26 @@ test("keyboard selection and toolbar formatting round trips", async ({
   );
   await button(page, "Redo").click();
   await expect(body(page).getByRole("heading")).toHaveCount(0);
+});
+
+test.describe("mobile collection filters", () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("Trash is on screen and tappable without sideways scrolling", async ({ page }) => {
+    await seed(page, "Mobile note", "Check filters");
+    await page.goto("/notes");
+    await expect(button(page, "Open Mobile note")).toBeVisible();
+    const group = page.getByRole("group", { name: "Note collections" });
+    for (const width of [320, 360, 390, 430, 768]) {
+      await page.setViewportSize({ width, height: 780 });
+      for (const name of ["Archive", "Trash", "Active"]) {
+        const filter = group.getByRole("button", { name, exact: true });
+        await expect(filter).toBeInViewport({ ratio: 1 });
+        expect(await group.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        await filter.tap();
+        await expect(filter).toHaveAttribute("aria-pressed", "true");
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+  });
 });

@@ -1,4 +1,5 @@
 
+import GeneralPreferences from "@/provider/GeneralPreferences";
 import { getUserDetails } from "@/actions/getUserDetails";
 import { redirect } from "next/navigation";
 import CalendarComponent from "./_components/Calendar";
@@ -12,8 +13,10 @@ export default async function CalendarPage() {
 
 
   return (
-    <main className="sm:ml-[15%] min-h-dvh px-7">
-      {userDetails && <CalendarComponent userDetails={userDetails} />}
-    </main>
+    <GeneralPreferences userId={userDetails?.userId}>
+      <main className="sm:ml-[15%] min-h-dvh page-gutter">
+        {userDetails && <CalendarComponent userDetails={userDetails} />}
+      </main>
+    </GeneralPreferences>
   );
 }

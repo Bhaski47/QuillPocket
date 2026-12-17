@@ -8,7 +8,7 @@ export const mainNavData: mainNavDataType = [
     iconLibrary: "io5",
   },
   {
-    name: "My Task",
+    name: "My Tasks",
     path: "/my-task",
     icon: "MdTaskAlt",
     iconLibrary: "md",

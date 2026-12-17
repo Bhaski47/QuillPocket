@@ -20,13 +20,6 @@ export default function DetailsContent() {
   const [isLoading, setIsLoading] = useState(false);
   return (
     <main className=" w-full">
-      <div className="py-8 px-4 sm:px-8 overflow-hidden">
-        <header className="text-lg font-bold">Profile Details</header>
-        <p className="font-bold text-textSecondary">
-          You can change your profile settings here seamlessly.
-        </p>
-      </div>
-      <Divider />
       <section className="px-4 py-8 sm:px-8" aria-labelledby="public-profile">
         <h2 id="public-profile" className="text-lg font-bold">Public Profile</h2>
         <div className="mt-2 flex flex-col gap-4 md:flex-row">
@@ -45,7 +38,7 @@ export default function DetailsContent() {
       </section>
       <Divider />
       <div className="py-8 px-4 sm:px-8 flex flex-col">
-        <header className="text-lg font-bold">Bio Description</header>
+        <h2 className="text-lg font-bold">Bio Description</h2>
         <div className="flex flex-col sm:flex-row gap-4">
           <p className="font-bold sm:w-1/4 text-textSecondary min-w-0">
             This will be your short story so keep it short.

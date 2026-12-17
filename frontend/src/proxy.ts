@@ -1,29 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import { startupCookie, startupPath } from "@/constants/startup";
+import { generalCookie, lastPageCookie, parseGeneral } from "@/constants/general";
 import { jwtVerify } from "jose";
 
 export async function proxy(request: NextRequest) {
   const token = request.cookies.get("token")?.value;
   const secret = process.env.JWT_SECRET;
   const isAuth = request.nextUrl.pathname === "/auth";
-  let valid = false;
+  let userId: string | undefined;
 
   if (token && secret) {
     try {
       // Spring signs with the decoded bytes of the shared Base64 key.
-      await jwtVerify(token, Buffer.from(secret, "base64"), {
+      const { payload } = await jwtVerify(token, Buffer.from(secret, "base64"), {
         algorithms: ["HS256"],
         requiredClaims: ["exp", "userId"],
       });
-      valid = true;
+      if (typeof payload.userId === "string") userId = payload.userId;
     } catch {
       // Clear invalid or expired sessions below.
     }
   }
 
-  if (valid) {
-    return isAuth || request.nextUrl.pathname === "/"
-      ? NextResponse.redirect(new URL("/my-task", request.url))
-      : NextResponse.next();
+  if (userId) {
+    if (!isAuth && request.nextUrl.pathname !== "/") return NextResponse.next();
+    const preferences = parseGeneral(request.cookies.get(generalCookie(userId))?.value);
+    const last = preferences.remember ? request.cookies.get(lastPageCookie(userId))?.value : undefined;
+    const path = startupPath(last ?? request.cookies.get(startupCookie(userId))?.value);
+    return NextResponse.redirect(new URL(path, request.url));
   }
 
   const response = isAuth

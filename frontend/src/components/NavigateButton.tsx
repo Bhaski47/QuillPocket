@@ -2,7 +2,6 @@
 import { NavigateButtonProps } from "@/types";
 import React from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import * as MdIcons from "react-icons/md";
 import * as FaIcons from "react-icons/fa";
 import * as BsIcons from "react-icons/bs";
@@ -41,25 +40,17 @@ export default function NavigateButton({
 
   const Icon = iconLibrary && icon ? iconLibraries[iconLibrary][icon] : null;
   return (
-    <motion.button
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      whileHover={{
-        transition: {
-          duration: 0.3,
-          ease: "easeInOut",
-        },
-      }}
+    <button
+      aria-current={isSettings ? "page" : undefined}
       onClick={handleClick}
-      className={`flex items-center gap-7 w-full py-2 mb-6 rounded-md text-lg font-bold text-left px-4
+      className={`flex items-center gap-3 w-full py-2.5 mb-3 rounded-lg text-base font-semibold text-left px-4
     border border-light-borderPrimary dark:border-dark-borderPrimary 
-    hover:bg-light-buttonHover dark:hover:bg-dark-buttonHover hover:text-white hover:transition-all hover:ease-in-out hover:duration-250
+    hover:bg-light-buttonHover dark:hover:bg-dark-buttonHover hover:text-white transition-colors duration-150
     ${isSettings ? selectedClassName : unSelectedClassName} 
   `}
     >
-      {Icon && <Icon size={28} />}
+      {Icon && <Icon size={22} />}
       <p>{name}</p>
-    </motion.button>
+    </button>
   );
 }

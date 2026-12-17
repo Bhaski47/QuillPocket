@@ -61,6 +61,7 @@ test("page titles, sidebar alignment and responsive settings tabs", async ({ pag
   await page.goto("/settings");
   await expect(page).toHaveTitle("Settings | NoteQuick");
   await checkAlignment("SETTINGS");
+  await page.getByRole("tab", { name: "Details" }).click();
   const profile = page.getByRole("region", { name: "Public Profile" });
   const link = profile.getByRole("link");
   const copy = profile.getByRole("button", { name: "Copy public profile URL" });
@@ -78,11 +79,12 @@ test("page titles, sidebar alignment and responsive settings tabs", async ({ pag
   const tabs = page.getByRole("tablist", { name: "Settings" });
   for (const width of [1280, 458, 320]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const name of ["Details", "Personal", "Appearance", "Notes", "Account"]) {
+    for (const name of ["General", "Details", "Personal", "Appearance", "Notes", "Account"]) {
       const tab = tabs.getByRole("tab", { name, exact: true });
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");
       await expect(tab).toBeInViewport();
+      await expect(page.locator(".settings-panel").getByText(name, { exact: true })).toHaveCount(0);
       if (name === "Details") await expect(copy).toBeInViewport({ ratio: 1 });
     }
     const overflow = await tabs.evaluate((el) => ({

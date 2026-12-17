@@ -12,8 +12,9 @@ function AddNewTask() {
   const setCurrentTodo = useTodoStore((s) => s.setCurrentTodo);
 
   return (
-    <div
-      className="cursor-pointer"
+    <button
+      type="button"
+      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
       onClick={() => {
         const nowTime = now(getLocalTimeZone());
         const nowDt = new CalendarDateTime(
@@ -35,11 +36,9 @@ function AddNewTask() {
         });
       }}
     >
-      <div className="flex flex-row items-center gap-4 my-2 p-1 w-fit text-textSecondary font-semibold">
-        <IoAddOutline size={18} />
-        <p className="">Add New Task</p>
-      </div>
-    </div>
+      <IoAddOutline size={20} />
+      Add New Task
+    </button>
   );
 }
 

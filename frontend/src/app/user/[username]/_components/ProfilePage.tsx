@@ -21,11 +21,11 @@ export default function ProfilePage({ data }: Props) {
 
       <article className="rounded-3xl border border-light-borderPrimary bg-white p-5 shadow-sm dark:border-dark-borderSecondary dark:bg-dark-background sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-light-buttonPrimary to-violet-700 text-2xl font-bold text-white sm:size-20 sm:text-3xl" aria-hidden>
+          <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-2xl font-bold text-white sm:size-20 sm:text-3xl" aria-hidden>
             {initials}
           </div>
           <div className="order-last w-full min-w-0 [overflow-wrap:anywhere] sm:order-none sm:flex-1">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{data.name || data.userName}</h1>
+            <h1 className="page-title">{data.name || data.userName}</h1>
             {data.name && <p className="mt-1 text-zinc-600 dark:text-zinc-400">@<span>{data.userName}</span></p>}
           </div>
           <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300">

@@ -1,3 +1,4 @@
+import GeneralPreferences from "@/provider/GeneralPreferences";
 import { getAllTags } from "@/actions/getAllTags";
 import { getUserDetails } from "@/actions/getUserDetails";
 import { redirect } from "next/navigation";
@@ -18,11 +19,13 @@ export default async function TagsPage() {
   }
 
   return (
-    <main className="sm:ml-[15%] min-h-dvh w-full sm:w-[85%] bg-light-backgroundColor dark:bg-dark-backgroundColor flex flex-col">
-      <TagsClient
-        initialTags={Array.isArray(tagsData) ? tagsData : []}
-        userDetails={userDetails}
-      />
-    </main>
+    <GeneralPreferences userId={userDetails?.userId}>
+      <main className="sm:ml-[15%] min-h-dvh w-full sm:w-[85%] bg-light-backgroundColor dark:bg-dark-backgroundColor flex flex-col">
+        <TagsClient
+          initialTags={Array.isArray(tagsData) ? tagsData : []}
+          userDetails={userDetails}
+        />
+      </main>
+    </GeneralPreferences>
   );
 }

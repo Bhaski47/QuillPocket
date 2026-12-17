@@ -68,7 +68,7 @@ export default function Auth() {
           password: currentPassword,
         });
       }
-      window.location.replace("/my-task");
+      window.location.replace("/");
     } catch (err) {
       const message =
         (axios.isAxiosError(err) && err.response?.data?.message) ||

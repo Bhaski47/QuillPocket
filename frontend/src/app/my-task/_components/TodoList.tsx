@@ -20,15 +20,16 @@ const TodoList: React.FC<TodoListProps> = ({
   const [saving, setSaving] = React.useState(false);
   return (
     <div
-      className="flex flex-col sm:w-[40.8%] cursor-pointer"
+      className="flex flex-col cursor-pointer"
       onClick={(event) => {
         if (!(event.target as HTMLElement).closest("label, button")) setTaskData(taskData);
       }}
     >
-      <div className="flex justify-between items-center py-4">
+      <div className="flex justify-between items-center py-2">
         <Checkbox
           color="secondary"
-          lineThrough={true}
+          lineThrough
+          classNames={{ label: "break-words transition-opacity duration-150 group-data-[selected=true]:opacity-60" }}
           isSelected={taskData?.status === TodoStatus.COMPLETED}
           isDisabled={saving}
           onValueChange={async (isSelected) => {
@@ -52,7 +53,7 @@ const TodoList: React.FC<TodoListProps> = ({
         >
           {taskData.title}
         </Checkbox>
-        <button type="button" aria-label={`Edit ${taskData.title}`} onClick={() => setTaskData(taskData)}>
+        <button type="button" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5" aria-label={`Edit ${taskData.title}`} onClick={() => setTaskData(taskData)}>
           <MdOutlineKeyboardArrowRight />
         </button>
       </div>

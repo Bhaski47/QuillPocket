@@ -1,6 +1,7 @@
 "use client";
 
 import { mainNavData } from "@/constants/sidebarLinks";
+import { useMediaQuery } from "react-responsive";
 import React, { useState } from "react";
 import NavigateButton from "../NavigateButton";
 import { HiOutlineMenuAlt1 } from "react-icons/hi";
@@ -15,6 +16,8 @@ const brandSize = 32;
 
 export default function SideBar() {
   const [open, setOpen] = useState(false);
+  const [animateDrawer, setAnimateDrawer] = useState(false);
+  const mobile = useMediaQuery({ maxWidth: 639 });
   const { userName } = useUserStore();
   const pathname = usePathname() || "";
 
@@ -37,24 +40,34 @@ export default function SideBar() {
           aria-label="Open sidebar"
           aria-expanded={open}
           className="grid size-8 place-items-center rounded focus-visible:ring-2 focus-visible:ring-violet-500"
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setAnimateDrawer(true);
+            setOpen(true);
+          }}
         >
           <HiOutlineMenuAlt1 size={26} />
         </button>
       </header>
       <div
-        className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity duration-300 
-          ${open ? "opacity-100 visible" : "opacity-0 invisible"} 
+        className={`fixed inset-0 bg-black/40 z-40 transition-opacity duration-200 motion-reduce:transition-none
+          ${open ? "opacity-100" : "opacity-0 pointer-events-none"}
           sm:hidden
         `}
         onClick={() => setOpen(false)}
       />
       <aside
+        inert={mobile && !open}
+        onTransitionEnd={(event) => {
+          if (event.target === event.currentTarget && !open) setAnimateDrawer(false);
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") setOpen(false);
+        }}
         className={`
-          fixed z-50 top-0 left-0 h-dvh w-[75%] max-w-[280px] bg-light-backgroundColor dark:bg-dark-backgroundColor
-          border-r border-light-borderDivider dark:border-dark-borderDivider px-5 flex flex-col justify-between
-          transform transition-transform duration-300 ease-in-out
-          ${open ? "translate-x-0" : "-translate-x-full"} sm:translate-x-0 sm:w-[15vw] sm:flex
+          app-sidebar fixed z-50 top-0 left-0 h-dvh w-[75%] max-w-[280px] bg-light-backgroundColor dark:bg-dark-backgroundColor
+          border-r border-light-borderDivider dark:border-dark-borderDivider px-5 flex flex-col justify-between pb-[env(safe-area-inset-bottom)]
+          transform ${animateDrawer ? "transition-transform duration-[240ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none" : ""}
+          ${open ? "translate-x-0" : "-translate-x-full"} sm:translate-x-0 sm:w-[15vw] sm:max-w-none sm:flex
         `}
       >
         <div className={`${brandRow} sm:pt-8 mb-6`}>
@@ -68,7 +81,7 @@ export default function SideBar() {
             ✕
           </button>
         </div>
-        <main className="min-h-0 flex-1 overflow-y-auto">
+        <main className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           {mainNavData.map((item, index) => (
             <NavigateButton
               key={index}
@@ -81,7 +94,7 @@ export default function SideBar() {
               className="hover:bg-light-buttonHover dark:hover:bg-dark-buttonHover hover:text-white gap-5 w-full 
               py-2 mb-4 border border-light-borderPrimary dark:border-dark-borderPrimary 
               rounded-md text-light-textPrimary dark:text-dark-textPrimary 
-              text-base font-semibold text-left px-4 transition-all duration-200"
+              text-base font-semibold text-left px-4 transition-colors duration-150"
               unSelectedClassName=""
             />
           ))}
