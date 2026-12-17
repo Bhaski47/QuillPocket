@@ -1,0 +1,97 @@
+"use client";
+
+import { LuArchive, LuLayoutGrid, LuList, LuNotebook, LuPlus, LuTrash2 } from "react-icons/lu";
+import { FilterGroup, FilterLabel, SearchField, SortField, TagFilters } from "@/components/FilterControls";
+import { Skeleton, TagSkeleton } from "@/components/Skeleton";
+import type { Ref } from "react";
+import type { Collection } from "./api";
+import { options, usePreferences } from "./preferences";
+
+export const collections = {
+  ACTIVE: ["Active", LuNotebook],
+  ARCHIVE: ["Archive", LuArchive],
+  TRASH: ["Trash", LuTrash2],
+} as const;
+
+export function NotesHeading({ buttonRef, onCreate, disabled, loading }: {
+  buttonRef?: Ref<HTMLButtonElement>;
+  onCreate?: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+}) {
+  return (
+    <header className="flex items-start justify-between">
+      {loading ? (
+        <>
+          <div className="flex h-8 items-center"><Skeleton className="h-5 w-20" /></div>
+          <Skeleton className="h-10 w-[121px] rounded-lg" />
+        </>
+      ) : (
+        <>
+          <h1 className="page-title">NOTES</h1>
+          <button className="primary" type="button" ref={buttonRef} onClick={onCreate} disabled={disabled}>
+            <LuPlus />
+            New Note
+          </button>
+        </>
+      )}
+    </header>
+  );
+}
+
+export function NotesFilters({
+  collection = "ACTIVE", query = "", tag = "", tags = [], loadingTags,
+  onCollection, onQuery, onTag, onSort,
+}: {
+  collection?: Collection;
+  query?: string;
+  tag?: string;
+  tags?: string[];
+  loadingTags: boolean;
+  onCollection?: (value: Collection) => void;
+  onQuery?: (value: string) => void;
+  onTag?: (value: string) => void;
+  onSort?: () => void;
+}) {
+  const [prefs, update] = usePreferences();
+
+  return (
+    <div className="filter-bar">
+      <FilterGroup label="Note collections">
+        {(Object.keys(collections) as Collection[]).map((key) => {
+          const [label, Icon] = collections[key];
+          return (
+            <button key={key} type="button" aria-pressed={collection === key} onClick={() => onCollection?.(key)}>
+              <Icon />
+              <FilterLabel text={label} />
+            </button>
+          );
+        })}
+      </FilterGroup>
+      <div className="filter-row">
+        <SearchField label="Search notes" maxLength={255} value={query} onChange={onQuery ?? (() => {})} />
+        <SortField label="Sort notes" value={prefs.sort} options={options.sort} onChange={(value) => {
+          onSort?.();
+          update("sort", value);
+        }} />
+        <div className="view">
+          {([["grid", LuLayoutGrid], ["list", LuList]] as const).map(([key, Icon]) => (
+            <button
+              key={key}
+              type="button"
+              title={options.view[key] + " view"}
+              aria-label={options.view[key] + " view"}
+              aria-pressed={prefs.view === key}
+              onClick={() => update("view", key)}
+            >
+              <Icon />
+            </button>
+          ))}
+        </div>
+      </div>
+      {loadingTags ? <TagSkeleton /> : (
+        <TagFilters label="Filter notes by tag" tags={tags} value={tag} onChange={onTag ?? (() => {})} />
+      )}
+    </div>
+  );
+}

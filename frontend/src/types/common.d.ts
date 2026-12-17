@@ -7,10 +7,8 @@ export type ActionButtonProps = {
 export type NavigateButtonProps = {
   name: string;
   path: string;
-  className?: string;
-  icon: string | undefined;
-  iconLibrary: "md5" | "io5" | undefined;
-  className: string | undefined;
+  icon?: string;
+  iconLibrary?: string;
   selectedClassName: string | undefined;
   unSelectedClassName: string | undefined;
   onNavigate?: () => void;

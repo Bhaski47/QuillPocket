@@ -15,7 +15,7 @@ export default async function TasksPage() {
   }
   return (
     <GeneralPreferences userId={userDetails?.userId}>
-      <main className="sm:ml-[15%] min-h-dvh">
+      <main className="app-workspace sm:ml-[15%]">
         <Header />
         {todoData && userDetails && !("redirect" in todoData) && (
           <CheckBox userDetails={userDetails} initialTodos={todoData} />

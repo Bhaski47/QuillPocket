@@ -21,7 +21,7 @@ export default async function NotesPage() {
     );
   return (
     <GeneralPreferences userId={user?.userId}>
-      <main className="min-h-dvh page-gutter py-8 sm:ml-[15%]">
+      <main className="app-workspace page-gutter py-8 sm:ml-[15%]">
         <UserStoreInit user={user} />
         <Notes
           key={user.userId}

@@ -63,6 +63,10 @@ export function SortField({ label, value, options, onChange }: {
   );
 }
 
+export function FilterLabel({ text }: { text: string }) {
+  return <span className="filter-label" data-label={text}><span>{text}</span></span>;
+}
+
 export function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
   return <div role="group" aria-label={label} className="filter-group">{children}</div>;
 }
@@ -80,11 +84,11 @@ export function TagFilters({ label, tags, value, onChange, counts }: {
 
   return (
     <div className="tag-filters" role="group" aria-label={label}>
-      <button type="button" aria-pressed={!value} onClick={() => onChange("")}>All tags</button>
+      <button type="button" aria-pressed={!value} onClick={() => onChange("")}><FilterLabel text="All tags" /></button>
       {visible.map(tag => (
         <button key={tag} type="button" title={"#" + tag} aria-pressed={value === tag}
           onClick={() => onChange(value === tag ? "" : tag)}>
-          #{tag}{counts && <span className="ml-1 text-xs">{counts.get(tag) ?? 0}</span>}
+          <FilterLabel text={"#" + tag} />{counts && <span className="ml-1 shrink-0 text-xs">{counts.get(tag) ?? 0}</span>}
         </button>
       ))}
       {tags.length > 1 && (

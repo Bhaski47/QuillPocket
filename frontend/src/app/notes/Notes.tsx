@@ -1,23 +1,21 @@
 "use client";
 
 import { useGeneral } from "@/provider/GeneralProvider";
-import { FilterGroup, SearchField, SortField, TagFilters } from "@/components/FilterControls";
 import dynamic from "next/dynamic";
-import { useEffect, useState, useMemo, useRef, useId } from "react";
+import { useMediaQuery } from "react-responsive";
+import { useEffect, useState, useMemo, useRef } from "react";
 import {
   LuArchive,
   LuCopy,
   LuEllipsis,
-  LuLayoutGrid,
-  LuList,
   LuNotebookPen,
-  LuPlus,
   LuTags,
   LuTrash2,
   LuUndo2,
-  LuNotebook,
 } from "react-icons/lu";
 import { MdOutlinePushPin, MdPushPin } from "react-icons/md";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@heroui/react";
+import { overlayContent, overlayOption } from "@/components/OverlayStyles";
 import { toast } from "@/utils/toast";
 import {
   createNotesApi,
@@ -26,7 +24,9 @@ import {
   type Preview,
   type Collection,
 } from "./api";
-import { options, usePreferences } from "./preferences";
+import { usePreferences } from "./preferences";
+import { collections, NotesFilters, NotesHeading } from "./NotesControls";
+import { NoteCardSkeletons } from "./NotesLoading";
 import Palette from "./Palette";
 import "./notes.css";
 
@@ -34,11 +34,6 @@ const NoteEditor = dynamic(() => import("./NoteEditor"), {
   ssr: false,
   loading: () => <p role="status">Opening editor…</p>,
 });
-const collections = {
-  ACTIVE: ["Active", LuNotebook],
-  ARCHIVE: ["Archive", LuArchive],
-  TRASH: ["Trash", LuTrash2],
-} as const;
 type Action =
   "open" | "tags" | "duplicate" | "pin" | "color" | Collection | "PURGE";
 
@@ -47,14 +42,15 @@ function Card({
   collection,
   act,
   busy,
+  shortViewport,
 }: {
   note: Preview;
   collection: Collection;
   act: (action: Action, color?: string) => void;
   busy: boolean;
+  shortViewport: boolean;
 }) {
-  const id = useId();
-  const menu = useRef<HTMLDivElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const name =
     note.title.trim() ||
     note.body.trim().split("\n")[0].slice(0, 60) ||
@@ -68,7 +64,7 @@ function Card({
   const trash = collection === "TRASH";
   const tags = note.tags || [];
   function choose(action: Action, color?: string) {
-    menu.current?.hidePopover();
+    setMenuOpen(false);
     act(action, color);
   }
   return (
@@ -121,65 +117,64 @@ function Card({
             )}
           </button>
         )}
-        <button
-          popoverTarget={id}
-          disabled={busy}
-          aria-label={"Actions for " + name}
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const box = menu.current!;
-            box.style.left =
-              Math.max(8, Math.min(document.documentElement.clientWidth - 254, rect.right - 246)) + "px";
-            box.style.top =
-              Math.max(
-                8,
-                Math.min(rect.bottom, innerHeight - (trash ? 110 : 264)),
-              ) + "px";
-          }}
+        <Popover
+          isOpen={menuOpen}
+          onOpenChange={setMenuOpen}
+          placement={shortViewport ? "right" : "bottom-end"}
+          offset={6}
+          containerPadding={12}
+          shouldFlip
+          shouldCloseOnScroll={false}
+          classNames={{ base: "overlay-dialog" }}
+          disableAnimation
         >
-          <LuEllipsis />
-        </button>
-      </div>
-      <div className="note-menu" popover="auto" id={id} ref={menu}>
-        {trash ? (
-          <>
-            <button onClick={() => choose("ACTIVE")}>
-              <LuUndo2 />
-              Restore
-            </button>
-            <button className="danger" onClick={() => choose("PURGE")}>
-              <LuTrash2 />
-              Delete permanently
-            </button>
-          </>
-        ) : (
-          <>
-            <button onClick={() => choose("duplicate")}>
-              <LuCopy />
-              Duplicate
-            </button>
-            <button onClick={() => choose("tags")}>
-              <LuTags />
-              Manage tags
-            </button>
-            <Palette
-              value={note.color}
-              choose={(color) => choose("color", color)}
-            />
-            <button
-              onClick={() =>
-                choose(collection === "ACTIVE" ? "ARCHIVE" : "ACTIVE")
-              }
-            >
-              <LuArchive />
-              {collection === "ACTIVE" ? "Archive" : "Restore"}
-            </button>
-            <button className="danger" onClick={() => choose("TRASH")}>
-              <LuTrash2 />
-              Move to trash
-            </button>
-          </>
-        )}
+          <PopoverTrigger>
+            <Button isIconOnly variant="light" isDisabled={busy} aria-label={"Actions for " + name}>
+              <LuEllipsis />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            aria-label={"Actions for " + name}
+            className={overlayContent + " note-menu"}
+          >
+            {trash ? (
+              <>
+                <Button variant="light" className={overlayOption} onPress={() => choose("ACTIVE")}>
+                  <LuUndo2 />
+                  Restore
+                </Button>
+                <Button variant="light" color="danger" className={overlayOption} onPress={() => choose("PURGE")}>
+                  <LuTrash2 />
+                  Delete permanently
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="light" className={overlayOption} onPress={() => choose("duplicate")}>
+                  <LuCopy />
+                  Duplicate
+                </Button>
+                <Button variant="light" className={overlayOption} onPress={() => choose("tags")}>
+                  <LuTags />
+                  Manage tags
+                </Button>
+                <Palette value={note.color} choose={(color) => choose("color", color)} />
+                <Button
+                  variant="light"
+                  className={overlayOption}
+                  onPress={() => choose(collection === "ACTIVE" ? "ARCHIVE" : "ACTIVE")}
+                >
+                  <LuArchive />
+                  {collection === "ACTIVE" ? "Archive" : "Restore"}
+                </Button>
+                <Button variant="light" color="danger" className={overlayOption} onPress={() => choose("TRASH")}>
+                  <LuTrash2 />
+                  Move to trash
+                </Button>
+              </>
+            )}
+          </PopoverContent>
+        </Popover>
       </div>
     </article>
   );
@@ -193,6 +188,7 @@ export default function Notes({
   account: string;
 }) {
   const { prefs: general } = useGeneral();
+  const shortViewport = useMediaQuery({ maxHeight: 480 });
   const [locked, setLocked] = useState(false);
   const api = useMemo(() => createNotesApi(account, setLocked), [account]);
   useEffect(() => {
@@ -206,11 +202,12 @@ export default function Notes({
       window.removeEventListener("pageshow", check);
     };
   }, [api]);
-  const [prefs, update] = usePreferences();
+  const [prefs] = usePreferences();
   const [collection, setCollection] = useState<Collection>("ACTIVE");
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [tags, setTags] = useState<string[]>([]);
+  const [tagsReady, setTagsReady] = useState(false);
   const [items, setItems] = useState<Preview[]>([]);
   const [page, setPage] = useState(0);
   const [more, setMore] = useState(false);
@@ -250,7 +247,7 @@ export default function Notes({
   }
   useEffect(() => {
     const controller = new AbortController();
-    const key = collection + refresh;
+    const key = collection + ":" + refresh;
     const timer = setTimeout(
       async () => {
         setLoading(true);
@@ -270,6 +267,7 @@ export default function Notes({
           if (controller.signal.aborted) return;
           if (result.tags) {
             setTags(result.tags);
+            setTagsReady(true);
             loaded.current = key;
             if (tag && !result.tags.includes(tag)) setTag("");
           }
@@ -300,8 +298,11 @@ export default function Notes({
 
   function switchTo(next: Collection) {
     if (next !== collection) {
+      setFailed(false);
+      setMore(false);
       setItems([]);
       setTags([]);
+      setTagsReady(false);
       setLoading(true);
     }
     setCollection(next);
@@ -373,6 +374,7 @@ export default function Notes({
               collection={collection}
               note={n}
               busy={busy}
+              shortViewport={shortViewport}
               act={(action, color) => {
                 if (general.confirmDelete && (action === "TRASH" || action === "PURGE")) {
                   setDeletion({ note: n, action });
@@ -388,83 +390,42 @@ export default function Notes({
   }
   return (
     <div className={"notes-app " + prefs.density}>
-      <header className="flex items-start justify-between">
-        <h1 className="page-title">NOTES</h1>
-        <button
-          className="primary"
-          ref={createButton}
-          disabled={busy || !!editor}
-          onClick={() => {
-            switchTo("ACTIVE");
-            opener.current = createButton.current;
-            setFocusTags(false);
-            setEditor(newNote());
-          }}
-        >
-          <LuPlus />
-          New Note
-        </button>
-      </header>
-      <div className="filter-bar">
-        <FilterGroup label="Note collections">
-          {(Object.keys(collections) as Collection[]).map((key) => {
-            const [label, Icon] = collections[key];
-            return (
-              <button
-                key={key}
-                aria-pressed={collection === key}
-                onClick={() => switchTo(key)}
-              >
-                <Icon />
-                {label}
-              </button>
-            );
-          })}
-        </FilterGroup>
-        <div className="filter-row">
-          <SearchField label="Search notes" maxLength={255} value={query}
-            onChange={value => {
-              setQuery(value);
-              setPage(0);
-            }} />
-          <SortField label="Sort notes" value={prefs.sort} options={options.sort}
-            onChange={value => {
-              setPage(0);
-              update("sort", value);
-            }} />
-          <div className="view">
-            {(
-              [
-                ["grid", LuLayoutGrid],
-                ["list", LuList],
-              ] as const
-            ).map(([key, Icon]) => (
-              <button
-                key={key}
-                title={options.view[key] + " view"}
-                aria-label={options.view[key] + " view"}
-                aria-pressed={prefs.view === key}
-                onClick={() => update("view", key)}
-              >
-                <Icon />
-              </button>
-            ))}
-          </div>
-        </div>
-        <TagFilters label="Filter notes by tag" tags={tags} value={tag}
-          onChange={value => {
-            setTag(value);
-            setPage(0);
-          }} />
-      </div>
-      {failed ? (
+      <NotesHeading
+        buttonRef={createButton}
+        disabled={busy || !!editor}
+        onCreate={() => {
+          switchTo("ACTIVE");
+          opener.current = createButton.current;
+          setFocusTags(false);
+          setEditor(newNote());
+        }}
+      />
+      <NotesFilters
+        collection={collection}
+        query={query}
+        tag={tag}
+        tags={tags}
+        loadingTags={loading && !tagsReady}
+        onCollection={switchTo}
+        onQuery={(value) => {
+          setQuery(value);
+          setPage(0);
+        }}
+        onTag={(value) => {
+          setTag(value);
+          setPage(0);
+        }}
+        onSort={() => setPage(0)}
+      />
+      {failed && (
         <div role="alert" className="mt-8">
           Couldn’t load notes.{" "}
           <button className="underline" onClick={reload}>
             Try again
           </button>
         </div>
-      ) : items.length ? (
+      )}
+      {items.length ? (
         <div aria-busy={loading}>
           {group(
             "Pinned",
@@ -477,18 +438,16 @@ export default function Notes({
           {more && (
             <button
               className="primary mx-auto mt-6"
-              disabled={loading}
+              disabled={loading || failed}
               onClick={() => setPage(page + 1)}
             >
               Load more
             </button>
           )}
         </div>
-      ) : loading ? (
-        <div className="skeleton" role="status">
-          Loading notes…
-        </div>
-      ) : (
+      ) : loading && !tagsReady ? (
+        <NoteCardSkeletons view={prefs.view} />
+      ) : !failed && (
         <div className="empty-state">
           <LuNotebookPen size={32} />
           <h2>

@@ -27,6 +27,7 @@ import {
 } from "@internationalized/date";
 import axios from "axios";
 import { useIsPresent } from "framer-motion";
+import { overlayContent, overlayOption } from "@/components/OverlayStyles";
 import { useMemo, useState } from "react";
 import { getLocalTimeZone } from "@internationalized/date";
 import { toCalendarDateTimeValue, toNoonISO } from "@/utils/FormatTime";
@@ -34,17 +35,28 @@ import { LuTrash2, LuX } from "react-icons/lu";
 import NProgress from "nprogress";
 import { toast } from "@/utils/toast";
 
+const taskCalendarPopover = {
+  placement: "bottom-start",
+  offset: 6,
+  containerPadding: 8,
+  shouldFlip: true,
+  disableAnimation: true,
+  classNames: { base: "overlay-dialog", content: overlayContent + " task-calendar-popover" },
+} as const;
+
 export default function TaskBox({
   taskData,
   setTaskData,
   mode,
   isLoading,
+  editorPosition,
   setIsLoading,
 }: {
   taskData: taskBoxProps;
   setTaskData: React.Dispatch<React.SetStateAction<taskBoxProps>>;
   mode: "new" | "edit";
   isLoading: boolean;
+  editorPosition: number;
   setIsLoading: (saving: boolean) => void;
 }) {
   const { prefs } = useGeneral();
@@ -54,6 +66,7 @@ export default function TaskBox({
   const setTodoListData = useTodoStore((s) => s.setAllTodos);
   const allTodos = useTodoStore((s) => s.allTodos);
   const storeTags = useTodoStore((s) => s.tags);
+  const calendarPopover = { ...taskCalendarPopover, updatePositionDeps: [editorPosition] };
   const todayDate = today(getLocalTimeZone());
   const { isOpen, onOpen, onClose } = useDisclosure();
 
@@ -286,6 +299,17 @@ export default function TaskBox({
           }
           size="sm"
           variant="bordered"
+          inputProps={{ classNames: { input: "text-base sm:text-sm" } }}
+          popoverProps={{
+            placement: "bottom-start",
+            offset: 6,
+            containerPadding: 12,
+            shouldFlip: true,
+            disableAnimation: true,
+            updatePositionDeps: [editorPosition, matchingSuggestions.length],
+            classNames: { base: "overlay-dialog", content: overlayContent + " task-tag-popover" },
+          }}
+          listboxProps={{ itemClasses: { base: overlayOption } }}
           allowsCustomValue
           selectedKey={null}
           inputValue={tagInput}
@@ -307,7 +331,7 @@ export default function TaskBox({
         >
           {matchingSuggestions.map((suggestion) => (
             <AutocompleteItem key={suggestion} textValue={suggestion}>
-              #{suggestion}
+              <span className="block truncate">#{suggestion}</span>
             </AutocompleteItem>
           ))}
         </Autocomplete>
@@ -315,6 +339,7 @@ export default function TaskBox({
       <I18nProvider locale={prefs.dateFormat === "DD/MM/YYYY" ? "en-GB" : "en-US"}>
         <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
           <DatePicker
+            popoverProps={calendarPopover}
             label="From Date & Time"
             variant="bordered"
             granularity="minute"
@@ -343,6 +368,7 @@ export default function TaskBox({
             }}
           />
           <DatePicker
+            popoverProps={calendarPopover}
             label="To Date & Time"
             variant="bordered"
             granularity="minute"

@@ -54,6 +54,7 @@ export default function Logo({
       viewBox="86 90 336 336"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
       className={`shrink-0 select-none ${iconColorClass}`}
     >
       <defs>
@@ -100,13 +101,12 @@ export default function Logo({
   // Full lockup (Logo Icon + "NoteQuick" Typography in application text color)
   return (
     <div
-      className={`inline-flex items-center gap-2.5 select-none cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-2.5 select-none ${onClick ? "cursor-pointer" : ""} ${className}`}
       onClick={onClick}
     >
       {LogoIcon}
       <span className={`font-extrabold tracking-tight text-xl sm:text-2xl ${textClass} flex items-center`}>
-        <span>NoteQuick</span>
-        {/* <span className="font-black ml-0.5">Quick</span> */}
+        NoteQuick
       </span>
     </div>
   );

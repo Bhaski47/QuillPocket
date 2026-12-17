@@ -3,7 +3,7 @@
 import React, { useMemo } from "react";
 import { useTodoStore, StatusFilter } from "@/store/useTodoStore";
 import { TodoStatus } from "@/enum/TodoStatus";
-import { FilterGroup, SearchField, SortField, TagFilters } from "@/components/FilterControls";
+import { FilterGroup, FilterLabel, SearchField, SortField, TagFilters } from "@/components/FilterControls";
 
 export default function TaskFilter() {
   const statusFilter = useTodoStore((s) => s.statusFilter);
@@ -79,7 +79,7 @@ export default function TaskFilter() {
         {filterOptions.map(({ label, value, count }) => (
           <button key={value} type="button" aria-pressed={statusFilter === value}
             onClick={() => setStatusFilter(value)}>
-            {label}<span className="filter-count rounded-full bg-zinc-500/10 px-1.5 text-xs">{count}</span>
+            <FilterLabel text={label} /><span className="filter-count rounded-full bg-zinc-500/10 px-1.5 text-xs">{count}</span>
           </button>
         ))}
       </FilterGroup>

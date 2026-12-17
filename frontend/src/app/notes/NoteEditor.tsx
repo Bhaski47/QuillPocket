@@ -10,6 +10,8 @@ import {
 import { isConflict, newNote, type NotesApi, type Note } from "./api";
 import Writing from "./Writing";
 import Palette from "./Palette";
+import { Button, Popover, PopoverContent, PopoverTrigger } from "@heroui/react";
+import { overlayContent } from "@/components/OverlayStyles";
 import { usePreferences } from "./preferences";
 import {
   LuArchive,
@@ -287,6 +289,10 @@ export default function NoteEditor({
       data-color={draft.color}
       onCancel={(e) => {
         e.preventDefault();
+        if (palette) {
+          setPalette(false);
+          return;
+        }
         close();
       }}
       onClick={(e) => {
@@ -423,15 +429,6 @@ export default function NoteEditor({
             <button onClick={() => onClose(true)}>Discard changes</button>
           </div>
         )}
-        {palette && !locked && (
-          <Palette
-            value={draft.color}
-            choose={(color) => {
-              change({ color });
-              setPalette(false);
-            }}
-          />
-        )}
         <footer>
           {confirmDiscard ? (
             <>
@@ -481,16 +478,40 @@ export default function NoteEditor({
                 <LuCopy />
               </button>
               {!trash && (
-                <button
-                  className={iconButton}
-                  disabled={locked}
-                  aria-label="Change colour"
-                  title="Change colour"
-                  aria-expanded={palette}
-                  onClick={() => setPalette(!palette)}
+                <Popover
+                  isOpen={palette && !locked}
+                  onOpenChange={setPalette}
+                  portalContainer={dialog.current ?? undefined}
+                  placement="top-start"
+                  offset={6}
+                  containerPadding={12}
+                  shouldFlip
+                  shouldBlockScroll={false}
+                  classNames={{ base: "overlay-dialog" }}
+                  disableAnimation
                 >
-                  <LuPalette />
-                </button>
+                  <PopoverTrigger>
+                    <Button
+                      isIconOnly
+                      variant="light"
+                      className={iconButton}
+                      isDisabled={locked}
+                      aria-label="Change colour"
+                      title="Change colour"
+                    >
+                      <LuPalette />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent aria-label="Note colour" className={overlayContent + " note-menu"}>
+                    <Palette
+                      value={draft.color}
+                      choose={(color) => {
+                        change({ color });
+                        setPalette(false);
+                      }}
+                    />
+                  </PopoverContent>
+                </Popover>
               )}
               <span className="mr-auto" aria-live="polite">
                 {message || count + (count === 1 ? " word" : " words")}

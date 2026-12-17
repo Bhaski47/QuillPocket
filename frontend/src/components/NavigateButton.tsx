@@ -41,16 +41,17 @@ export default function NavigateButton({
   const Icon = iconLibrary && icon ? iconLibraries[iconLibrary][icon] : null;
   return (
     <button
+      type="button"
       aria-current={isSettings ? "page" : undefined}
       onClick={handleClick}
-      className={`flex items-center gap-3 w-full py-2.5 mb-3 rounded-lg text-base font-semibold text-left px-4
-    border border-light-borderPrimary dark:border-dark-borderPrimary 
+      className={`app-nav-button flex min-h-11 w-full items-center rounded-lg font-semibold text-left
+    border border-light-borderPrimary dark:border-dark-borderPrimary
     hover:bg-light-buttonHover dark:hover:bg-dark-buttonHover hover:text-white transition-colors duration-150
-    ${isSettings ? selectedClassName : unSelectedClassName} 
+    ${isSettings ? selectedClassName : unSelectedClassName}
   `}
     >
-      {Icon && <Icon size={22} />}
-      <p>{name}</p>
+      {Icon && <Icon size={20} />}
+      <span>{name}</span>
     </button>
   );
 }

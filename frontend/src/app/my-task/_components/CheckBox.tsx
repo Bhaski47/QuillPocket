@@ -22,6 +22,7 @@ export default function CheckBox({
 }) {
   const { prefs } = useGeneral();
   const [saving, setSaving] = useState(false);
+  const [editorPosition, setEditorPosition] = useState(0);
   const desktop = useMediaQuery({ minWidth: 1024 });
   const reduced = useReducedMotion();
   const ease = [0.23, 1, 0.32, 1] as const;
@@ -224,6 +225,10 @@ export default function CheckBox({
           base: "m-0 sm:m-0 max-w-none lg:w-[40vw] lg:max-w-xl max-h-[90dvh] rounded-t-2xl rounded-b-none lg:rounded-2xl bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary",
         }}
         motionProps={{
+          onAnimationComplete: (state) => {
+            // Pickers opened during the slide need the input's settled position.
+            if (state === "enter") setEditorPosition((position) => position + 1);
+          },
           variants: {
             enter: {
               opacity: 1, transform: "translateY(0%) scale(1)",
@@ -243,6 +248,7 @@ export default function CheckBox({
           setTaskData={wrappedSetTaskData}
           mode={taskData.mode ?? "edit"}
           isLoading={saving}
+          editorPosition={editorPosition}
           setIsLoading={setSaving}
         />
       </Modal>
