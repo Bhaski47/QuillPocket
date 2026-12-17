@@ -1,7 +1,8 @@
 "use client";
 import { NavigateButtonProps } from "@/types";
 import React from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { useRouter } from "nextjs-toploader/app";
 import * as MdIcons from "react-icons/md";
 import * as FaIcons from "react-icons/fa";
 import * as BsIcons from "react-icons/bs";

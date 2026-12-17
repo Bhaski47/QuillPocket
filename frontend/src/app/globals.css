@@ -459,10 +459,26 @@ td.rdtYear:hover {
 }
 
 :root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --header-inset: calc(var(--safe-top) + min(10px, var(--safe-top)));
+  --nav-height: calc(61px + var(--header-inset));
+  --loader-top: var(--safe-top);
+  --progress: #5844dc;
+  --segment-track: #eaeaec;
+  --segment-fill: white;
+  --segment-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  --segment-text: theme("colors.zinc.800");
+  --segment-muted: theme("colors.zinc.600");
   --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
   --action-color: theme("colors.light.buttonPrimary");
 }
 .dark {
+  --progress: #ad9aff;
+  --segment-track: #27272a;
+  --segment-fill: #45454d;
+  --segment-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
+  --segment-text: theme("colors.zinc.100");
+  --segment-muted: #b4b4bd;
   --action-color: theme("colors.dark.buttonPrimary");
 }
 
@@ -486,6 +502,31 @@ td.rdtYear:hover {
   outline-offset: -2px;
 }
 
+@media (display-mode: standalone) {
+  :root { --header-inset: calc(var(--safe-top) + 10px); }
+}
+#nprogress .bar, .route-progress {
+  top: var(--loader-top) !important;
+  background: var(--progress) !important;
+}
+#nprogress .peg { display: none !important; }
+.route-progress {
+  position: fixed;
+  left: 0;
+  z-index: 100;
+  height: 3px;
+  width: 100%;
+  transform-origin: left;
+  pointer-events: none;
+}
+body:has(#nprogress) .route-progress { visibility: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  .route-progress { animation: route-loading 1.4s ease-in-out infinite alternate; }
+  @keyframes route-loading {
+    from { transform: scaleX(.15); }
+    to { transform: scaleX(.9); }
+  }
+}
 .app-workspace { min-height: 100dvh; }
 
 .app-topbar,
@@ -494,7 +535,7 @@ td.rdtYear:hover {
   align-items: center;
   justify-content: space-between;
   min-height: 60px;
-  padding-top: env(safe-area-inset-top);
+  padding-top: var(--header-inset);
   box-sizing: content-box;
 }
 .app-topbar,
@@ -513,7 +554,7 @@ td.rdtYear:hover {
   max-width: 100%;
 }
 .app-brand > span {
-  font-size: 23px;
+  font-size: 1.4375rem;
   line-height: 32px;
   white-space: nowrap;
 }
@@ -542,7 +583,7 @@ td.rdtYear:hover {
   gap: 10px;
   padding: 7px 12px;
   margin-bottom: 10px;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.25;
 }
 .app-nav-button svg {
@@ -563,14 +604,15 @@ td.rdtYear:hover {
 
 @media (width < 640px) {
   .app-workspace {
-    min-height: calc(100dvh - 61px - env(safe-area-inset-top));
+    min-height: calc(100dvh - var(--nav-height));
     padding-bottom: max(2rem, env(safe-area-inset-bottom));
   }
   .app-workspace.page-gutter, .app-workspace .page-gutter {
     padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right));
   }
   html:has(.app-topbar) {
-    scroll-padding-top: calc(61px + env(safe-area-inset-top));
+    --loader-top: var(--nav-height);
+    scroll-padding-top: var(--nav-height);
   }
   body:has(.app-sidebar[data-open="true"]) {
     overflow: hidden;
@@ -609,12 +651,12 @@ td.rdtYear:hover {
 }
 @media (640px <= width < 1200px) {
   .app-sidebar { padding-inline: max(6px, env(safe-area-inset-left)) 6px; }
-  .app-nav-button { padding-inline: 7px; gap: 6px; font-size: 15px; }
+  .app-nav-button { padding-inline: 7px; gap: 6px; font-size: .9375rem; }
   .app-nav-button svg { width: 18px; height: 18px; }
   .app-sidebar .app-brand { gap: 4px; }
   .app-sidebar .app-brand > svg { width: 24px; height: 24px; }
   .app-sidebar .app-brand > span { font-size: clamp(15px, 2.21vw, 24px); }
-  .app-sidebar-account > button { padding-inline: 6px; gap: 5px; font-size: 14px; }
+  .app-sidebar-account > button { padding-inline: 6px; gap: 5px; font-size: theme("fontSize.sm"); }
   .app-sidebar-account > button svg { width: 16px; height: 16px; flex: none; }
 }
 @media (640px <= width < 960px) {
@@ -632,7 +674,7 @@ td.rdtYear:hover {
     margin-bottom: 4px;
     padding: 4px 3px;
     gap: 4px;
-    font-size: 14px;
+    font-size: theme("fontSize.sm");
   }
   .app-nav-button svg { width: 16px; height: 16px; }
   .app-sidebar-account > button { margin-block: 4px; }
@@ -652,25 +694,44 @@ td.rdtYear:hover {
   gap: 8px;
   min-width: 0;
 }
-.filter-group {
-  width: fit-content;
+/* An absolute grid child shares the first cell's dimensions. Moving by
+   whole cells keeps the indicator aligned through resize and interruption. */
+.segments {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  width: max-content;
   max-width: 100%;
-  gap: 4px;
+  gap: 0;
   padding: 3px;
   border-radius: 12px;
-  background: rgb(113 113 122 / 10%);
+  background: var(--segment-track);
+}
+.segment-indicator {
+  position: absolute;
+  grid-area: 1 / 1 / 2 / 2;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 9px;
+}
+.segment-indicator, .tag-filters button[aria-pressed="true"] {
+  background: var(--segment-fill);
+  box-shadow: var(--segment-shadow);
 }
 .filter-group button, .tag-filters :is(button, select), .sort-field {
   min-height: 38px;
   padding-inline: 12px;
   border-radius: 9px;
-  font-size: 14px;
+  font-size: theme("fontSize.sm");
   font-weight: 600;
   white-space: nowrap;
   color: theme("colors.zinc.600");
   transition: background-color 150ms, color 150ms;
 }
-.dark :is(.filter-group button, .tag-filters button, .tag-filters select, .sort-field, .filter-icon) {
+.dark :is(.tag-filters button, .tag-filters select, .sort-field, .filter-icon) {
   color: theme("colors.dark.textSecondary");
   color-scheme: dark;
 }
@@ -695,15 +756,13 @@ td.rdtYear:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.filter-group button[aria-pressed="true"], .tag-filters button[aria-pressed="true"] {
-  background: white;
-  color: theme("colors.zinc.800");
-  font-weight: 700;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+.segments button, .notes-app .segments button {
+  color: var(--segment-muted);
+  transition: color 330ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.dark :is(.filter-group, .tag-filters) button[aria-pressed="true"] {
-  background: theme("colors.dark.backgroundHover");
-  color: theme("colors.zinc.100");
+.segments button[aria-pressed="true"], .tag-filters button[aria-pressed="true"] {
+  color: var(--segment-text);
+  font-weight: 700;
 }
 .filter-icon {
   width: 40px;
@@ -730,7 +789,6 @@ td.rdtYear:hover {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 13px;
 }
 .tag-filters button {
   display: flex;
@@ -747,7 +805,7 @@ td.rdtYear:hover {
   display: none;
 }
 @media (hover: hover) {
-  .filter-group button[aria-pressed="false"]:hover, .tag-filters button[aria-pressed="false"]:hover {
+  .tag-filters button[aria-pressed="false"]:hover {
     background: rgb(113 113 122 / 15%);
   }
 }
@@ -761,13 +819,12 @@ td.rdtYear:hover {
   .tag-filters .narrow-tags {
     display: block;
   }
+  .filter-count { padding-inline: 4px; }
   .filter-group {
     width: 100%;
   }
   .filter-group button {
-    flex: 1 1 auto;
     padding-inline: 4px;
-    font-size: 13px;
     gap: 4px;
   }
 }
@@ -795,7 +852,7 @@ td.rdtYear:hover {
     display: none;
   }
   .filter-row { gap: 5px; }
-  .filter-row .view button { width: 33px; }
+  .filter-row .segments.view { --view-size: 33px; }
   .filter-icon { width: 32px; }
 }
 

@@ -28,7 +28,7 @@ export default function NotesSettings({ enabled }: { enabled: boolean }) {
     <section aria-label="Note settings">
       <div className="flex max-w-3xl items-center justify-between gap-4 px-4 py-8 sm:px-8">
         <div>
-          <h2 className="font-semibold">Autosave notes</h2>
+          <h2 className="text-lg font-bold">Autosave notes</h2>
           <p className="text-sm">Applies across your account</p>
           <p
             id="autosave-help"
@@ -50,7 +50,7 @@ export default function NotesSettings({ enabled }: { enabled: boolean }) {
       </div>
       <Divider />
       <div className="max-w-3xl space-y-5 px-4 py-7 sm:px-8">
-        <h2 className="font-semibold">On this device</h2>
+        <h2 className="text-lg font-bold">On this device</h2>
         {(Object.keys(options) as (keyof typeof options)[]).map((key) => (
           <label
             key={key}

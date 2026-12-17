@@ -10,7 +10,7 @@
 }
 .notes-app {
   max-width: 1320px;
-  font-size: 14px;
+  font-size: theme("fontSize.sm");
   scrollbar-color: var(--muted) transparent;
 }
 .dark :is(.notes-app, .note-menu) {
@@ -49,7 +49,7 @@
   cursor: default;
   opacity: 0.55;
 }
-.notes-app button:active:not(:disabled, .note-open) {
+.notes-app button:active:not(:disabled, .note-open, .segments button) {
   transform: scale(0.97);
 }
 .notes-app .accent {
@@ -68,13 +68,12 @@
   border-radius: 8px;
   height: 40px;
   padding: 0 16px;
-  font-size: 14px;
+  font-size: theme("fontSize.sm");
   font-weight: 700;
 }
 .notes-app .primary:hover {
   background: #513fc7;
 }
-.view,
 .card-foot,
 .card-tools,
 .palette,
@@ -90,16 +89,15 @@
   display: flex;
   align-items: center;
 }
-.view {
-  border: 1px solid var(--edge);
-  background: var(--sheet);
+.segments.view {
+  --view-size: 38px;
+  grid-auto-columns: var(--view-size);
+  flex: none;
   height: 44px;
-  border-radius: 12px;
-  color: var(--muted);
 }
 .view svg,
 .notes-app .primary svg {
-  font-size: 17px;
+  font-size: 1.0625rem;
   flex: none;
 }
 .link-form input {
@@ -114,10 +112,11 @@
 .notes-app select option {
   background: var(--sheet);
 }
-.view {
-  padding: 3px;
+.view button {
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
 }
-.view button,
 .card-tools button,
 .tools button {
   display: grid;
@@ -131,13 +130,6 @@
   background: var(--wash);
   color: var(--accent);
 }
-.notes-app .view button[aria-pressed="true"] {
-  background: rgb(113 113 122 / 12%);
-  color: theme("colors.zinc.800");
-}
-.dark .notes-app .view button[aria-pressed="true"] {
-  color: theme("colors.zinc.100");
-}
 .notes-app section {
   margin-top: 24px;
 }
@@ -146,8 +138,9 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 16px;
-  font-weight: 750;
+  font-size: theme("fontSize.lg");
+  line-height: 1.5rem;
+  font-weight: 700;
   letter-spacing: -0.02em;
   margin-bottom: 12px;
 }
@@ -211,15 +204,16 @@
 }
 .note-open strong {
   padding-right: 68px;
-  font-size: 17px;
-  font-weight: 750;
+  font-size: theme("fontSize.lg");
+  font-weight: 700;
   letter-spacing: -0.018em;
   line-height: 24px;
   -webkit-line-clamp: 1;
 }
 .excerpt {
   color: var(--muted);
-  line-height: 1.65;
+  font-size: theme("fontSize.base");
+  line-height: 1.5;
   white-space: pre-wrap;
   -webkit-line-clamp: 3;
 }
@@ -237,18 +231,18 @@
   right: 6px;
   top: 10px;
   color: var(--muted);
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 .card-foot {
   width: 100%;
   margin-top: auto;
   gap: 5px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: theme("fontSize.xs");
 }
 .note-chip {
-  color: var(--accent);
-  font-weight: 650;
+  color: var(--segment-text);
+  font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
@@ -290,7 +284,7 @@
   }
   .list strong {
     padding: 0;
-    font-size: 15px;
+    font-size: theme("fontSize.base");
   }
   .compact .list .note-open {
     height: 52px;
@@ -318,6 +312,7 @@
   padding-inline: 10px;
   justify-content: flex-start;
   gap: 10px;
+  font-size: theme("fontSize.sm");
   font-weight: 600;
 }
 .note-menu .palette button {
@@ -349,10 +344,23 @@
 }
 .purge {
   margin: auto;
+  max-height: calc(100dvh - var(--header-inset) - env(safe-area-inset-bottom) - 2rem);
+  inset-block: var(--header-inset) env(safe-area-inset-bottom);
   padding: 24px;
 }
+html:has(.note-editor[open]),
 body:has(.note-editor[open]) {
+  overscroll-behavior: none;
   overflow: hidden;
+}
+.editor-loading {
+  position: fixed;
+  inset: var(--loader-top) 0 env(safe-area-inset-bottom);
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  background: var(--sheet);
+  color: var(--progress);
 }
 .notes-app dialog::backdrop {
   background: #08091c66;
@@ -363,6 +371,8 @@ body:has(.note-editor[open]) {
   border-radius: 18px;
   width: min(92vw, 820px);
   height: min(88dvh, 940px);
+  position: fixed;
+  inset: var(--offset, 0px) 0 calc(100% - var(--offset, 0px) - var(--viewport, 100dvh));
   max-height: var(--viewport, 100dvh);
   max-width: none;
   box-shadow: 0 16px 80px #0003;
@@ -381,7 +391,7 @@ body:has(.note-editor[open]) {
   padding: 10px 18px;
   gap: 6px;
   flex: none;
-  font-size: 18px;
+  font-size: theme("fontSize.lg");
   color: var(--muted);
 }
 .editor-frame > header {
@@ -390,11 +400,11 @@ body:has(.note-editor[open]) {
 .editor-frame > footer {
   border-top: 1px solid var(--edge);
   flex-wrap: wrap;
-  font-size: 14px;
+  font-size: theme("fontSize.sm");
   gap: 10px;
 }
 .editor-frame > footer svg {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 .editor-frame > footer button {
   min-height: 40px;
@@ -404,7 +414,8 @@ body:has(.note-editor[open]) {
   flex: 1;
   overflow: auto;
   overscroll-behavior: contain;
-  scroll-padding-top: 60px;
+  scroll-padding-block: 60px 12px;
+  overflow-anchor: none;
 }
 .paper {
   max-width: 736px;
@@ -416,7 +427,8 @@ body:has(.note-editor[open]) {
 }
 .note-title {
   background: transparent;
-  font-size: 26px;
+  font-size: theme("fontSize.2xl");
+  line-height: 1.333;
   font-weight: 750;
   width: 100%;
   letter-spacing: -0.03em;
@@ -435,7 +447,7 @@ body:has(.note-editor[open]) {
   margin: 18px 0;
   min-height: 46px;
   color: var(--muted);
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .tools button {
   width: calc(100% / 15);
@@ -461,17 +473,17 @@ body:has(.note-editor[open]) {
   min-height: 38px;
 }
 .ProseMirror {
-  min-height: 38vh;
-  font-size: 16px;
+  min-height: min(38dvh, calc(var(--viewport, 100dvh) * .38));
+  font-size: theme("fontSize.base");
   line-height: 1.75;
   overflow-wrap: anywhere;
   padding: 4px;
 }
 .small .ProseMirror {
-  font-size: 15px;
+  font-size: .9375rem;
 }
 .large .ProseMirror {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 .ProseMirror :is(h1, h2, h3) {
   font-weight: 750;
@@ -551,7 +563,7 @@ body:has(.note-editor[open]) {
 }
 @media (hover: hover) {
   .notes-app
-    :is(.view, .card-tools, .tools, .note-menu)
+    :is(.card-tools, .tools, .note-menu)
     button:hover {
     background: var(--hover);
   }
@@ -562,11 +574,6 @@ body:has(.note-editor[open]) {
 @media (max-width: 740px) {
   .note-editor .expand {
     display: none;
-  }
-  .notes-app .note-editor {
-    width: 100vw;
-    height: var(--viewport, 100dvh);
-    inset: var(--offset, 0) 0 auto;
   }
   .paper {
     padding: 18px 14px;
@@ -581,31 +588,22 @@ body:has(.note-editor[open]) {
   }
   .editor-frame > footer {
     gap: 5px;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom));
-  }
-  .editor-frame > header {
-    padding-top: calc(6px + env(safe-area-inset-top));
   }
   .notes-app input:not(.note-title) {
-    font-size: 16px;
+    font-size: theme("fontSize.base");
   }
   .note-cards.grid {
     gap: 12px;
   }
   .note-open strong {
-    font-size: 16px;
+    font-size: theme("fontSize.base");
   }
 }
-.note-editor.expanded,
 .notes-app dialog.note-editor.expanded {
-  width: 100vw;
+  width: 100%;
   height: var(--viewport, 100dvh);
   border-radius: 0;
-}
-@media (max-width: 740px) {
-  .notes-app .note-editor {
-    border-radius: 0;
-  }
+  padding: var(--header-inset) env(safe-area-inset-right) var(--footer-inset, env(safe-area-inset-bottom)) env(safe-area-inset-left);
 }
 @media (prefers-reduced-motion: no-preference) {
   .note-editor[open],
@@ -619,7 +617,6 @@ body:has(.note-editor[open]) {
 @keyframes note-in {
   from {
     opacity: 0;
-    transform: translateY(5px) scale(0.99);
   }
 }
 @keyframes note-fade {
@@ -634,13 +631,20 @@ body:has(.note-editor[open]) {
   }
 }
 
-@media (max-height: 500px) {
+@media (max-width: 740px), (max-height: 500px) {
   .notes-app .note-editor {
-    width: 100vw;
+    width: 100%;
     height: var(--viewport, 100dvh);
     border-radius: 0;
-    inset: var(--offset, 0) 0 auto;
+    padding: var(--header-inset) env(safe-area-inset-right) var(--footer-inset, env(safe-area-inset-bottom)) env(safe-area-inset-left);
   }
+}
+@media (pointer: coarse) {
+  .note-editor input:not(.note-title), .small .ProseMirror {
+    font-size: max(1rem, 16px);
+  }
+}
+@media (max-height: 500px) {
   .note-editor .expand {
     display: none;
   }

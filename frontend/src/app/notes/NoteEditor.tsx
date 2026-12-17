@@ -65,7 +65,7 @@ export default function NoteEditor({
     // Keep the native modal mounted for its short exit, without accepting more edits.
     node.inert = true;
     node.animate(
-      [{ opacity: 1 }, { opacity: 0, transform: "translateY(4px)" }],
+      [{ opacity: 1 }, { opacity: 0 }],
       { duration: 140, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "forwards" },
     ).onfinish = () => finish(reload);
   }
@@ -177,24 +177,30 @@ export default function NoteEditor({
   const back = useEffectEvent(() => close());
   useEffect(() => {
     const node = dialog.current!;
-    node.showModal();
     const viewport = window.visualViewport;
-    const fit = () => {
-      node.style.setProperty(
-        "--viewport",
-        (viewport?.height ?? innerHeight) + "px",
-      );
-      node.style.setProperty("--offset", (viewport?.offsetTop ?? 0) + "px");
-    };
+    let frame = 0;
+    function fit() {
+      // Leave pinch zoom and panning to the browser.
+      if (!viewport || viewport.scale !== 1) return;
+      const height = Math.round(viewport.height);
+      node.style.setProperty("--viewport", height + "px");
+      node.style.setProperty("--offset", Math.round(viewport.offsetTop) + "px");
+      // A shortened visual viewport ends at the keyboard, above the home indicator.
+      if (height < innerHeight - 1) node.style.setProperty("--footer-inset", "0px");
+      else node.style.removeProperty("--footer-inset");
+    }
+    function scheduleFit() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    }
     fit();
-    viewport?.addEventListener("resize", fit);
-    viewport?.addEventListener("scroll", fit);
-    if (initial.revision === null)
-      node.querySelector<HTMLInputElement>(".note-title")?.focus();
-    if (focusTags)
-      node
-        .querySelector<HTMLInputElement>('[aria-label="Add note tag"]')
-        ?.focus();
+    node.showModal();
+    viewport?.addEventListener("resize", scheduleFit);
+    viewport?.addEventListener("scroll", scheduleFit);
+    if (!trash) {
+      const field = focusTags ? '[aria-label="Add note tag"]' : ".note-title";
+      node.querySelector<HTMLInputElement>(field)?.focus({ preventScroll: true });
+    }
     const mark = () =>
       history.pushState(
         { ...history.state, noteDialog: true },
@@ -215,13 +221,17 @@ export default function NoteEditor({
       window.clearTimeout(timer.current);
       flushOnLeave();
       window.removeEventListener("popstate", pop);
-      viewport?.removeEventListener("resize", fit);
-      viewport?.removeEventListener("scroll", fit);
+      viewport?.removeEventListener("resize", scheduleFit);
+      viewport?.removeEventListener("scroll", scheduleFit);
+      cancelAnimationFrame(frame);
       window.removeEventListener("keydown", saveKey);
       node.close();
-      if (history.state?.noteDialog) history.back();
+      // React can immediately reopen the same dialog during effect replay.
+      queueMicrotask(() => {
+        if (!node.open && history.state?.noteDialog) history.back();
+      });
     };
-  }, [focusTags, initial.revision]);
+  }, [focusTags, trash]);
 
   useEffect(() => {
     if (status === "clean") return;
@@ -380,7 +390,6 @@ export default function NoteEditor({
         <div className="editor-scroll">
           <div className="paper">
             <input
-              autoFocus={!focusTags && !trash}
               aria-label="Note title"
               maxLength={255}
               placeholder="Title"

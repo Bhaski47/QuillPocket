@@ -30,9 +30,17 @@ import { NoteCardSkeletons } from "./NotesLoading";
 import Palette from "./Palette";
 import "./notes.css";
 
+function EditorLoading() {
+  return (
+    <div role="status" aria-label="Loading note editor" className="editor-loading">
+      <span className="size-8 rounded-full border-[3px] border-zinc-400/40 border-t-current motion-safe:animate-spin" />
+    </div>
+  );
+}
+
 const NoteEditor = dynamic(() => import("./NoteEditor"), {
   ssr: false,
-  loading: () => <p role="status">Opening editor…</p>,
+  loading: EditorLoading,
 });
 type Action =
   "open" | "tags" | "duplicate" | "pin" | "color" | Collection | "PURGE";
@@ -215,6 +223,7 @@ export default function Notes({
   const [failed, setFailed] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [editor, setEditor] = useState<Note | null>(null);
   const [focusTags, setFocusTags] = useState(false);
   const [deletion, setDeletion] = useState<{ note: Preview; action: "PURGE" | "TRASH" } | null>(null);
@@ -317,6 +326,7 @@ export default function Notes({
         document.activeElement?.closest("article")?.querySelector("button") ??
         null;
     setBusy(true);
+    setOpening(action === "open" || action === "tags");
     try {
       if (
         action === "ARCHIVE" ||
@@ -356,6 +366,7 @@ export default function Notes({
       );
       reload();
     } finally {
+      setOpening(false);
       setBusy(false);
     }
   }
@@ -468,6 +479,7 @@ export default function Notes({
           ) : null}
         </div>
       )}
+      {opening && <EditorLoading />}
       {editor && (
         <NoteEditor
           api={api}

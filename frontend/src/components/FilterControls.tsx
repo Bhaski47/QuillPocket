@@ -1,5 +1,6 @@
 "use client";
 
+import { motion, useReducedMotion } from "framer-motion";
 import { useRef, type ReactNode } from "react";
 import { LuArrowUpDown, LuSearch, LuX } from "react-icons/lu";
 
@@ -34,7 +35,7 @@ export function SearchField({ label, placeholder, value, onChange, maxLength }: 
           if (event.key === "Escape") clear();
           if (event.key === "Enter") event.currentTarget.blur();
         }}
-        className="min-w-0 flex-1 bg-transparent pr-1 text-base sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+        className="min-w-0 flex-1 bg-transparent pr-1 text-base [&::-webkit-search-cancel-button]:hidden"
       />
       {value && (
         <button type="button" className="filter-icon" aria-label="Clear Search" onClick={clear}>
@@ -67,8 +68,25 @@ export function FilterLabel({ text }: { text: string }) {
   return <span className="filter-label" data-label={text}><span>{text}</span></span>;
 }
 
-export function FilterGroup({ label, children }: { label: string; children: ReactNode }) {
-  return <div role="group" aria-label={label} className="filter-group">{children}</div>;
+export function FilterGroup({ label, selected, children, compact = false }: {
+  label: string;
+  selected: number;
+  children: ReactNode;
+  compact?: boolean;
+}) {
+  const reduced = useReducedMotion();
+  return (
+    <div role="group" aria-label={label} className={compact ? "segments view" : "segments filter-group"}>
+      <motion.span
+        aria-hidden
+        className="segment-indicator"
+        initial={false}
+        animate={{ x: selected * 100 + "%" }}
+        transition={{ type: "tween", duration: reduced ? 0 : 0.33, ease: [0.22, 1, 0.36, 1] }}
+      />
+      {children}
+    </div>
+  );
 }
 
 export function TagFilters({ label, tags, value, onChange, counts }: {

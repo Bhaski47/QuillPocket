@@ -38,7 +38,7 @@ export default function NoteTags({
           aria-label={`Remove tag ${tag}`}
           disabled={disabled}
           onClick={() => onChange(tags.filter((item) => item !== tag))}
-          className="flex max-w-full items-center gap-1 rounded-md bg-violet-500/10 px-2 py-2 text-violet-700 dark:text-violet-300"
+          className="flex max-w-full items-center gap-1 rounded-md bg-zinc-500/10 px-2 py-2 text-zinc-800 dark:text-zinc-100"
         >
           <span className="truncate">#{tag}</span>
           <LuX aria-hidden />

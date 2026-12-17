@@ -57,7 +57,7 @@ export function NotesFilters({
 
   return (
     <div className="filter-bar">
-      <FilterGroup label="Note collections">
+      <FilterGroup label="Note collections" selected={Object.keys(collections).indexOf(collection)}>
         {(Object.keys(collections) as Collection[]).map((key) => {
           const [label, Icon] = collections[key];
           return (
@@ -74,7 +74,7 @@ export function NotesFilters({
           onSort?.();
           update("sort", value);
         }} />
-        <div className="view">
+        <FilterGroup compact label="Note view" selected={prefs.view === "grid" ? 0 : 1}>
           {([["grid", LuLayoutGrid], ["list", LuList]] as const).map(([key, Icon]) => (
             <button
               key={key}
@@ -87,7 +87,7 @@ export function NotesFilters({
               <Icon />
             </button>
           ))}
-        </div>
+        </FilterGroup>
       </div>
       {loadingTags ? <TagSkeleton /> : (
         <TagFilters label="Filter notes by tag" tags={tags} value={tag} onChange={onTag ?? (() => {})} />

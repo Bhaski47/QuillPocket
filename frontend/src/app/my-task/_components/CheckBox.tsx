@@ -202,7 +202,7 @@ export default function CheckBox({
                 <button
                   type="button"
                   onClick={() => setSelectedTag(null)}
-                  className="mt-2 px-3 py-1 text-xs font-semibold rounded-lg bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white hover:opacity-90 transition-opacity cursor-pointer"
+                  className="mt-2 px-3 py-1 text-sm font-semibold rounded-lg bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white hover:opacity-90 transition-opacity cursor-pointer"
                 >
                   Clear Tag Filter
                 </button>
@@ -222,7 +222,7 @@ export default function CheckBox({
         classNames={{
           backdrop: "bg-black/40 lg:bg-black/15",
           wrapper: "items-end sm:items-end lg:items-start lg:justify-end lg:pt-12 lg:pr-8",
-          base: "m-0 sm:m-0 max-w-none lg:w-[40vw] lg:max-w-xl max-h-[90dvh] rounded-t-2xl rounded-b-none lg:rounded-2xl bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary",
+          base: "m-0 sm:m-0 max-w-none lg:w-[40vw] lg:max-w-xl max-h-[min(90dvh,calc(100dvh-var(--header-inset)))] rounded-t-2xl rounded-b-none lg:rounded-2xl bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary",
         }}
         motionProps={{
           onAnimationComplete: (state) => {

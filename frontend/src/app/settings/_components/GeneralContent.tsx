@@ -65,7 +65,7 @@ export default function GeneralContent() {
         }`}>
           <div>
             <div className="flex items-center gap-2">
-              <h2 id={row.key + "-label"} className="font-semibold">{row.label}</h2>
+              <h2 id={row.key + "-label"} className="text-lg font-bold">{row.label}</h2>
               <span role="status" className="shrink-0 text-emerald-600 dark:text-emerald-400">
                 {saved?.key === row.key && <><LuCheck aria-hidden /><span className="sr-only">Saved</span></>}
               </span>

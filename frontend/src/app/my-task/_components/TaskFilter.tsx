@@ -75,7 +75,7 @@ export default function TaskFilter() {
 
   return (
     <div className="filter-bar">
-      <FilterGroup label="Task status">
+      <FilterGroup label="Task status" selected={filterOptions.findIndex(option => option.value === statusFilter)}>
         {filterOptions.map(({ label, value, count }) => (
           <button key={value} type="button" aria-pressed={statusFilter === value}
             onClick={() => setStatusFilter(value)}>

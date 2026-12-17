@@ -9,7 +9,7 @@ function CustomToolbar({ date, onNavigate }: { date: Date; onNavigate: (date: Da
 
   return (
     <div className="pt-8 w-full flex flex-wrap items-start gap-x-2 gap-y-2 sm:gap-x-6">
-      <h1 className="page-title max-sm:text-lg">
+      <h1 className="page-title">
         {formattedDate} / W{weekNumber}
       </h1>
       <div className="flex gap-1 max-sm:ml-auto">

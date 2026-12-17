@@ -241,6 +241,7 @@ export default function TaskBox({
         variant="underlined"
         value={taskData.title}
         classNames={{
+          input: "text-base",
           inputWrapper:
             "[&:after]:dark:bg-white border-b dark:border-b-white/60",
         }}
@@ -257,7 +258,7 @@ export default function TaskBox({
         placeholder="Enter your description"
         variant="bordered"
         classNames={{
-          input: "resize-y min-h-[8rem]",
+          input: "text-base resize-y min-h-[8rem]",
         }}
         value={taskData.description}
         onChange={(e) =>
@@ -267,7 +268,7 @@ export default function TaskBox({
       />
       {/* Tags Autocomplete Section */}
       <div className="flex flex-col gap-2">
-        <label className="text-xs font-semibold text-light-textSecondary dark:text-dark-textSecondary">
+        <label className="text-sm font-semibold text-light-textSecondary dark:text-dark-textSecondary">
           Tags
         </label>
 
@@ -281,7 +282,7 @@ export default function TaskBox({
                 color="primary"
                 size="sm"
                 onClose={() => handleRemoveTag(tag)}
-                className="font-medium text-xs bg-light-buttonPrimary/15 text-light-buttonPrimary dark:bg-dark-buttonPrimary/25 dark:text-dark-buttonPrimary"
+                className="font-medium text-sm bg-zinc-500/10 text-zinc-800 dark:text-zinc-100"
               >
                 #{tag}
               </Chip>
@@ -299,7 +300,7 @@ export default function TaskBox({
           }
           size="sm"
           variant="bordered"
-          inputProps={{ classNames: { input: "text-base sm:text-sm" } }}
+          inputProps={{ classNames: { input: "text-base" } }}
           popoverProps={{
             placement: "bottom-start",
             offset: 6,

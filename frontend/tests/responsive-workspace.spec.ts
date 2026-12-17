@@ -8,7 +8,7 @@ test.use({
   screenshot: "only-on-failure",
 });
 
-const widths = [320, 375, 390, 430, 768, 1024, 1280, 1440, 1920];
+const widths = [320, 375, 390, 393, 430, 768, 1024, 1280, 1440, 1920];
 const button = (page: Page, name: string | RegExp) => page.getByRole("button", { name, exact: true });
 
 async function contained(locator: Locator) {
@@ -215,7 +215,7 @@ test("slow Notes loads respect grid, list, reduced motion and background refresh
     }, { times: 1 });
     await page.goto("/notes");
     if (view === "grid") {
-      await expect(page.locator(".app-topbar")).toHaveCSS("padding-top", "24px");
+      await expect(page.locator(".app-topbar")).toHaveCSS("padding-top", "34px");
       await button(page, "Open sidebar").tap();
       await expect(page.locator(".app-sidebar")).toHaveCSS("padding-bottom", "17px");
       await button(page, "Close sidebar").tap();
@@ -247,5 +247,62 @@ test("slow Notes loads respect grid, list, reduced motion and background refresh
     await expect(button(page, "Unpin " + note.title)).toBeVisible();
     await button(page, "Unpin " + note.title).tap();
     await expect(button(page, "Pin " + note.title)).toBeVisible();
+  }
+});
+
+test("mobile editor stays inside the visual viewport across focus changes", async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 852 });
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, bottom: 24 } });
+  await page.goto("/notes");
+  await button(page, "New Note").tap();
+  const header = page.locator(".editor-frame > header");
+  const footer = page.locator(".editor-frame > footer");
+  await expect(header).toBeVisible();
+  const resize = (height: number, offsetTop: number) => page.evaluate(({ height, offsetTop }) => {
+    const viewport = window.visualViewport!;
+    Object.defineProperties(viewport, {
+      height: { configurable: true, value: height },
+      offsetTop: { configurable: true, value: offsetTop },
+    });
+    viewport.dispatchEvent(new Event("resize"));
+    viewport.dispatchEvent(new Event("scroll"));
+  }, { height, offsetTop });
+  await resize(408, 32);
+  for (const name of ["Note title", "Add note tag", "Note body", "Note title"]) {
+    const field = page.getByLabel(name, { exact: true });
+    await field.focus();
+    await expect(field).toBeFocused();
+    expect(await field.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+    await expect.poll(async () => (await header.boundingBox())!.y).toBe(89);
+    await expect.poll(() => footer.evaluate(el => el.getBoundingClientRect().bottom)).toBe(440);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  }
+  await resize(852, 0);
+  await expect.poll(async () => (await header.boundingBox())!.y).toBe(57);
+  await button(page, "Close note").tap();
+  await expect(header).toBeHidden();
+});
+
+test("rapid switches leave each indicator aligned with the selected segment", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  for (const reducedMotion of ["no-preference", "reduce"] as const) {
+    await page.emulateMedia({ reducedMotion, colorScheme: "dark" });
+    for (const path of ["/notes", "/my-task"]) {
+      await page.goto(path);
+      await expect(page.locator("main h1")).toBeVisible();
+      for (const group of await page.locator(".segments").all()) {
+        const buttons = group.getByRole("button");
+        for (const index of [1, 0, (await buttons.count()) - 1]) await buttons.nth(index).tap();
+        await expect(buttons.last()).toHaveAttribute("aria-pressed", "true");
+        const indicator = group.locator(".segment-indicator");
+        await expect(indicator).toHaveCSS("background-color", "rgb(69, 69, 77)");
+        await expect.poll(async () => {
+          const selected = (await buttons.last().boundingBox())!;
+          const fill = (await indicator.boundingBox())!;
+          return Math.abs(selected.x - fill.x) + Math.abs(selected.width - fill.width);
+        }).toBeLessThan(1);
+      }
+    }
   }
 });

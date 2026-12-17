@@ -175,7 +175,7 @@ export default function TagsClient({
 
         {/* Create Tag Card */}
         <div className="bg-white dark:bg-dark-background border border-light-borderPrimary dark:border-dark-borderSecondary rounded-xl p-5 shadow-sm mb-6">
-          <h2 className="text-base font-semibold text-light-textPrimary dark:text-dark-textPrimary mb-3 flex items-center gap-2">
+          <h2 className="text-lg font-bold text-light-textPrimary dark:text-dark-textPrimary mb-3 flex items-center gap-2">
             <LuTag className="text-light-buttonPrimary dark:text-dark-buttonPrimary" />
             Create New Tag
           </h2>
@@ -195,6 +195,7 @@ export default function TagsClient({
               size="md"
               className="flex-1"
               classNames={{
+                input: "text-base",
                 inputWrapper:
                   "border-gray-200 dark:border-zinc-700 hover:border-light-buttonPrimary dark:hover:border-dark-buttonPrimary focus-within:!border-light-buttonPrimary dark:focus-within:!border-dark-buttonPrimary",
               }}
@@ -253,13 +254,13 @@ export default function TagsClient({
                     className="flex items-center justify-between p-3 rounded-lg border border-borderDivider bg-white/60 dark:bg-zinc-800/40 hover:border-light-buttonPrimary/40 dark:hover:border-dark-buttonPrimary/40 hover:bg-light-buttonPrimary/5 dark:hover:bg-dark-buttonPrimary/10 transition-colors group"
                   >
                     <div className="flex items-center gap-2 min-w-0 pr-2">
-                      <span className="font-semibold text-sm text-light-buttonPrimary dark:text-dark-buttonPrimary truncate">
+                      <span className="font-semibold text-base text-zinc-800 dark:text-zinc-100 truncate">
                         #{tag.name}
                       </span>
                       <Chip
                         size="sm"
                         variant="flat"
-                        className="text-[11px] h-5 px-1.5 font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-none shrink-0"
+                        className="text-xs h-5 px-1.5 font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-none shrink-0"
                       >
                         {count} {count === 1 ? "task" : "tasks"}
                       </Chip>
@@ -282,7 +283,7 @@ export default function TagsClient({
       </div>
 
       {/* Delete Confirmation Modal */}
-      <Modal isOpen={isOpen} onClose={onClose} size="sm" backdrop="blur">
+      <Modal isOpen={isOpen} onClose={onClose} size="sm" backdrop="opaque">
         <ModalContent>
           {() => (
             <>
@@ -297,7 +298,7 @@ export default function TagsClient({
                   </span>
                   ?
                 </p>
-                <p className="text-xs text-amber-600 dark:text-amber-400 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20 mt-2">
+                <p className="text-sm text-amber-600 dark:text-amber-400 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20 mt-2">
                   This tag will be permanently deleted and stripped from all{" "}
                   <span className="font-semibold">
                     {tagToDelete?.todoCount ?? 0}{" "}
