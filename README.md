@@ -400,8 +400,14 @@ Browser requests use same-origin Next.js handlers. Set the same Base64 JWT_SECRE
 
 The backend defaults to schema validation and requires MySQL 8 for `JSON_TABLE`. Before deploying to an existing database, ensure the `users` table has a `share_profile BOOLEAN NOT NULL DEFAULT FALSE` column. For faster task queries, check for an index on `todos (user_id, status, from_date)` and add `idx_todos_user_status_from` if an equivalent index is missing.
 
-- **Backend**: Containerize using the included [`backend/Dockerfile`](file:///home/bhaski/Codes/NoteQuick/backend/Dockerfile) and deploy to any container platform (Docker, AWS ECS, Google Cloud Run, Render, or a Kubernetes cluster).
+- **Backend**: Deploy with the included [`backend/Dockerfile`](backend/Dockerfile) on Vercel or another container host.
 - **Frontend**: Deploy to [Vercel](https://vercel.com/) or any Node.js host by configuring `NEXT_PUBLIC_API_URL` and `JWT_SECRET` in the platform environment dashboard.
+
+### Deploy the backend to Vercel
+
+1. Import this repository into a separate Vercel project with **Root Directory** set to `backend`. The [backend Vercel configuration](backend/vercel.json) selects the Container preset, which builds the existing `Dockerfile`. [Vercel Container Runtime docs](https://vercel.com/docs/functions/runtimes/container)
+2. Set `PORT=8080` in the backend project so Vercel routes requests to Spring Boot on port 8080. Add `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` for a reachable MySQL 8 database with the required schema. Add `JWT_SECRET` and the `SPRING_MAIL_*` settings from [backend/.env.example](backend/.env.example) for password reset. Set these in the project environment for each deployment environment you use.
+3. Deploy the backend and verify that a request to `GET /user/<username>` for a known public profile succeeds. In the existing frontend project, set `NEXT_PUBLIC_API_URL` to the backend's HTTPS URL without a trailing slash and use the same `JWT_SECRET` on both projects. Redeploy the frontend to pick up the new URL.
 
 ---
 
