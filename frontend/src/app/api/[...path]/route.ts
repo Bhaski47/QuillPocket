@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import { siteUrl } from "@/constants/site";
 
 const publicActions = new Set([
   "authenticate/login", "authenticate/register", "authenticate/forgot-password",
@@ -27,7 +28,11 @@ async function handle(request: NextRequest, context: RouteContext<"/api/[...path
   const path = (await context.params).path.join("/");
   const method = request.method;
   const origin = request.headers.get("origin");
-  if ((origin && origin !== request.nextUrl.protocol + "//" + request.headers.get("host"))
+  // TLS can terminate at the hosting proxy. Only accept the configured HTTPS
+  // origin when the request also addresses that exact host.
+  const host = request.headers.get("host");
+  const sameSite = origin === siteUrl && siteUrl === "https://" + host;
+  if ((origin && origin !== request.nextUrl.protocol + "//" + host && !sameSite)
       || request.headers.get("sec-fetch-site") === "cross-site") {
     return reply("Cross-site request denied", 403);
   }

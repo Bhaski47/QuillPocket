@@ -5,6 +5,7 @@ export type Preview = {
   noteId: string;
   title: string;
   body: string;
+  checkedRanges?: [number, number][];
   pinned: boolean;
   tags: string[];
   revision: number | null;

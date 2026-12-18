@@ -1,5 +1,5 @@
 // QuillPocket Service Worker
-const STATIC_CACHE = "quillpocket-static-v2";
+const STATIC_CACHE = "quillpocket-static-v3";
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -33,7 +33,7 @@ self.addEventListener("fetch", (event) => {
 
   // Never persist HTML, user data or React Server Component responses.
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(async () =>
+    event.respondWith(fetch(request, { cache: "no-store" }).catch(async () =>
       (await caches.match(OFFLINE_URL)) || new Response("Offline", { status: 503 })));
     return;
   }

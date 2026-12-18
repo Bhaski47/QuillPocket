@@ -406,3 +406,64 @@ test.describe("mobile collection filters", () => {
     }
   });
 });
+
+test("checked text survives saving and opening an existing note leaves the title alone", async ({ page }) => {
+  await page.goto("/notes");
+  await button(page, "New Note").click();
+  await page.getByLabel("Note title").fill("Checklist preview");
+  await body(page).click();
+  await button(page, "Checklist").click();
+  await page.keyboard.insertText("Finished");
+  await expect(body(page)).toBeFocused();
+  await expect(page.locator(".editor-frame [role=status] > span")).toHaveCSS("animation-name", "none");
+  await page.getByRole("checkbox").check();
+  await button(page, "Save").click();
+  const card = button(page, "Open Checklist preview");
+  await expect(card.locator("s")).toHaveText("Finished");
+  await page.reload();
+  await expect(card.locator("s")).toHaveCSS("text-decoration-line", "line-through");
+  await card.click();
+  await expect(page.getByRole("checkbox")).toBeChecked();
+  await expect(page.getByLabel("Note title")).not.toBeFocused();
+  await page.getByRole("checkbox").uncheck();
+  await button(page, "Save").click();
+  await page.reload();
+  await expect(card).toContainText("Finished");
+  await expect(card.locator("s")).toHaveCount(0);
+});
+
+test("mobile previews fit multiple lines alongside long labels", async ({ page }) => {
+  const title = "Planning the next release with our team ".repeat(4);
+  await seed(page, title, "https://example.org/" + "a".repeat(220));
+  await page.goto("/notes");
+  const card = page.locator(".note-open").first();
+  await expect(card).toBeVisible();
+  for (const width of [320, 375, 390, 430, 768, 1280]) {
+    await page.setViewportSize({ width, height: 810 });
+    await expect.poll(() => card.locator("strong").evaluate(node => node.clientHeight)).toBe(48);
+    expect(await card.locator(".excerpt").evaluate(node => node.clientHeight)).toBeGreaterThanOrEqual(48);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+});
+
+test("note tags can be renamed across views and toasts follow the theme", async ({ page }) => {
+  await seed(page, "Catalog", "Text");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/tags");
+  await button(page, "Rename tag #work").click();
+  await page.getByLabel("Tag name", { exact: true }).fill("Deep   Work");
+  await button(page, "Save name").click();
+  const toast = page.locator(".app-toast").filter({ hasText: "Tag renamed" });
+  await expect(toast).toBeVisible();
+  const light = await toast.evaluate(el => getComputedStyle(el).backgroundColor);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(toast).toHaveCSS("background-color", "rgb(24, 24, 27)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(toast).toHaveCSS("background-color", light);
+  await page.goto("/my-task");
+  await expect(button(page, "#deep work 0")).toBeVisible();
+  await page.goto("/notes");
+  await expect(button(page, "#deep work")).toBeVisible();
+  await button(page, "Open Catalog").click();
+  await expect(button(page, "Remove tag deep work")).toBeVisible();
+});

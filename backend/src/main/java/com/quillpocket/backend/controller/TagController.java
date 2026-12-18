@@ -38,12 +38,18 @@ public class TagController {
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 
+    @PutMapping("/{tagId}")
+    public HttpResponse renameTag(@RequestHeader("Authorization") String token, @PathVariable UUID tagId,
+                                  @Valid @RequestBody TagDTO dto) throws Exception {
+        return new HttpResponse(200, "Tag renamed", tagService.renameTag(token, tagId, dto.getName()));
+    }
+
     @DeleteMapping("/{tagId}")
     public ResponseEntity<HttpResponse> deleteTag(
             @RequestHeader(value = "Authorization", defaultValue = "") String token,
             @PathVariable UUID tagId) throws Exception {
         tagService.deleteTag(token, tagId);
-        HttpResponse response = new HttpResponse(HttpStatus.OK.value(), "Tag deleted and removed from todos successfully");
+        HttpResponse response = new HttpResponse(HttpStatus.OK.value(), "Tag deleted and removed from notes and tasks successfully");
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

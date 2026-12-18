@@ -1,3 +1,4 @@
+import { normalizeTag, tagColor } from "@/utils/tags";
 import { useState } from "react";
 import { LuTag, LuX } from "react-icons/lu";
 
@@ -17,12 +18,7 @@ export default function NoteTags({
   const [entry, setEntry] = useState("");
 
   function add(value: string) {
-    const tag = value
-      .trim()
-      .replace(/^#+/, "")
-      .trim()
-      .replace(/\s+/g, " ")
-      .toLowerCase();
+    const tag = normalizeTag(value);
     if (tag && !tags.includes(tag) && tags.length < 20)
       onChange([...tags, tag]);
     setEntry("");
@@ -34,6 +30,7 @@ export default function NoteTags({
       {tags.map((tag) => (
         <button
           key={tag}
+          style={tagColor(tag)}
           type="button"
           aria-label={`Remove tag ${tag}`}
           disabled={disabled}

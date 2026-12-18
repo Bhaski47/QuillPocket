@@ -96,3 +96,33 @@ test("standalone launch on a touch screen respects startup and hides install pro
     await page.context().close();
   }
 });
+
+test("standalone sign-in uses autofilled credentials and persists through relaunch", async ({ page, context }) => {
+  const account = await register(page);
+  await page.request.post("/api/logout");
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setEmulatedMedia", {
+    features: [{ name: "display-mode", value: "standalone" }],
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  await page.goto("/auth");
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await page.locator('[name="username"]').fill(account.username);
+  const password = page.locator('[name="password"]');
+  await password.fill("old password");
+  await password.evaluate((input: HTMLInputElement, value) => {
+    input.value = value;
+  }, account.password);
+  await page.getByRole("button", { name: "Login Now" }).click();
+  await expect(page).toHaveURL("/my-task");
+  const reopened = await context.newPage();
+  await reopened.goto("/");
+  await expect(reopened).toHaveURL("/my-task");
+  await reopened.request.post("/api/logout");
+  await reopened.goto("/my-task");
+  await expect(reopened).toHaveURL("/auth");
+});

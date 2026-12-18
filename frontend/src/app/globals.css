@@ -639,6 +639,7 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
 }
 @media (min-width: 640px) {
   .app-topbar { display: none; }
+  .app-sidebar .app-brand > span { font-size: min(1.72vw, 1.5rem); }
   .app-sidebar {
     width: 15%;
     padding-inline: max(clamp(6px, 1vw, 20px), env(safe-area-inset-left)) clamp(6px, 1vw, 20px);
@@ -655,14 +656,18 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
   .app-nav-button svg { width: 18px; height: 18px; }
   .app-sidebar .app-brand { gap: 4px; }
   .app-sidebar .app-brand > svg { width: 24px; height: 24px; }
-  .app-sidebar .app-brand > span { font-size: clamp(15px, 2.21vw, 24px); }
+  .app-sidebar .app-brand > span { font-size: clamp(15px, 2vw, 24px); }
   .app-sidebar-account > button { padding-inline: 6px; gap: 5px; font-size: theme("fontSize.sm"); }
   .app-sidebar-account > button svg { width: 16px; height: 16px; flex: none; }
+}
+@media (960px <= width < 1200px) {
+  /* Align the smaller wordmark with the top of the workspace heading. */
+  .app-sidebar .app-brand { translate: 0 calc(1.5vw - 18px); }
 }
 @media (640px <= width < 960px) {
   .app-sidebar-brand { container-type: inline-size; justify-content: center; }
   .app-sidebar .app-brand { flex-direction: column; gap: 1px; }
-  .app-sidebar .app-brand > span { font-size: clamp(12px, 19cqi, 20px); line-height: 24px; }
+  .app-sidebar .app-brand > span { font-size: clamp(12px, 17.8cqi, 20px); line-height: 24px; }
   .app-nav-button { flex-direction: column; justify-content: center; gap: 3px; text-align: center; }
 }
 @media (min-width: 640px) and (max-height: 520px) {
@@ -881,4 +886,26 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
   @keyframes skeleton-pulse {
     50% { opacity: 0.65; }
   }
+}
+
+/* Toast portals inherit the active theme from the document. */
+.app-toast {
+  --toast-surface: theme("colors.light.backgroundProfileCard");
+  --toast-text: theme("colors.light.textPrimary");
+  --toast-muted: theme("colors.zinc.600");
+  --toast-edge: theme("colors.light.borderPrimary");
+  background-color: var(--toast-surface) !important;
+  border-color: var(--toast-edge) !important;
+}
+.dark .app-toast {
+  --toast-surface: theme("colors.dark.background");
+  --toast-text: theme("colors.dark.textPrimary");
+  --toast-muted: theme("colors.dark.textSecondary");
+  --toast-edge: theme("colors.dark.borderSecondary");
+}
+.app-toast :is(.toast-title, button:hover) {
+  color: var(--toast-text);
+}
+.app-toast :is(.toast-description, button) {
+  color: var(--toast-muted);
 }

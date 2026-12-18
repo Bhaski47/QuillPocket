@@ -27,8 +27,22 @@ import {
 import { usePreferences } from "./preferences";
 import { collections, NotesFilters, NotesHeading } from "./NotesControls";
 import { NoteCardSkeletons } from "./NotesLoading";
+import { tagColor } from "@/utils/tags";
 import Palette from "./Palette";
 import "./notes.css";
+
+function excerpt(note: Preview, start: number, end: number) {
+  const parts = [];
+  let cursor = start;
+  for (const [from, to] of note.checkedRanges ?? []) {
+    if (to <= start || from >= end) continue;
+    if (from > cursor) parts.push(note.body.slice(cursor, from));
+    parts.push(<s key={from}>{note.body.slice(Math.max(cursor, from), Math.min(to, end))}</s>);
+    cursor = Math.min(to, end);
+  }
+  parts.push(note.body.slice(cursor, end));
+  return parts;
+}
 
 function EditorLoading() {
   return (
@@ -59,16 +73,17 @@ function Card({
   shortViewport: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
-  const name =
-    note.title.trim() ||
-    note.body.trim().split("\n")[0].slice(0, 60) ||
-    "Untitled";
+  const firstLine = note.body.trim().split("\n")[0];
+  const name = note.title.trim() || firstLine || "Untitled";
   const { prefs } = useGeneral();
   const date = new Date(note.updatedAt + "Z");
   const timestamp = date.toLocaleString(prefs.dateFormat === "DD/MM/YYYY" ? "en-GB" : "en-US", {
     day: "2-digit", month: "2-digit", year: "numeric",
     hour: "numeric", minute: "2-digit", hourCycle: prefs.timeFormat === "24" ? "h23" : "h12",
   });
+  const start = note.body.length - note.body.trimStart().length;
+  const titleEnd = start + (note.title.trim() ? 0 : name.length);
+  const bodyStart = note.body.length - note.body.slice(titleEnd).trimStart().length;
   const trash = collection === "TRASH";
   const tags = note.tags || [];
   function choose(action: Action, color?: string) {
@@ -83,19 +98,18 @@ function Card({
         disabled={busy}
         onClick={() => act("open")}
       >
-        <strong>{name}</strong>
-        <span className="excerpt">
-          {note.title.trim()
-            ? note.body
-            : note.body.trim().slice(name.length).trim()}
+        <strong>{note.title.trim() || !note.body.trim() ? name : excerpt(note, start, titleEnd)}</strong>
+        <span className="excerpt-space">
+          <span className="excerpt">{excerpt(note, bodyStart, note.body.length)}</span>
         </span>
         <span className="card-foot">
           {tags.slice(0, 2).map((tag) => (
-            <span className="note-chip" key={tag}>
+            <span className="note-chip" style={tagColor(tag)} key={tag}>
               #{tag}
             </span>
           ))}
-          {tags.length > 2 && <span>+{tags.length - 2}</span>}
+          {tags.length > 2 && <span className="tag-extra">+{tags.length - 2}</span>}
+          {tags.length > 1 && <span className="tag-extra-mobile">+{tags.length - 1}</span>}
           <time dateTime={date.toISOString()} title={timestamp}>
             {timestamp}
           </time>

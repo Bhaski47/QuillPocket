@@ -2,6 +2,7 @@
 import { useGeneral } from "@/provider/GeneralProvider";
 import { I18nProvider } from "@react-aria/i18n";
 import { getAllTodos } from "@/actions/getAllTodos";
+import { normalizeTag, tagColor } from "@/utils/tags";
 import { useTodoStore } from "@/store/useTodoStore";
 import { taskBoxProps } from "@/types";
 import {
@@ -119,7 +120,7 @@ export default function TaskBox({
   }, [allExistingTags, tagInput, currentTags]);
 
   const handleAddTag = (rawTag: string) => {
-    const normalized = rawTag.trim().toLowerCase();
+    const normalized = normalizeTag(rawTag);
     if (!normalized) return;
     setTaskData((prev) => {
       const existing = (prev.tags || []).map((t) => t.trim().toLowerCase());
@@ -278,6 +279,7 @@ export default function TaskBox({
             {currentTags.map((tag: string) => (
               <Chip
                 key={tag}
+                style={tagColor(tag)}
                 variant="flat"
                 color="primary"
                 size="sm"
@@ -300,7 +302,7 @@ export default function TaskBox({
           }
           size="sm"
           variant="bordered"
-          inputProps={{ classNames: { input: "text-base" } }}
+          inputProps={{ maxLength: 30, classNames: { input: "text-base" } }}
           popoverProps={{
             placement: "bottom-start",
             offset: 6,

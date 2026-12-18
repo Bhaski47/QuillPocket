@@ -197,7 +197,7 @@ export default function NoteEditor({
     node.showModal();
     viewport?.addEventListener("resize", scheduleFit);
     viewport?.addEventListener("scroll", scheduleFit);
-    if (!trash) {
+    if (!trash && (focusTags || initial.revision === null)) {
       const field = focusTags ? '[aria-label="Add note tag"]' : ".note-title";
       node.querySelector<HTMLInputElement>(field)?.focus({ preventScroll: true });
     }
@@ -231,7 +231,7 @@ export default function NoteEditor({
         if (!node.open && history.state?.noteDialog) history.back();
       });
     };
-  }, [focusTags, trash]);
+  }, [focusTags, trash, initial.revision]);
 
   useEffect(() => {
     if (status === "clean") return;
@@ -331,7 +331,7 @@ export default function NoteEditor({
             className="mr-auto flex items-center gap-1 text-sm"
             aria-atomic="true"
           >
-            <span key={status} className="flex items-center gap-1">
+            <span className="flex items-center gap-1" data-state={status}>
               {trash ? (
                 "Trash"
               ) : problem ? (

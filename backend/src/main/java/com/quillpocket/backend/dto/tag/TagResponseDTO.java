@@ -16,5 +16,6 @@ public class TagResponseDTO {
     private UUID tagId;
     private String name;
     private long todoCount;
+    private long noteCount;
     private LocalDateTime createdAt;
 }

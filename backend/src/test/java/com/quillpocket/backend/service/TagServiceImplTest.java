@@ -24,6 +24,7 @@ public class TagServiceImplTest {
 
     @Mock
     private TagJpaRepo tagJpaRepo;
+    @Mock private com.quillpocket.backend.repository.NoteRepository notes;
 
     @Mock
     private TodoJpaRepo todoJpaRepo;

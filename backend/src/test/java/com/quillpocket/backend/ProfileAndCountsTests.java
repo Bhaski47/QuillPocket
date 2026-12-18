@@ -90,6 +90,35 @@ class ProfileAndCountsTests {
     }
 
     @Test
+    void catalogAndChecklistSurviveEdits() throws Exception {
+        var owner = users.getUserDetails(token).getUserId().toString();
+        var id = UUID.randomUUID();
+        var html = "<ul data-type='taskList'><li data-checked='true'><div><p>Done</p>"
+                + "<ul><li data-checked='false'><div><p>Next</p></div></li></ul></div></li></ul>";
+        notes.save(owner, new Draft(id, "List", "Done\nNext", false, null, List.of("#Home  Office"), html, null));
+        Todo task = new Todo();
+        task.setTitle("Desk");
+        task.setTags(List.of("home office", "Home   Office", "office"));
+        todos.addTodo(token, task);
+        var search = new NoteService.Search(NoteService.Collection.ACTIVE, NoteService.Order.TITLE, 0, "", "", true);
+        var results = notes.search(owner, search);
+        assertEquals(List.of("home office", "office"), results.tags());
+        assertTrue(notes.search(UUID.randomUUID().toString(), search).tags().isEmpty());
+        var card = mapper.valueToTree(results.items().getFirst());
+        assertEquals("[[0,4]]", card.get("checkedRanges").toString());
+        assertFalse(card.has("checklistHtml"));
+        var tag = tags.getTags(token).getFirst();
+        assertEquals(1, tag.getNoteCount());
+        assertEquals(1, tag.getTodoCount());
+        tags.renameTag(token, tag.getTagId(), "Work");
+        assertEquals(List.of("work"), notes.get(owner, id).getTags());
+        assertEquals(List.of("work", "office"), todos.getTodo(token, "ALL", null).getFirst().getTags());
+        tags.deleteTag(token, tag.getTagId());
+        assertTrue(notes.get(owner, id).getTags().isEmpty());
+        assertEquals(List.of("office"), notes.search(owner, search).tags());
+    }
+
+    @Test
     void groupedCountsIncludeCompletedTasksAndExcludeRemovedTags() throws Exception {
         tags.createTag(token, "work");
         for (TodoStatus status : List.of(TodoStatus.ACTIVE, TodoStatus.COMPLETED, TodoStatus.REMOVED)) {

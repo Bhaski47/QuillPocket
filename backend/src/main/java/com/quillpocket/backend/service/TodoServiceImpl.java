@@ -24,7 +24,11 @@ public class TodoServiceImpl implements TodoService {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private TagCatalog catalog;
+
     @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public void addTodo(String token,Todo todo) throws InvalidCredentialException,Exception {
         String userId = jwtUtil.extractUserId(token);
         userJpaRepo.findById(UUID.fromString(userId))
@@ -37,6 +41,7 @@ public class TodoServiceImpl implements TodoService {
                 todo.setStatus(TodoStatus.ACTIVE);
             }
             todo.setTags(normalizeTags(todo.getTags()));
+            if (!todo.getTags().isEmpty()) catalog.include(userId, todo.getTags());
             todoJpaRepo.save(todo);
         }
         catch(Exception e){
@@ -53,6 +58,7 @@ public class TodoServiceImpl implements TodoService {
     }
 
     @Override
+    @org.springframework.transaction.annotation.Transactional
     public void updateTodo(String token, Todo todo) throws Exception {
         if (todo == null || todo.getTodoId() == null) {
             throw new InvalidCredentialException("Todo ID is required");
@@ -80,6 +86,7 @@ public class TodoServiceImpl implements TodoService {
         }
         if (todo.getTags() != null) {
             existingTodo.setTags(normalizeTags(todo.getTags()));
+            if (!existingTodo.getTags().isEmpty()) catalog.include(userId, existingTodo.getTags());
         }
         todoJpaRepo.save(existingTodo);
     }
@@ -90,9 +97,8 @@ public class TodoServiceImpl implements TodoService {
         }
         return tags.stream()
                 .filter(Objects::nonNull)
-                .map(String::trim)
+                .map(TagCatalog::normalize)
                 .filter(t -> !t.isEmpty())
-                .map(String::toLowerCase)
                 .distinct()
                 .toList();
     }
@@ -134,6 +140,7 @@ public class TodoServiceImpl implements TodoService {
         }
         try {
             todo.setStatus(TodoStatus.REMOVED);
+            if (!todo.getTags().isEmpty()) catalog.include(userId, todo.getTags());
             todoJpaRepo.save(todo);
         } catch (Exception e) {
             throw new Exception("Error while deleting todo");

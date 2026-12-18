@@ -28,8 +28,8 @@ export default function Auth({ signup = false }: { signup?: boolean }) {
     if (isLoading) return;
     setError(null);
 
-    const currentUserName = (userName || userNameRef.current?.value || "").trim();
-    const currentPassword = password || passwordRef.current?.value || "";
+    const currentUserName = (userNameRef.current?.value ?? userName).trim();
+    const currentPassword = passwordRef.current?.value ?? password;
 
     if (!currentUserName || currentUserName.length <= 0) {
       setError("Invalid Username");
@@ -51,7 +51,7 @@ export default function Auth({ signup = false }: { signup?: boolean }) {
           password: currentPassword,
         });
       } else {
-        const currentEmail = (email || emailRef.current?.value || "").trim();
+        const currentEmail = (emailRef.current?.value ?? email).trim();
         if (!currentEmail || currentEmail.length <= 0) {
           setError("Invalid email");
           toast.error("Invalid Email", "Please enter your email address");
@@ -170,6 +170,7 @@ export default function Auth({ signup = false }: { signup?: boolean }) {
             <form onSubmit={handleSubmit} className="flex flex-col gap-y-4 md:w-[75%]">
               <BasicTextInput
                 name="username"
+                autoComplete="username"
                 inputRef={userNameRef}
                 placeholder="Username"
                 value={userName}
@@ -178,6 +179,7 @@ export default function Auth({ signup = false }: { signup?: boolean }) {
               />
               <BasicTextInput
                 name="password"
+                autoComplete="current-password"
                 inputRef={passwordRef}
                 placeholder="Password"
                 value={password}

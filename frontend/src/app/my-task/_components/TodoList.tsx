@@ -29,7 +29,7 @@ const TodoList: React.FC<TodoListProps> = ({
         <Checkbox
           color="secondary"
           lineThrough
-          classNames={{ label: "break-words transition-opacity duration-150 group-data-[selected=true]:opacity-60" }}
+          classNames={{ base: "min-w-0 flex-1 max-w-full", label: "min-w-0 whitespace-normal [overflow-wrap:anywhere] line-clamp-3 transition-opacity duration-150 group-data-[selected=true]:opacity-60" }}
           isSelected={taskData?.status === TodoStatus.COMPLETED}
           isDisabled={saving}
           onValueChange={async (isSelected) => {

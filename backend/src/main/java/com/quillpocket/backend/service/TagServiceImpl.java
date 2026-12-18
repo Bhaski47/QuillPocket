@@ -5,17 +5,16 @@ import com.quillpocket.backend.entity.Tag;
 import com.quillpocket.backend.entity.Todo;
 import com.quillpocket.backend.enums.TodoStatus;
 import com.quillpocket.backend.exception.InvalidCredentialException;
+import com.quillpocket.backend.repository.NoteRepository;
 import com.quillpocket.backend.repository.TagJpaRepo;
 import com.quillpocket.backend.repository.TodoJpaRepo;
 import com.quillpocket.backend.utils.JwtUtil;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 @Service
 public class TagServiceImpl implements TagService {
@@ -29,90 +28,91 @@ public class TagServiceImpl implements TagService {
     @Autowired
     private JwtUtil jwtUtil;
 
-    @org.springframework.beans.factory.annotation.Value("${spring.datasource.url}")
-    private String databaseUrl;
+    @Autowired
+    private NoteRepository notes;
 
-    // MySQL JSON_TABLE is unavailable in the standalone H2 distribution.
-    private Map<String, Long> localCounts(String userId) {
-        Map<String, Long> counts = new HashMap<>();
-        for (Todo task : todoJpaRepo.findByUserIdAndStatusIn(userId,
-                List.of(TodoStatus.ACTIVE, TodoStatus.COMPLETED), Sort.unsorted())) {
-            if (task.getTags() != null) task.getTags().stream().filter(Objects::nonNull)
-                    .map(t -> t.trim().toLowerCase(Locale.ROOT)).distinct().forEach(t -> counts.merge(t, 1L, Long::sum));
-        }
-        return counts;
-    }
+    @Autowired
+    private TagCatalog catalog;
 
     @Override
+    @Transactional
     public List<TagResponseDTO> getTags(String token) {
         String userId = jwtUtil.extractUserId(token);
-        List<Tag> tags = tagJpaRepo.findByUserIdOrderByNameAsc(userId);
-
-        if (tags.isEmpty()) return List.of();
-        Map<String, Long> tagCounts = databaseUrl != null && databaseUrl.startsWith("jdbc:h2:")
-                ? localCounts(userId) : todoJpaRepo.countByTag(userId).stream()
-                .collect(Collectors.toMap(TodoJpaRepo.TagCount::getTagName, TodoJpaRepo.TagCount::getTotal));
-
-        return tags.stream()
-                .map(tag -> new TagResponseDTO(
-                        tag.getTagId(),
-                        tag.getName(),
-                        tagCounts.getOrDefault(tag.getName().toLowerCase(), 0L),
-                        tag.getCreatedAt()
-                ))
-                .toList();
+        Map<String, Long> tagCounts = catalog.taskCounts(userId);
+        Map<String, Long> noteCounts = new HashMap<>();
+        for (String index : notes.tagIndexes(userId)) {
+            index.lines().map(TagCatalog::normalize).distinct().forEach(t -> noteCounts.merge(t, 1L, Long::sum));
+        }
+        Set<String> names = new HashSet<>(noteCounts.keySet());
+        names.addAll(tagCounts.keySet());
+        return catalog.include(userId, names).entrySet().stream().map(entry -> {
+            String name = entry.getKey();
+            Tag tag = entry.getValue();
+            return new TagResponseDTO(tag.getTagId(), name, tagCounts.getOrDefault(name, 0L),
+                    noteCounts.getOrDefault(name, 0L), tag.getCreatedAt());
+        }).toList();
     }
 
     @Override
     @Transactional
     public Tag createTag(String token, String rawName) {
-        if (rawName == null) {
-            throw new IllegalArgumentException("Tag name cannot be null");
-        }
-        String normalized = rawName.trim().toLowerCase();
-        if (normalized.isEmpty() || normalized.length() > 30) {
-            throw new IllegalArgumentException("Tag name must be between 1 and 30 characters");
-        }
+        String name = TagCatalog.normalize(Objects.requireNonNull(rawName));
+        if (name.isEmpty() || name.length() > 30) throw new IllegalArgumentException("Invalid tag name");
+        return catalog.include(jwtUtil.extractUserId(token), List.of(name)).get(name);
+    }
 
-        String userId = jwtUtil.extractUserId(token);
-        Optional<Tag> existing = tagJpaRepo.findByUserIdAndName(userId, normalized);
-        if (existing.isPresent()) {
-            return existing.get();
-        }
+    @Override
+    @Transactional
+    public Tag renameTag(String token, UUID tagId, String rawName) throws Exception {
+        String owner = jwtUtil.extractUserId(token);
+        Tag tag = owned(owner, tagId);
+        String name = TagCatalog.normalize(rawName);
+        if (name.isEmpty() || name.length() > 30) throw new IllegalArgumentException("Invalid tag name");
+        if (name.equals(TagCatalog.normalize(tag.getName()))) return tag;
+        if (catalog.suggestions(owner).contains(name)) throw new IllegalArgumentException("Tag already exists");
+        replace(owner, TagCatalog.normalize(tag.getName()), name);
+        tag.setName(name);
+        return tag;
+    }
 
-        try {
-            Tag tag = new Tag(UUID.randomUUID(), userId, normalized);
-            return tagJpaRepo.save(tag);
-        } catch (DataIntegrityViolationException e) {
-            return tagJpaRepo.findByUserIdAndName(userId, normalized)
-                    .orElseThrow(() -> e);
-        }
+    private Tag owned(String owner, UUID id) throws InvalidCredentialException {
+        return tagJpaRepo.findByUserIdAndTagId(owner, id)
+                .orElseThrow(() -> new InvalidCredentialException("Tag not found"));
     }
 
     @Override
     @Transactional
     public void deleteTag(String token, UUID tagId) throws Exception {
-        if (tagId == null) {
-            throw new IllegalArgumentException("Tag ID cannot be null");
-        }
-        String userId = jwtUtil.extractUserId(token);
-        Tag tag = tagJpaRepo.findByUserIdAndTagId(userId, tagId)
-                .orElseThrow(() -> new InvalidCredentialException("Unauthorized: Tag not found or not owned by user"));
-
+        String owner = jwtUtil.extractUserId(token);
+        Tag tag = owned(owner, tagId);
+        replace(owner, TagCatalog.normalize(tag.getName()), null);
         tagJpaRepo.delete(tag);
+    }
 
-        String tagName = tag.getName();
+    private List<String> updated(List<String> tags, String old, String next) {
+        return tags.stream().filter(Objects::nonNull).map(TagCatalog::normalize)
+                .map(t -> t.equals(old) ? next : t).filter(Objects::nonNull).distinct().toList();
+    }
+
+    private void replace(String userId, String tagName, String next) {
+        for (var note : notes.taggedNotes(userId)) {
+            if (note.getTags().stream().map(TagCatalog::normalize).anyMatch(tagName::equals)) {
+                note.edit(note.getTitle(), note.getBody(), note.isPinned(), updated(note.getTags(), tagName, next),
+                        note.getHtml(), note.getColor());
+            }
+        }
         List<Todo> userTodos = todoJpaRepo.findByUserIdAndStatusIn(
                 userId,
-                List.of(TodoStatus.ACTIVE, TodoStatus.COMPLETED),
+                List.of(TodoStatus.ACTIVE, TodoStatus.COMPLETED, TodoStatus.REMOVED),
                 Sort.unsorted()
         );
 
         List<Todo> modifiedTodos = new ArrayList<>();
         for (Todo todo : userTodos) {
             if (todo.getTags() != null && !todo.getTags().isEmpty()) {
-                boolean changed = todo.getTags().removeIf(t -> t != null && t.trim().equalsIgnoreCase(tagName));
+                boolean changed = todo.getTags().stream().filter(Objects::nonNull).map(TagCatalog::normalize).anyMatch(tagName::equals);
                 if (changed) {
+                    todo.setTags(updated(todo.getTags(), tagName, next));
                     modifiedTodos.add(todo);
                 }
             }

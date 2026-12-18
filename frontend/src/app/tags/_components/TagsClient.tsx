@@ -20,7 +20,8 @@ import { useUserStore } from "@/store/useUserStore";
 import { onCreateTag } from "@/actions/onCreateTag";
 import { onDeleteTag } from "@/actions/onDeleteTag";
 import { toast } from "@/utils/toast";
-import { LuPlus, LuSearch, LuTag, LuTrash2 } from "react-icons/lu";
+import { normalizeTag, tagColor } from "@/utils/tags";
+import { LuPencil, LuPlus, LuSearch, LuTag, LuTrash2 } from "react-icons/lu";
 import { IoPricetagsOutline } from "react-icons/io5";
 
 export default function TagsClient({
@@ -39,6 +40,8 @@ export default function TagsClient({
   const setUserName = useUserStore((s) => s.setUserName);
 
   const { prefs } = useGeneral();
+  const [editing, setEditing] = useState<Tag | null>(null);
+  const input = React.useRef<HTMLInputElement>(null);
   const [newTagName, setNewTagName] = useState("");
   const [order, setOrder] = useState("name");
   const [searchQuery, setSearchQuery] = useState("");
@@ -75,7 +78,7 @@ export default function TagsClient({
 
   const handleCreateTag = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const normalized = newTagName.trim().toLowerCase();
+    const normalized = normalizeTag(newTagName);
 
     if (!normalized) {
       toast.warning("Tag Name Required", "Please enter a tag name");
@@ -99,23 +102,30 @@ export default function TagsClient({
     const existingTag = tags.find(
       (t) => t.name.trim().toLowerCase() === normalized
     );
-    if (existingTag) {
+    if (existingTag && existingTag.tagId !== editing?.tagId) {
       toast.warning("Tag Already Exists", `Tag #${normalized} already exists`);
       return;
     }
 
     try {
       setIsCreating(true);
-      const res = await onCreateTag(normalized);
+      const res = await onCreateTag(normalized, editing?.tagId);
       if (res.success && res.data) {
-        addTag(res.data);
+        if (editing) {
+          setTags(tags.map(t => t.tagId === editing.tagId ? { ...t, name: normalized } : t));
+          setEditing(null);
+          setNewTagName("");
+          toast.success("Tag renamed", "Updated across notes and tasks.");
+          return;
+        }
+        addTag({ ...res.data, todoCount: 0 });
         setNewTagName("");
         toast.success(
           "Tag Created",
           `Tag #${res.data.name} was created successfully`
         );
       } else {
-        toast.error("Failed to Create Tag", res.message || "Unknown error");
+        toast.error("Could not save tag", res.message || "Unknown error");
       }
     } catch (err: unknown) {
       toast.error(
@@ -142,7 +152,7 @@ export default function TagsClient({
         removeTag(tag.tagId, tag.name);
         toast.success(
           "Tag Deleted",
-          `Tag #${tag.name} was removed from all tasks`
+          `Tag #${tag.name} was removed from all notes and tasks`
         );
         onClose();
         setTagToDelete(null);
@@ -169,7 +179,7 @@ export default function TagsClient({
           </h1>
           <p className="text-sm text-light-textSecondary dark:text-dark-textSecondary mt-1">
             Organize and manage tags. Deleting a tag automatically removes it from
-            all associated tasks.
+            all associated notes and tasks.
           </p>
         </div>
 
@@ -177,7 +187,7 @@ export default function TagsClient({
         <div className="bg-white dark:bg-dark-background border border-light-borderPrimary dark:border-dark-borderSecondary rounded-xl p-5 shadow-sm mb-6">
           <h2 className="text-lg font-bold text-light-textPrimary dark:text-dark-textPrimary mb-3 flex items-center gap-2">
             <LuTag className="text-light-buttonPrimary dark:text-dark-buttonPrimary" />
-            Create New Tag
+            {editing ? "Rename #" + editing.name : "Create New Tag"}
           </h2>
           <form
             onSubmit={handleCreateTag}
@@ -186,6 +196,9 @@ export default function TagsClient({
             <Input
               type="text"
               placeholder="e.g. work, urgent, personal..."
+              ref={input}
+              aria-label="Tag name"
+              maxLength={30}
               value={newTagName}
               onChange={(e) => setNewTagName(e.target.value)}
               startContent={
@@ -212,8 +225,12 @@ export default function TagsClient({
               className="bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white font-medium px-5 h-10 rounded-lg shadow-sm hover:opacity-90 transition-opacity"
               startContent={!isCreating && <LuPlus size={18} />}
             >
-              Add Tag
+              {editing ? "Save name" : "Add Tag"}
             </Button>
+            {editing && <Button isDisabled={isCreating} onPress={() => {
+              setEditing(null);
+              setNewTagName("");
+            }}>Cancel</Button>}
           </form>
         </div>
 
@@ -236,7 +253,7 @@ export default function TagsClient({
             <div className="empty-state">
               <IoPricetagsOutline />
               <h3>No tags created yet</h3>
-              <p>Create a tag to group related tasks.</p>
+              <p>Create a tag to group related notes and tasks.</p>
             </div>
           ) : filteredTags.length === 0 ? (
             <div className="empty-state">
@@ -253,8 +270,8 @@ export default function TagsClient({
                     key={tag.tagId}
                     className="flex items-center justify-between p-3 rounded-lg border border-borderDivider bg-white/60 dark:bg-zinc-800/40 hover:border-light-buttonPrimary/40 dark:hover:border-dark-buttonPrimary/40 hover:bg-light-buttonPrimary/5 dark:hover:bg-dark-buttonPrimary/10 transition-colors group"
                   >
-                    <div className="flex items-center gap-2 min-w-0 pr-2">
-                      <span className="font-semibold text-base text-zinc-800 dark:text-zinc-100 truncate">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0 pr-2">
+                      <span style={tagColor(tag.name)} className="min-w-0 font-semibold text-base [overflow-wrap:anywhere] line-clamp-2">
                         #{tag.name}
                       </span>
                       <Chip
@@ -262,12 +279,26 @@ export default function TagsClient({
                         variant="flat"
                         className="text-xs h-5 px-1.5 font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-none shrink-0"
                       >
-                        {count} {count === 1 ? "task" : "tasks"}
+                        {count} {count === 1 ? "task" : "tasks"} · {tag.noteCount ?? 0} {tag.noteCount === 1 ? "note" : "notes"}
                       </Chip>
                     </div>
 
                     <button
                       type="button"
+                      className="ml-auto shrink-0 rounded-md p-2 hover:bg-zinc-500/10"
+                      aria-label={`Rename tag #${tag.name}`}
+                      disabled={isCreating}
+                      onClick={() => {
+                        setEditing(tag);
+                        setNewTagName(tag.name);
+                        input.current?.focus();
+                      }}
+                    >
+                      <LuPencil size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={editing?.tagId === tag.tagId}
                       onClick={() => handleOpenDelete(tag)}
                       className="p-1.5 rounded-md text-zinc-400 hover:text-red-500 hover:bg-red-500/10 dark:hover:bg-red-500/20 transition-colors shrink-0"
                       title={`Delete tag #${tag.name}`}
@@ -304,7 +335,7 @@ export default function TagsClient({
                     {tagToDelete?.todoCount ?? 0}{" "}
                     {(tagToDelete?.todoCount ?? 0) === 1 ? "task" : "tasks"}
                   </span>
-                  . This action cannot be undone.
+                  {" "}and {tagToDelete?.noteCount ?? 0} notes. This action cannot be undone.
                 </p>
               </ModalBody>
               <ModalFooter>

@@ -5,7 +5,11 @@ import { useEffect } from "react";
 export default function ServiceWorkerRegister() {
   useEffect(() => {
     // Older versions persisted private profile fields across sign-outs.
-    localStorage.removeItem("notequick-user-store");
+    try {
+      localStorage.removeItem("notequick-user-store");
+    } catch {
+      // Storage may be unavailable in a restricted standalone browsing context.
+    }
     if (!("serviceWorker" in navigator)) return;
     if (process.env.NODE_ENV !== "production") {
       navigator.serviceWorker.getRegistration("/").then((registration) => registration?.unregister());

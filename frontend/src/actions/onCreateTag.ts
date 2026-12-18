@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 
 export async function onCreateTag(
-  name: string
+  name: string, tagId?: string
 ): Promise<{ success: boolean; data?: Tag; message?: string }> {
   try {
     const token = (await cookies()).get("token")?.value;
@@ -18,17 +18,16 @@ export async function onCreateTag(
       process.env.NEXT_PUBLIC_API_URL ||
       "http://localhost:8080";
 
-    const res = await axios.post(
-      `${apiHost}/tags`,
-      { name },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+    const res = await axios({
+      method: tagId ? "PUT" : "POST",
+      url: tagId ? `${apiHost}/tags/${encodeURIComponent(tagId)}` : `${apiHost}/tags`,
+      data: { name },
+      headers: { Authorization: `Bearer ${token}` },
+    });
 
     revalidatePath("/tags");
+    revalidatePath("/notes");
+    revalidatePath("/my-task");
     const createdTag = res.data?.data as Tag;
     return {
       success: true,

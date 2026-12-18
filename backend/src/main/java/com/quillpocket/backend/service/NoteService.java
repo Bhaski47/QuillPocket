@@ -18,6 +18,7 @@ import java.util.*;
 @RequiredArgsConstructor
 public class NoteService {
     private final NoteRepository notes;
+    private final TagCatalog catalog;
     private static final Safelist SAFE = Safelist.none()
             .addTags("p","br","strong","em","u","s","h1","h2","h3","ul","ol","li",
                     "blockquote","pre","code","a","label","span","div","input","hr")
@@ -62,14 +63,9 @@ public class NoteService {
         var page = PageRequest.of(search.page(), 36, Sort.by("pinned").descending().and(order).and(Sort.by("noteId")));
         var collection = search.collection().name();
         var slice = notes.browse(userId, collection, search.term().strip().replaceFirst("^#", "").toLowerCase(Locale.ROOT),
-                normalize(search.tag()), page);
-        var tags = search.includeTags() ? notes.tagSets(userId, collection).stream().flatMap(String::lines)
-                .filter(t -> !t.isBlank()).distinct().sorted().toList() : null;
+                TagCatalog.normalize(search.tag()), page);
+        var tags = search.includeTags() ? catalog.suggestions(userId) : null;
         return new Results(slice.getContent(), slice.hasNext(), tags);
-    }
-
-    private static String normalize(String tag) {
-        return tag.strip().replaceFirst("^#+", "").strip().replaceAll("(?U)\\s+", " ").toLowerCase(Locale.ROOT);
     }
 
     @Transactional
@@ -80,7 +76,7 @@ public class NoteService {
         });
         if ("TRASH".equals(note.getCollection())) throw new Conflict();
         var tags = draft.tags() == null ? note.getTags() : draft.tags().stream()
-                .map(NoteService::normalize).filter(tag -> !tag.isEmpty()).distinct().toList();
+                .map(TagCatalog::normalize).filter(tag -> !tag.isEmpty()).distinct().toList();
         String color = draft.color() == null ? note.getColor() : draft.color();
         // Old clients may change metadata without sending formatting.
         String html = draft.html() == null ? (draft.body().equals(note.getBody()) ? note.getHtml() : null)
@@ -92,6 +88,7 @@ public class NoteService {
                 && draft.pinned() == note.isPinned() && tags.equals(note.getTags())
                 && Objects.equals(color, note.getColor()) && Objects.equals(html, note.getHtml())) return note;
         if (!Objects.equals(note.getRevision(), draft.revision())) throw new Conflict();
+        if (!tags.isEmpty() && !tags.equals(note.getTags())) catalog.include(userId, tags);
         note.edit(draft.title(), draft.body(), draft.pinned(), tags, html, color);
         return notes.saveAndFlush(note);
     }

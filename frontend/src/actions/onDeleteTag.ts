@@ -24,6 +24,7 @@ export async function onDeleteTag(
     });
 
     revalidatePath("/tags");
+    revalidatePath("/notes");
     revalidatePath("/my-task");
     return {
       success: true,

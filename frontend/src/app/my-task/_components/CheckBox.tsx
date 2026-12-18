@@ -37,7 +37,6 @@ export default function CheckBox({
   const setAllTodos = useTodoStore((s) => s.setAllTodos);
   const statusFilter = useTodoStore((s) => s.statusFilter);
   const sortOrder = useTodoStore((s) => s.sortOrder);
-  const storeTags = useTodoStore((s) => s.tags);
   const setTags = useTodoStore((s) => s.setTags);
   const searchQuery = useTodoStore((s) => s.searchQuery);
   const selectedTag = useTodoStore((s) => s.selectedTag);
@@ -57,16 +56,12 @@ export default function CheckBox({
   }, [initialTodos, setAllTodos]);
 
   useEffect(() => {
-    async function fetchTags() {
-      if (storeTags.length === 0) {
-        const res = await getAllTags();
-        if (res && !("redirect" in res) && Array.isArray(res)) {
-          setTags(res);
-        }
-      }
-    }
-    fetchTags();
-  }, [setTags, storeTags.length]);
+    let active = true;
+    getAllTags().then((res) => {
+      if (active && Array.isArray(res)) setTags(res);
+    });
+    return () => { active = false; };
+  }, [setTags, initialTodos]);
 
   // Compute filtered and sorted tasks
   const displayedTodos = useMemo(() => {

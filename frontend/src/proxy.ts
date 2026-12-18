@@ -3,6 +3,12 @@ import { startupCookie, startupPath } from "@/constants/startup";
 import { generalCookie, lastPageCookie, parseGeneral } from "@/constants/general";
 import { jwtVerify } from "jose";
 
+function redirect(request: NextRequest, path: string) {
+  const response = NextResponse.redirect(new URL(path, request.url));
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
+}
+
 export async function proxy(request: NextRequest) {
   const token = request.cookies.get("token")?.value;
   const secret = process.env.JWT_SECRET;
@@ -27,12 +33,12 @@ export async function proxy(request: NextRequest) {
     const preferences = parseGeneral(request.cookies.get(generalCookie(userId))?.value);
     const last = preferences.remember ? request.cookies.get(lastPageCookie(userId))?.value : undefined;
     const path = startupPath(last ?? request.cookies.get(startupCookie(userId))?.value);
-    return NextResponse.redirect(new URL(path, request.url));
+    return redirect(request, path);
   }
 
   const response = isAuth || request.nextUrl.pathname === "/"
     ? NextResponse.next()
-    : NextResponse.redirect(new URL("/auth", request.url));
+    : redirect(request, "/auth");
   if (token) response.cookies.delete("token");
   return response;
 }

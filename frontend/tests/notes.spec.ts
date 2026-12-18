@@ -143,7 +143,12 @@ test("private notes, autosave, pinning, retries and deletion", async ({ page, br
   await expect(button("Open Ideas")).toBeVisible();
   await page.reload();
   await expect(button("Open Ideas")).toBeVisible();
-  await expect(button("#work")).toHaveCount(0);
+  // Detaching a tag only changes the note. It stays in the shared catalog.
+  await expect(button("Open Ideas")).not.toContainText("#work");
+  await expect(button("#work")).toBeVisible();
+  await button("#work").click();
+  await expect(button("Open Ideas")).toHaveCount(0);
+  await button("All tags").click();
   await page.setViewportSize({ width: 320, height: 700 });
   await button("Open Ideas").click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
