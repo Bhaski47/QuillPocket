@@ -14,7 +14,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           <h1 className="text-6xl font-bold">Hello Overthinker! ✨</h1>
           <span className="text-xl text-left font-bold">
             <p>Pause the noise. Start the flow.</p>
-            <p>NoteQuick: Where “someday” becomes “done today.”</p>
+            <p>QuillPocket: Where “someday” becomes “done today.”</p>
           </span>
         </div>
       </div>

@@ -14,7 +14,7 @@ export default function AppearanceContent() {
         <h2 id="theme-label" className="text-lg font-bold">Interface Theme</h2>
         <div className="flex flex-col sm:flex-row">
           <p className="font-bold sm:w-1/4 text-textSecondary min-w-0">
-            Choose how NoteQuick looks on this device.
+            Choose how QuillPocket looks on this device.
           </p>
           <RadioGroup
             aria-labelledby="theme-label"

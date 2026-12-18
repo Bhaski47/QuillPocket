@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { MdCheck, MdContentCopy, MdLink } from "react-icons/md";
 import { toast } from "@/utils/toast";
+import { siteUrl } from "@/constants/site";
 
-const domain = "notequick.vercel.app";
+const domain = new URL(siteUrl).host;
 
 export default function ProfileLink({ username }: { username: string }) {
   const [copied, setCopied] = useState(false);
   const slug = encodeURIComponent(username);
-  const url = `https://${domain}/user/${slug}`;
+  const url = `${siteUrl}/user/${slug}`;
 
   useEffect(() => {
     if (!copied) return;

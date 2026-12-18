@@ -131,7 +131,7 @@ export default function NotFound() {
         <p className="text-xs text-light-textMuted dark:text-dark-textMuted font-manrope">
           © {new Date().getFullYear()}{" "}
           <span className="text-light-buttonPrimary dark:text-dark-buttonPrimary font-semibold">
-            NoteQuick
+            QuillPocket
           </span>{" "}
           · All rights reserved
         </p>

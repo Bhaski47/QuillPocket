@@ -1,7 +1,7 @@
 import { addToast } from "@heroui/react";
 
 /**
- * Toast notification utility perfectly styled for NoteQuick's light and dark themes.
+ * Toast notification utility perfectly styled for QuillPocket's light and dark themes.
  * Uses HeroUI's built-in toast system with custom classes matching the app's palette.
  */
 export const toast = {

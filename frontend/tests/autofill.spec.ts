@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 test.use({
-  baseURL: process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000",
+  baseURL: process.env.QUILLPOCKET_TEST_URL ?? "http://127.0.0.1:3000",
   launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 });
 
@@ -57,8 +57,8 @@ test("autofill matches login, registration and recovery panels", async ({ page }
 });
 
 test("autofill preserves settings colors and floating labels", async ({ page }) => {
-  const identifier = process.env.NOTEQUICK_TEST_USER;
-  const password = process.env.NOTEQUICK_TEST_PASSWORD;
+  const identifier = process.env.QUILLPOCKET_TEST_USER;
+  const password = process.env.QUILLPOCKET_TEST_PASSWORD;
   test.skip(!identifier || !password, "Requires a test account.");
   const login = await page.request.post("/api/authenticate/login", { data: { identifier, password } });
   expect(login.ok()).toBe(true);

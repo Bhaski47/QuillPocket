@@ -1,6 +1,6 @@
 {
-  "name": "NoteQuick",
-  "short_name": "NoteQuick",
+  "name": "QuillPocket",
+  "short_name": "QuillPocket",
   "description": "Fast and simple note-taking app",
   "start_url": "/",
   "scope": "/",

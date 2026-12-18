@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-const baseURL = process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000";
-const username = process.env.NOTEQUICK_TEST_USER;
-const password = process.env.NOTEQUICK_TEST_PASSWORD;
+const baseURL = process.env.QUILLPOCKET_TEST_URL ?? "http://127.0.0.1:3000";
+const username = process.env.QUILLPOCKET_TEST_USER;
+const password = process.env.QUILLPOCKET_TEST_PASSWORD;
 
 test.use({
   baseURL,
@@ -10,15 +10,15 @@ test.use({
 });
 
 test("page titles, sidebar alignment and responsive settings tabs", async ({ page }) => {
-  test.skip(!username || !password, "Set NOTEQUICK_TEST_USER and NOTEQUICK_TEST_PASSWORD for a test account.");
+  test.skip(!username || !password, "Set QUILLPOCKET_TEST_USER and QUILLPOCKET_TEST_PASSWORD for a test account.");
   await page.goto("/settings");
   await expect(page).toHaveURL("/auth");
   await page.waitForLoadState("networkidle");
   await page.getByPlaceholder("Username").fill(username!);
   await page.getByPlaceholder("Password").fill(password!);
   await page.getByRole("button", { name: "Login Now" }).click();
-  await expect(page).toHaveTitle("Tasks | NoteQuick");
-  const brand = page.locator("aside").getByText("NoteQuick", { exact: true });
+  await expect(page).toHaveTitle("Tasks | QuillPocket");
+  const brand = page.locator("aside").getByText("QuillPocket", { exact: true });
   const textTop = (element: Element) => {
     const range = document.createRange();
     range.selectNodeContents(element);
@@ -35,10 +35,10 @@ test("page titles, sidebar alignment and responsive settings tabs", async ({ pag
     }
   };
   await checkAlignment("TO DO'S");
-  const mobileHeader = page.locator("header").filter({ hasText: "NoteQuick" });
+  const mobileHeader = page.locator("header").filter({ hasText: "QuillPocket" });
   for (const width of [320, 390, 458]) {
     await page.setViewportSize({ width, height: 800 });
-    const mobileBrand = mobileHeader.getByText("NoteQuick", { exact: true });
+    const mobileBrand = mobileHeader.getByText("QuillPocket", { exact: true });
     const top = await mobileBrand.evaluate(textTop);
     const logo = await mobileHeader.locator("svg").first().boundingBox();
     await page.getByRole("button", { name: "Open sidebar" }).click();
@@ -50,22 +50,22 @@ test("page titles, sidebar alignment and responsive settings tabs", async ({ pag
   }
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/notes");
-  await expect(page).toHaveTitle("Notes | NoteQuick");
+  await expect(page).toHaveTitle("Notes | QuillPocket");
   await checkAlignment("NOTES");
   await page.goto("/tags");
-  await expect(page).toHaveTitle("Tags | NoteQuick");
+  await expect(page).toHaveTitle("Tags | QuillPocket");
   await checkAlignment("TAGS");
   await page.goto("/calendar");
-  await expect(page).toHaveTitle("Calendar | NoteQuick");
+  await expect(page).toHaveTitle("Calendar | QuillPocket");
   await checkAlignment(/\d{4} \/ W\d+$/);
   await page.goto("/settings");
-  await expect(page).toHaveTitle("Settings | NoteQuick");
+  await expect(page).toHaveTitle("Settings | QuillPocket");
   await checkAlignment("SETTINGS");
   await page.getByRole("tab", { name: "Details" }).click();
   const profile = page.getByRole("region", { name: "Public Profile" });
   const link = profile.getByRole("link");
   const copy = profile.getByRole("button", { name: "Copy public profile URL" });
-  await expect(link).toHaveAttribute("href", /^https:\/\/notequick\.vercel\.app\/user\/.+/);
+  await expect(link).toHaveAttribute("href", /^https:\/\/quillpocket\.vercel\.app\/user\/.+/);
   await page.evaluate(() => {
     Object.defineProperty(navigator, "clipboard", {
       configurable: true,

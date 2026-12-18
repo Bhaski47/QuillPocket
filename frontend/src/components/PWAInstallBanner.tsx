@@ -44,10 +44,10 @@ export default function PWAInstallBanner() {
                 <Logo variant="icon" size="sm" />
                 <div>
                   <h4 className="text-sm font-bold text-light-textPrimary dark:text-dark-textPrimary">
-                    Install NoteQuick
+                    Install QuillPocket
                   </h4>
                   <p className="text-xs text-zinc-600 dark:text-zinc-300">
-                    Open NoteQuick from your home screen
+                    Open QuillPocket from your home screen
                   </p>
                 </div>
               </div>

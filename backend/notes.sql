@@ -1,4 +1,4 @@
--- Run once in the NoteQuick MySQL 8 database before deploying the backend.
+-- Run once in the QuillPocket MySQL 8 database before deploying the backend.
 CREATE TABLE IF NOT EXISTS notes (
     note_id VARCHAR(36) NOT NULL PRIMARY KEY,
     user_id VARCHAR(36) NOT NULL,

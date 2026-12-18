@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 test.use({
-  baseURL: process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000",
+  baseURL: process.env.QUILLPOCKET_TEST_URL ?? "http://127.0.0.1:3000",
   launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 });
 
 test("private notes, autosave, pinning, retries and deletion", async ({ page, browser }) => {
-  test.skip(process.env.NOTEQUICK_DISPOSABLE_DB !== "1", "Requires a disposable database.");
+  test.skip(process.env.QUILLPOCKET_DISPOSABLE_DB !== "1", "Requires a disposable database.");
   const account = () => {
     const username = "note" + randomUUID().slice(0, 8);
     return { username, password: randomUUID(), email: username + "@example.com" };
@@ -19,7 +19,7 @@ test("private notes, autosave, pinning, retries and deletion", async ({ page, br
   await page.goto("/my-task");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await button("Notes").click();
-  await expect(page).toHaveTitle("Notes | NoteQuick");
+  await expect(page).toHaveTitle("Notes | QuillPocket");
   await button("New Note").click();
   const title = page.getByLabel("Note title");
   const body = page.getByLabel("Note body");

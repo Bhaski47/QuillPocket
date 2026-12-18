@@ -2,12 +2,12 @@ import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 test.use({
-  baseURL: process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000",
+  baseURL: process.env.QUILLPOCKET_TEST_URL ?? "http://127.0.0.1:3000",
   launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 });
 
 test("task filters, failed saves, profile privacy and offline logout", async ({ page, context }) => {
-  test.skip(process.env.NOTEQUICK_DISPOSABLE_DB !== "1", "Requires an isolated production test instance.");
+  test.skip(process.env.QUILLPOCKET_DISPOSABLE_DB !== "1", "Requires an isolated production test instance.");
   const username = "qa" + randomUUID().slice(0, 8);
   const account = { username, password: randomUUID(), email: username + "@example.com" };
   const created = await page.request.post("/api/authenticate/register", { data: account });

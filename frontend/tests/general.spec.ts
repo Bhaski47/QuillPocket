@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 test.use({
-  baseURL: process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000",
+  baseURL: process.env.QUILLPOCKET_TEST_URL ?? "http://127.0.0.1:3000",
   launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 });
 
@@ -13,7 +13,7 @@ async function register(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  test.skip(process.env.NOTEQUICK_DISPOSABLE_DB !== "1", "Requires an isolated database.");
+  test.skip(process.env.QUILLPOCKET_DISPOSABLE_DB !== "1", "Requires an isolated database.");
   await register(page);
 });
 
@@ -41,7 +41,7 @@ for (const [mode, width] of [["desktop", 1440], ["mobile", 320], ["PWA", 390]] a
       await page.goto("/settings");
       await expect(toggle(page, "Confirm before deleting")).toBeChecked();
       await expect(toggle(page, "Remember last opened page")).not.toBeChecked();
-      await select("When NoteQuick opens", "Tags");
+      await select("When QuillPocket opens", "Tags");
       await select("Default task filter", "Pending");
       await select("Default task sorting", "Oldest first");
       await select("Start of week", "Monday");

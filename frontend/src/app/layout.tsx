@@ -18,8 +18,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
 
   title: {
-    default: "NoteQuick",
-    template: "%s | NoteQuick",
+    default: "QuillPocket",
+    template: "%s | QuillPocket",
   },
 
   description: siteDescription,
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "NoteQuick",
+    title: "QuillPocket",
   },
 
   icons: {
@@ -67,7 +67,7 @@ export default function RootLayout({
         <meta name="theme-color" content="#6457F9" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="NoteQuick" />
+        <meta name="apple-mobile-web-app-title" content="QuillPocket" />
         <link rel="apple-touch-icon" href="/apple-icon.png" />
       </head>
       <body

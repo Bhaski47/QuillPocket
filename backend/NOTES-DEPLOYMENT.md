@@ -1,4 +1,4 @@
-# NoteQuick Notes release
+# QuillPocket Notes release
 
 ## Build and configuration
 
@@ -6,9 +6,9 @@ Use Java 21. The existing Spring Boot backend and Next.js frontend remain separa
 
 ```sh
 ./mvnw package -DskipTests
-cp target/backend-0.0.1-SNAPSHOT.jar target/notequick-mysql.jar
+cp target/backend-0.0.1-SNAPSHOT.jar target/quillpocket-mysql.jar
 ./mvnw -Plocal package -DskipTests
-cp target/backend-0.0.1-SNAPSHOT.jar target/notequick-local.jar
+cp target/backend-0.0.1-SNAPSHOT.jar target/quillpocket-local.jar
 ```
 
 No new production environment variables are required. Keep the existing external backend `.env` in the service working directory with restricted file permissions. Preserve DB_URL, DB_USERNAME, DB_PASSWORD, JWT_SECRET, JWT_EXPIRATION, mail settings and APP_CORS_ORIGINS. Keep SPRING_JPA_HIBERNATE_DDL_AUTO=validate and SQL logging off. Use the same Base64 JWT_SECRET on both servers. Never prefix this secret with NEXT_PUBLIC_.
@@ -27,7 +27,7 @@ SELECT COUNT(*) AS total,
 FROM notes;
 ```
 
-5. Copy `target/notequick-mysql.jar` to a new versioned path on the Pi. Check the checksum and `java -version`. Point the existing service at the new archive, keeping its working directory, non-root user, memory limits and HTTPS reverse proxy. The launch command is `java -jar notequick-mysql.jar`. Check startup logs for successful Hibernate validation and verify an unauthenticated Notes request is rejected.
+5. Copy `target/quillpocket-mysql.jar` to a new versioned path on the Pi. Check the checksum and `java -version`. Point the existing service at the new archive, keeping its working directory, non-root user, memory limits and HTTPS reverse proxy. The launch command is `java -jar quillpocket-mysql.jar`. Check startup logs for successful Hibernate validation and verify an unauthenticated Notes request is rejected.
 6. Deploy the frontend only after the API is ready. Test a private account, a legacy multiline note, save and reload, tag search, archive, trash and restore before reopening traffic. No scheduled purge runs.
 
 Existing plain-text bodies remain intact. Rich saves keep sanitized HTML and a plain-text version. Old creation dates were never recorded, so the migration uses the original last edit date. The account autosave preference is unchanged. View, sort, spacing, editor size and width are browser-local. Note tags are derived from notes and disappear from a collection's suggestions when unused there.
@@ -46,4 +46,4 @@ For a full rollback before accepting new writes, restore the pre-upgrade snapsho
 
 ## Standalone development
 
-Run `java -jar target/notequick-local.jar` from a non-production directory. This backend binds to 127.0.0.1 and uses a file-backed H2 database under ~/.notequick-local. Back up that directory with the app stopped before upgrading an existing local instance. The local launcher generates a private jwt.key on first use. Use that value as the local Next server's JWT_SECRET and use http://127.0.0.1:8080 for NEXT_PUBLIC_API_URL. Run the frontend from its own directory with `npm run dev`. Keep local credentials separate from all deployed environments. Local SMTP delivery is disabled. The local archive contains the backend only.
+Run `java -jar target/quillpocket-local.jar` from a non-production directory. This backend binds to 127.0.0.1 and uses a file-backed H2 database under ~/.notequick-local. Back up that directory with the app stopped before upgrading an existing local instance. The local launcher generates a private jwt.key on first use. Use that value as the local Next server's JWT_SECRET and use http://127.0.0.1:8080 for NEXT_PUBLIC_API_URL. Run the frontend from its own directory with `npm run dev`. Keep local credentials separate from all deployed environments. Local SMTP delivery is disabled. The local archive contains the backend only.

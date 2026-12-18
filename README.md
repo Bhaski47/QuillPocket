@@ -1,4 +1,4 @@
-# NoteQuick
+# QuillPocket
 
 > A full-stack personal productivity and task-scheduling application pairing a responsive task dashboard with an interactive multi-view calendar and public portfolio metrics.
 
@@ -15,10 +15,10 @@
 
 ## Table of Contents
 
-- [NoteQuick](#notequick)
+- [QuillPocket](#quillpocket)
   - [Table of Contents](#table-of-contents)
   - [Overview](#overview)
-    - [What is NoteQuick?](#what-is-notequick)
+    - [What is QuillPocket?](#what-is-quillpocket)
     - [Why does it exist?](#why-does-it-exist)
     - [Who is it for?](#who-is-it-for)
   - [Key Features](#key-features)
@@ -54,11 +54,11 @@
 
 ## Overview
 
-### What is NoteQuick?
-NoteQuick is a modern full-stack web application designed for personal productivity, deadline-aware scheduling, and task management. It connects a Next.js 16 frontend with a Spring Boot 3.4 REST API and a MySQL relational database.
+### What is QuillPocket?
+QuillPocket is a modern full-stack web application designed for personal productivity, deadline-aware scheduling, and task management. It connects a Next.js 16 frontend with a Spring Boot 3.4 REST API and a MySQL relational database.
 
 ### Why does it exist?
-Most task managers force a compromise: enterprise project management tools (like Jira or Asana) are overly complex and cumbersome for individual workflows, while basic checklist apps lack temporal context and visual scheduling. NoteQuick bridges this gap by combining an agile task list with a calendar view, normalized tag taxonomy, and public profile metrics.
+Most task managers force a compromise: enterprise project management tools (like Jira or Asana) are overly complex and cumbersome for individual workflows, while basic checklist apps lack temporal context and visual scheduling. QuillPocket bridges this gap by combining an agile task list with a calendar view, normalized tag taxonomy, and public profile metrics.
 
 ### Who is it for?
 Students, software engineers, freelancers, and professionals looking for a distraction-free, deadline-aware workspace to plan tasks across daily, weekly, and monthly horizons.
@@ -117,14 +117,14 @@ Students, software engineers, freelancers, and professionals looking for a distr
 ## Architecture & Project Structure
 
 ```
-NoteQuick/
+QuillPocket/
 ├── backend/                                  # Spring Boot 3.4 REST API
 │   ├── Dockerfile                            # Multi-stage production container definition
 │   ├── mvnw / mvnw.cmd                       # Maven wrapper executables
 │   ├── pom.xml                               # Dependencies and build plugins
 │   └── src/
 │       ├── main/
-│       │   ├── java/com/notequick/backend/
+│       │   ├── java/com/quillpocket/backend/
 │       │   │   ├── config/                   # SecurityConfig, CorsConfig, JwtAuthFilter
 │       │   │   ├── controller/               # REST controllers (Auth, Todo, Tag, Calendar, User)
 │       │   │   ├── dto/                      # Data Transfer Objects for API contracts
@@ -176,8 +176,8 @@ Ensure the following tools are installed on your machine:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Bhaski47/NoteQuick.git
-cd NoteQuick
+git clone https://github.com/Bhaski47/QuillPocket.git
+cd QuillPocket
 ```
 
 ---
@@ -273,12 +273,12 @@ The backend includes a multi-stage Dockerfile based on Alpine Linux:
 1. Build the Docker image:
    ```bash
    cd backend
-   docker build -t notequick-backend .
+   docker build -t quillpocket-backend .
    ```
 
 2. Supply runtime settings from a private file or your host's environment settings. The Docker build excludes local .env files. Use a database hostname reachable from the container.
    ```bash
-   docker run --env-file .env -p 8080:8080 notequick-backend
+   docker run --env-file .env -p 8080:8080 quillpocket-backend
    ```
 
 ---
@@ -299,7 +299,7 @@ The backend includes a multi-stage Dockerfile based on Alpine Linux:
 | `SPRING_MAIL_USERNAME` | SMTP account email (or `SMTP_USER`) | `noreply@example.com` | For OTP |
 | `SPRING_MAIL_PASSWORD` | SMTP app password (or `SMTP_PASSWORD`) | `your_smtp_app_password` | For OTP |
 
-For production, the [Spring configuration](backend/src/main/resources/application.properties.example) defaults to the NoteQuick Vercel origin, schema validation, a pool of 1–5 connections, SQL logging off and Spring Security warnings only. Override the defaults using the keys in [backend/.env.example](backend/.env.example). Set `APP_CORS_ORIGINS` to the actual browser origins if using a custom domain. Keep the pool below the database connection limit across all app instances.
+For production, the [Spring configuration](backend/src/main/resources/application.properties.example) defaults to the QuillPocket Vercel origin, schema validation, a pool of 1–5 connections, SQL logging off and Spring Security warnings only. Override the defaults using the keys in [backend/.env.example](backend/.env.example). Set `APP_CORS_ORIGINS` to the actual browser origins if using a custom domain. Keep the pool below the database connection limit across all app instances.
 
 > [!IMPORTANT]
 > `JWT_SECRET` **must be a valid Base64-encoded string** representing at least 256 bits (32 bytes). Both the Spring Boot backend (`Decoders.BASE64.decode`) and the Next.js Proxy (`Buffer.from(..., 'base64')`) decode this value before verifying signatures.
@@ -393,7 +393,7 @@ npm run lint
 npm run build
 ```
 
-Use `npm run test:e2e` in frontend with the production app running. Set `NOTEQUICK_TEST_URL`, `NOTEQUICK_TEST_USER` and `NOTEQUICK_TEST_PASSWORD` for navigation tests. Set `NOTEQUICK_DISPOSABLE_DB=1` only with an isolated database to run the workflow test, which creates a temporary account. See [the verification report](PROJECT_REVIEW.md) for test coverage.
+Use `npm run test:e2e` in frontend with the production app running. Set `QUILLPOCKET_TEST_URL`, `QUILLPOCKET_TEST_USER` and `QUILLPOCKET_TEST_PASSWORD` for navigation tests. Set `QUILLPOCKET_DISPOSABLE_DB=1` only with an isolated database to run the workflow test, which creates a temporary account. See [the verification report](PROJECT_REVIEW.md) for test coverage.
 
 ## Deployment
 
@@ -414,7 +414,7 @@ The backend defaults to schema validation and requires MySQL 8 for `JSON_TABLE`.
 
 ## Contributing
 
-Contributions to NoteQuick are welcome! Follow these steps:
+Contributions to QuillPocket are welcome! Follow these steps:
 
 1. **Fork the repository** on GitHub.
 2. **Create a feature branch**:
@@ -446,5 +446,5 @@ Contributions to NoteQuick are welcome! Follow these steps:
 ## Author & Contact
 
 - **Author**: Bhaski47
-- **Repository**: [https://github.com/Bhaski47/NoteQuick](https://github.com/Bhaski47/NoteQuick)
-- **Issues & Feedback**: [GitHub Issues](https://github.com/Bhaski47/NoteQuick/issues)
+- **Repository**: [https://github.com/Bhaski47/QuillPocket](https://github.com/Bhaski47/QuillPocket)
+- **Issues & Feedback**: [GitHub Issues](https://github.com/Bhaski47/QuillPocket/issues)

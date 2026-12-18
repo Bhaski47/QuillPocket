@@ -15,7 +15,7 @@ export const metadata: Metadata = {
     title: siteTitle,
     description: siteDescription,
     url: "/",
-    siteName: "NoteQuick",
+    siteName: "QuillPocket",
     type: "website",
   },
   twitter: { card: "summary_large_image", title: siteTitle, description: siteDescription },
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
 const schema = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
-  name: "NoteQuick",
+  name: "QuillPocket",
   url: siteUrl + "/",
   description: siteDescription,
   applicationCategory: "ProductivityApplication",
@@ -86,9 +86,9 @@ const features = [
     </div>,
   ],
   [
-    "Install NoteQuick",
+    "Install QuillPocket",
     "Take your workspace wherever you go.",
-    "Add NoteQuick to your home screen from a supported browser. Open it with a tap.",
+    "Add QuillPocket to your home screen from a supported browser. Open it with a tap.",
     <div key="mobile" className="flex items-center justify-center gap-4">
       <FiSmartphone size={32} />
       <Logo size={32} />
@@ -104,7 +104,7 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
       />
       <header className={s.bar}>
-        <Link href="/" aria-label="NoteQuick home">
+        <Link href="/" aria-label="QuillPocket home">
           <Logo size={34} />
         </Link>
         <nav aria-label="Main">
@@ -158,7 +158,7 @@ export default function Home() {
         </section>
         <section className={s.cta}>
           <h2>Make room for what matters.</h2>
-          <p>Start organizing your day with NoteQuick.</p>
+          <p>Start organizing your day with QuillPocket.</p>
           <Signup />
         </section>
       </main>
@@ -167,7 +167,7 @@ export default function Home() {
         <nav aria-label="Footer">
           <Links />
         </nav>
-        <small>© {new Date().getFullYear()} NoteQuick</small>
+        <small>© {new Date().getFullYear()} QuillPocket</small>
       </footer>
     </div>
   );

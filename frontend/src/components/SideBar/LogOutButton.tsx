@@ -98,7 +98,7 @@ export default function LogOutButton() {
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-light-textPrimary dark:text-dark-textPrimary">
-                    Log Out of NoteQuick
+                    Log Out of QuillPocket
                   </h3>
                   <p className="text-xs font-normal text-light-textSecondary dark:text-dark-textSecondary">
                     Confirm your sign-out

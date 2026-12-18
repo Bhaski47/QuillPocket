@@ -38,7 +38,7 @@ export default function Logo({
       ? "text-white"
       : "text-[#312D2D] dark:text-white";
 
-  // Primary text color of the application for NoteQuick typography
+  // Primary text color of the application for QuillPocket typography
   const textClass =
     mode === "light"
       ? "text-light-textPrimary"
@@ -46,7 +46,7 @@ export default function Logo({
       ? "text-dark-textPrimary"
       : "text-light-textPrimary dark:text-dark-textPrimary";
 
-  // The NoteQuick Sparkle Document Vector Mark with Amber Gradient Star
+  // The QuillPocket Sparkle Document Vector Mark with Amber Gradient Star
   const LogoIcon = (
     <svg
       width={pixelSize}
@@ -91,14 +91,14 @@ export default function Logo({
       <div
         className={`inline-flex items-center cursor-pointer ${className}`}
         onClick={onClick}
-        title="NoteQuick"
+        title="QuillPocket"
       >
         {LogoIcon}
       </div>
     );
   }
 
-  // Full lockup (Logo Icon + "NoteQuick" Typography in application text color)
+  // Full lockup (Logo Icon + "QuillPocket" Typography in application text color)
   return (
     <div
       className={`inline-flex items-center gap-2.5 select-none ${onClick ? "cursor-pointer" : ""} ${className}`}
@@ -106,7 +106,7 @@ export default function Logo({
     >
       {LogoIcon}
       <span className={`font-extrabold tracking-tight text-xl sm:text-2xl ${textClass} flex items-center`}>
-        NoteQuick
+        QuillPocket
       </span>
     </div>
   );

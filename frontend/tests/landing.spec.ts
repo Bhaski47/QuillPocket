@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { SignJWT } from "jose";
 
-const baseURL = process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000";
+const baseURL = process.env.QUILLPOCKET_TEST_URL ?? "http://127.0.0.1:3000";
 test.use({ baseURL, launchOptions: { executablePath: process.env.CHROMIUM_PATH } });
 
 test("guests can explore a sample workspace and open signup or login", async ({ page }) => {
@@ -38,7 +38,7 @@ test("private routes require login and stale cookies are cleared", async ({ cont
 });
 
 test("verified sessions retain the startup page on home and auth", async ({ context }) => {
-  const secret = process.env.NOTEQUICK_TEST_JWT_SECRET;
+  const secret = process.env.QUILLPOCKET_TEST_JWT_SECRET;
   test.skip(
     !secret || new URL(baseURL).hostname !== "127.0.0.1",
     "Use an isolated local server with a test JWT secret.",
@@ -60,7 +60,7 @@ test("verified sessions retain the startup page on home and auth", async ({ cont
 
 test("the homepage is indexable and the only sitemap entry", async ({ page, request }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("NoteQuick – Notes, Tasks & Calendar in One Place");
+  await expect(page).toHaveTitle("QuillPocket – Notes, Tasks & Calendar in One Place");
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     /^Capture ideas, organize notes/,

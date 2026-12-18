@@ -6,7 +6,7 @@ import { useGeneral } from "@/provider/GeneralProvider";
 
 const rows = [
   {
-    key: "startup", label: "When NoteQuick opens",
+    key: "startup", label: "When QuillPocket opens",
     help: "Choose the default page for this device.",
     options: Object.fromEntries(startupPages.map(({ path, label }) => [path, label])),
   },

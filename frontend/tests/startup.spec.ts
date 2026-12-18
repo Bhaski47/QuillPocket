@@ -2,12 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 test.use({
-  baseURL: process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000",
+  baseURL: process.env.QUILLPOCKET_TEST_URL ?? "http://127.0.0.1:3000",
   launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 });
 
 async function register(page: Page) {
-  test.skip(process.env.NOTEQUICK_DISPOSABLE_DB !== "1", "Requires an isolated test database.");
+  test.skip(process.env.QUILLPOCKET_DISPOSABLE_DB !== "1", "Requires an isolated test database.");
   const username = "qa" + randomUUID().slice(0, 8);
   const data = { username, email: username + "@example.com", password: randomUUID() };
   expect((await page.request.post("/api/authenticate/register", { data })).ok()).toBe(true);
@@ -17,7 +17,7 @@ async function register(page: Page) {
 test("startup is account-specific and preserves PWA shortcuts and deep links", async ({ page, context }) => {
   const account = await register(page);
   const manifest = await (await page.request.get("/manifest.json")).json();
-  const select = page.getByRole("button", { name: "When NoteQuick opens" });
+  const select = page.getByRole("button", { name: "When QuillPocket opens" });
   await page.goto("/settings");
   await expect(page.getByRole("tab", { name: "General" })).toHaveAttribute("aria-selected", "true");
   await expect(select).toHaveText("My Tasks");
@@ -82,12 +82,12 @@ test("standalone launch on a touch screen respects startup and hides install pro
     // Simulate the iOS home screen signal in Chromium.
     await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
     await page.goto("/settings");
-    await page.getByRole("button", { name: "When NoteQuick opens" }).tap();
+    await page.getByRole("button", { name: "When QuillPocket opens" }).tap();
     await page.getByRole("option", { name: "Notes" }).tap();
     await page.goto("/");
     await expect(page).toHaveURL("/notes");
     await page.evaluate(() => window.dispatchEvent(new Event("beforeinstallprompt")));
-    await expect(page.getByText("Install NoteQuick")).toHaveCount(0);
+    await expect(page.getByText("Install QuillPocket")).toHaveCount(0);
     await page.goto("/my-task");
     await page.getByRole("button", { name: "Add New Task" }).tap();
     await page.getByRole("button", { name: "Close task editor" }).tap();

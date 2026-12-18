@@ -1,5 +1,5 @@
-// NoteQuick Service Worker
-const STATIC_CACHE = "notequick-static-v2";
+// QuillPocket Service Worker
+const STATIC_CACHE = "quillpocket-static-v2";
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
@@ -20,7 +20,7 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(keys
-    .filter((key) => key.startsWith("notequick-") && key !== STATIC_CACHE)
+    .filter((key) => (key.startsWith("notequick-") || key.startsWith("quillpocket-")) && key !== STATIC_CACHE)
     .map((key) => caches.delete(key))))
     .then(() => self.clients.claim()));
 });
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (event) => {
 
 // Push notification handling
 self.addEventListener('push', (event) => {
-  let data = { title: 'NoteQuick', body: 'New notification', url: '/' };
+  let data = { title: 'QuillPocket', body: 'New notification', url: '/' };
   if (event.data) {
     try {
       data = event.data.json();
@@ -72,7 +72,7 @@ self.addEventListener('push', (event) => {
   };
 
   event.waitUntil(
-    self.registration.showNotification(data.title || 'NoteQuick', options)
+    self.registration.showNotification(data.title || 'QuillPocket', options)
   );
 });
 

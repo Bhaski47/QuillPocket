@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 test.use({
-  baseURL: process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000",
+  baseURL: process.env.QUILLPOCKET_TEST_URL ?? "http://127.0.0.1:3000",
   launchOptions: { executablePath: process.env.CHROMIUM_PATH },
 });
 const account = () => {
@@ -27,7 +27,7 @@ async function seed(page: Page, title: string, text: string, html?: string) {
 }
 test.beforeEach(async ({ page }) => {
   test.skip(
-    process.env.NOTEQUICK_DISPOSABLE_DB !== "1",
+    process.env.QUILLPOCKET_DISPOSABLE_DB !== "1",
     "Isolated database only",
   );
   expect(

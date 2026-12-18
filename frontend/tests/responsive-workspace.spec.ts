@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 test.use({
-  baseURL: process.env.NOTEQUICK_TEST_URL ?? "http://127.0.0.1:3000",
+  baseURL: process.env.QUILLPOCKET_TEST_URL ?? "http://127.0.0.1:3000",
   launchOptions: { executablePath: process.env.CHROMIUM_PATH },
   hasTouch: true,
   screenshot: "only-on-failure",
@@ -42,7 +42,7 @@ async function seedNote(page: Page, index: number) {
 }
 
 test.beforeEach(async ({ page }) => {
-  test.skip(process.env.NOTEQUICK_DISPOSABLE_DB !== "1", "Requires an isolated test database.");
+  test.skip(process.env.QUILLPOCKET_DISPOSABLE_DB !== "1", "Requires an isolated test database.");
   const username = "ui" + randomUUID().slice(0, 8);
   const response = await page.request.post("/api/authenticate/register", {
     data: { username, password: randomUUID(), email: username + "@example.com" },
