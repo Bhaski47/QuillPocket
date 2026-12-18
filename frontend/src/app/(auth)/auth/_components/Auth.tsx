@@ -146,8 +146,8 @@ export default function Auth() {
     <>
       {switchAuth ? (
         <div className="flex-1 auth-panel flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
-          <main className="w-3/4 sm:w-[80%]">
-            <div className="pt-[25%]">
+          <main className="w-3/4 sm:w-[80%] max-md:my-auto max-md:max-w-sm max-md:shrink-0 max-md:py-8">
+            <div className="md:pt-[25%]">
               <Logo variant="full" size={38} />
             </div>
             <h1 className="text-zinc-900 dark:text-zinc-100 text-3xl font-bold pt-[13%]">
@@ -167,7 +167,7 @@ export default function Auth() {
                 It’s free takes less than a minute.
               </p>
             </div>
-            <form onSubmit={handleSubmit} className="flex flex-col gap-y-4 sm:w-[75%]">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-y-4 md:w-[75%]">
               <BasicTextInput
                 name="username"
                 inputRef={userNameRef}

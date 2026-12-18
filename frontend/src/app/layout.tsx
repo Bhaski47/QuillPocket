@@ -48,35 +48,15 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/favicon.svg",
-        type: "image/svg+xml",
-      },
-      {
-        url: "/logo-light.svg",
-        media: "(prefers-color-scheme: light)",
-        type: "image/svg+xml",
-      },
-      {
-        url: "/logo-dark.svg",
-        media: "(prefers-color-scheme: dark)",
-        type: "image/svg+xml",
-      },
-      {
         url: "/favicon.ico",
         sizes: "any",
       },
       {
-        url: "/icons/icon-192.png",
-        sizes: "192x192",
-        type: "image/png",
-      },
-      {
-        url: "/icons/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
+        url: "/favicon.svg",
+        sizes: "any",
+        type: "image/svg+xml",
       },
     ],
-    shortcut: "/favicon.svg",
     apple: [
       {
         url: "/apple-icon.png",
@@ -100,20 +80,6 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="NoteQuick" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link
-          rel="icon"
-          href="/logo-light.svg"
-          media="(prefers-color-scheme: light)"
-          type="image/svg+xml"
-        />
-        <link
-          rel="icon"
-          href="/logo-dark.svg"
-          media="(prefers-color-scheme: dark)"
-          type="image/svg+xml"
-        />
-        <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="apple-touch-icon" href="/apple-icon.png" />
       </head>
       <body
