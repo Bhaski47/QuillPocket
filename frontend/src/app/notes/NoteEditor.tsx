@@ -403,6 +403,7 @@ export default function NoteEditor({
               suggestions={suggestions}
               disabled={disabled}
               onChange={(tags) => change({ tags })}
+              onSave={() => { if (!disabled && status !== "conflict") void flush(); }}
             />
             <Writing initial={initial} locked={disabled} onChange={change} />
           </div>

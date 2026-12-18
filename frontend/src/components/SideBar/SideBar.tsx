@@ -104,8 +104,6 @@ export default function SideBar() {
               onNavigate={() => setOpen(false)}
               icon={item.icon}
               iconLibrary={item.iconLibrary}
-              selectedClassName="text-white bg-light-buttonActive dark:bg-dark-buttonActive"
-              unSelectedClassName=""
             />
           ))}
         </nav>

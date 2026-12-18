@@ -151,7 +151,7 @@ export default function CheckBox({
 
   return (
     <div className="page-gutter">
-      <div className="relative min-w-0 lg:w-[48%]">
+      <div className="ui-panel relative mt-4 min-w-0 divide-y divide-[var(--ui-line)] overflow-hidden lg:w-[48%]">
         <AnimatePresence initial={false} mode="popLayout">
           {displayedTodos.length > 0 ? (
             displayedTodos.map((item: taskBoxProps, index: number) => {
@@ -217,7 +217,7 @@ export default function CheckBox({
         classNames={{
           backdrop: "bg-black/40 lg:bg-black/15",
           wrapper: "items-end sm:items-end lg:items-start lg:justify-end lg:pt-12 lg:pr-8",
-          base: "m-0 sm:m-0 max-w-none lg:w-[40vw] lg:max-w-xl max-h-[min(90dvh,calc(100dvh-var(--header-inset)))] rounded-t-2xl rounded-b-none lg:rounded-2xl bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary",
+          base: "m-0 sm:m-0 max-w-none lg:w-[40vw] lg:max-w-xl max-h-[min(90dvh,calc(100dvh-var(--header-inset)))] rounded-t-2xl rounded-b-none lg:rounded-2xl bg-white dark:bg-dark-background text-light-textPrimary dark:text-dark-textPrimary",
         }}
         motionProps={{
           onAnimationComplete: (state) => {

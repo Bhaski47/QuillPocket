@@ -425,7 +425,10 @@ test("checked text survives saving and opening an existing note leaves the title
   await card.click();
   await expect(page.getByRole("checkbox")).toBeChecked();
   await expect(page.getByLabel("Note title")).not.toBeFocused();
+  const item = body(page).locator("li p").first();
+  await expect(item).toHaveCSS("text-decoration-line", "line-through");
   await page.getByRole("checkbox").uncheck();
+  await expect(item).toHaveCSS("text-decoration-line", "none");
   await button(page, "Save").click();
   await page.reload();
   await expect(card).toContainText("Finished");
@@ -457,7 +460,7 @@ test("note tags can be renamed across views and toasts follow the theme", async 
   await expect(toast).toBeVisible();
   const light = await toast.evaluate(el => getComputedStyle(el).backgroundColor);
   await page.emulateMedia({ colorScheme: "dark" });
-  await expect(toast).toHaveCSS("background-color", "rgb(24, 24, 27)");
+  await expect(toast).toHaveCSS("background-color", "rgb(43, 44, 50)");
   await page.emulateMedia({ colorScheme: "light" });
   await expect(toast).toHaveCSS("background-color", light);
   await page.goto("/my-task");
@@ -466,4 +469,84 @@ test("note tags can be renamed across views and toasts follow the theme", async 
   await expect(button(page, "#deep work")).toBeVisible();
   await button(page, "Open Catalog").click();
   await expect(button(page, "Remove tag deep work")).toBeVisible();
+});
+
+test("manual strikethrough stays on the selected words after saving", async ({ page }) => {
+  await page.goto("/notes");
+  await button(page, "New Note").click();
+  await page.getByLabel("Note title").fill("Formatting");
+  await body(page).click();
+  await page.keyboard.insertText("Keep ");
+  await button(page, "Strikethrough").click();
+  await page.keyboard.insertText("remove");
+  await button(page, "Strikethrough").click();
+  await page.keyboard.insertText(" keep");
+  await button(page, "Save").click();
+  const card = button(page, "Open Formatting");
+  await expect(card.locator("s")).toHaveText("remove");
+  await page.reload();
+  await expect(card.locator("s")).toHaveText("remove");
+  await card.click();
+  await expect(body(page).locator("s")).toHaveText("remove");
+});
+
+test("editor preserves the workspace background and offers shared tag suggestions", async ({ page }) => {
+  await seed(page, "Tagged", "Text");
+  await page.goto("/notes");
+  await button(page, "New Note").click();
+  const editor = page.getByRole("dialog", { name: "Note editor" });
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await expect(page.locator("html")).toHaveClass(new RegExp(scheme));
+    const background = await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor);
+    await expect(editor).toHaveCSS("background-color", background);
+    await expect(editor.locator(".tools")).toHaveCSS("background-color", background);
+    expect(await editor.evaluate(el => getComputedStyle(el, "::backdrop").backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+  }
+  const input = page.getByRole("combobox", { name: "Add note tag" });
+  await input.fill("wo");
+  await page.getByRole("option", { name: "#work" }).click();
+  await expect(button(page, "Remove tag work")).toBeVisible();
+  await expect(input).toHaveValue("");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await input.fill("ear");
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await expect(button(page, "Remove tag early summer")).toBeVisible();
+  await expect(button(page, "Remove tag ear")).toHaveCount(0);
+  await input.fill("custom");
+  await input.press("Enter");
+  await expect(button(page, "Remove tag custom")).toBeVisible();
+});
+
+test("Notes filters only show tags used in this collection", async ({ page }) => {
+  await seed(page, "Tagged", "Text");
+  await page.goto("/notes");
+  await expect(button(page, "#work")).toBeVisible();
+  await button(page, "Archive").click();
+  await expect(page.getByText("No archived notes")).toBeVisible();
+  await expect(button(page, "#work")).toHaveCount(0);
+  await button(page, "Active").click();
+  await expect(button(page, "#work")).toBeVisible();
+});
+
+test("tag list sorts by usage and stays readable on phones", async ({ page }) => {
+  await seed(page, "Tagged", "Text");
+  await page.goto("/tags");
+  const name = page.getByLabel("Tag name", { exact: true });
+  await name.fill("a".repeat(30));
+  await button(page, "Add Tag").click();
+  const labels = page.locator(".tag-label");
+  await expect(labels.first()).toHaveText("#" + "a".repeat(30));
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await labels.first().evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await button(page, "Sort tags").click();
+  await page.getByText("Most notes", { exact: true }).click();
+  await expect(labels.last()).toHaveText("#" + "a".repeat(30));
+  await page.getByRole("searchbox", { name: "Search tags" }).fill("#work");
+  await expect(labels).toHaveCount(1);
+  await expect(labels.first()).toHaveText("#work");
 });

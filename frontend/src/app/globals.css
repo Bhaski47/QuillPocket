@@ -19,14 +19,41 @@
   outline: none !important;
 }
 
+:root {
+  --ui-surface: theme("colors.white");
+  --ui-line: theme("colors.light.borderPrimary");
+  --ui-muted: theme("colors.zinc.600");
+  --ui-accent: theme("colors.violet.700");
+}
+.dark {
+  --ui-surface: theme("colors.dark.background");
+  --ui-line: theme("colors.dark.borderSecondary");
+  --ui-muted: theme("colors.zinc.300");
+  --ui-accent: theme("colors.violet.300");
+}
+
+:root, .dark {
+  --ui-tint: color-mix(in srgb, var(--ui-accent) 8%, var(--ui-surface));
+  --ui-tint-line: color-mix(in srgb, var(--ui-accent) 22%, transparent);
+  --ui-hover: color-mix(in srgb, var(--ui-accent) 6%, transparent);
+}
+.ui-panel {
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  border-radius: 16px;
+}
+.ui-tint {
+  background: var(--ui-tint);
+  border: 1px solid var(--ui-tint-line);
+}
+
 .auth-panel {
-  --field-bg: theme("colors.light.backgroundColor");
+  --field-bg: var(--ui-surface);
   --field-text: theme("colors.zinc.900");
   background-color: var(--field-bg);
 }
 
 .dark .auth-panel {
-  --field-bg: theme("colors.dark.background");
   --field-text: theme("colors.zinc.100");
 }
 
@@ -77,13 +104,12 @@ html {
   -webkit-user-select: text;
 }
 
-.rbc-today .rbc-button-link>div>h1,
-.rbc-today .rbc-button-link>div>p {
-  color: #2C2C2C;
+.rbc-calendar .rbc-today .rbc-button-link > div > :is(h1, p) {
+  color: var(--ui-accent);
 }
-
-.rbc-today .rbc-button-link>div>div {
-  background-color: #2C2C2C !important;
+.rbc-calendar .rbc-today .rbc-button-link > div > div,
+.rbc-calendar .rbc-current-time-indicator {
+  background-color: var(--ui-accent);
 }
 
 .rbc-event {
@@ -92,24 +118,19 @@ html {
   padding: 2px !important;
 }
 
-.rbc-calendar {
-  --grid-line: theme("colors.light.borderPrimary");
+.rbc-calendar .rbc-time-view {
+  background: var(--ui-surface);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--ui-line);
+  padding: 1px;
+  overflow-y: hidden;
 }
-
-.dark .rbc-calendar {
-  --grid-line: theme("colors.dark.borderSecondary");
+.rbc-calendar .rbc-time-view :is(.rbc-time-header-content, .rbc-time-content, .rbc-timeslot-group, .rbc-time-slot, .rbc-day-slot, .rbc-day-bg),
+.rbc-calendar .rbc-time-content > * + * > * {
+  border-color: var(--ui-line);
 }
-
-.rbc-calendar .rbc-time-view :is(.rbc-time-header-content, .rbc-time-content, .rbc-timeslot-group, .rbc-time-slot, .rbc-day-slot, .rbc-day-bg) {
-  border-color: var(--grid-line);
-}
-
-.dark .rbc-calendar .rbc-today {
-  background-color: theme("colors.dark.backgroundHover");
-}
-
-.dark .rbc-today .rbc-button-link > div > :is(h1, p) {
-  color: theme("colors.dark.textPrimary");
+.rbc-calendar .rbc-today {
+  background-color: var(--ui-tint);
 }
 
 /* Nuclear option - remove all default content */
@@ -437,9 +458,12 @@ td.rdtYear:hover {
     @apply px-4 sm:px-8;
   }
   .search-surface {
-    @apply h-11 rounded-xl border border-light-borderPrimary bg-white shadow-sm dark:border-dark-borderSecondary dark:bg-dark-background;
+    @apply h-11 rounded-xl;
+    border: 1px solid var(--ui-line);
+    background: var(--ui-surface);
     transition: border-color 150ms, box-shadow 150ms;
   }
+  .search-surface input::placeholder { color: var(--ui-muted); }
   .search-surface:focus-within {
     border-color: var(--action-color);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--action-color) 20%, transparent);
@@ -464,21 +488,17 @@ td.rdtYear:hover {
   --nav-height: calc(61px + var(--header-inset));
   --loader-top: var(--safe-top);
   --progress: #5844dc;
-  --segment-track: #eaeaec;
-  --segment-fill: white;
-  --segment-shadow: 0 1px 3px rgb(0 0 0 / 12%);
-  --segment-text: theme("colors.zinc.800");
+  --segment-track: var(--ui-surface);
+  --segment-fill: var(--ui-tint);
+  --segment-shadow: inset 0 0 0 1px var(--ui-tint-line);
+  --segment-text: var(--ui-accent);
   --segment-muted: theme("colors.zinc.600");
   --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
   --action-color: theme("colors.light.buttonPrimary");
 }
 .dark {
   --progress: #ad9aff;
-  --segment-track: #27272a;
-  --segment-fill: #45454d;
-  --segment-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%);
-  --segment-text: theme("colors.zinc.100");
-  --segment-muted: #b4b4bd;
+  --segment-muted: var(--ui-muted);
   --action-color: theme("colors.dark.buttonPrimary");
 }
 
@@ -540,7 +560,7 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
 }
 .app-topbar,
 .app-sidebar {
-  @apply bg-light-backgroundColor dark:bg-dark-backgroundColor;
+  background: var(--ui-surface);
 }
 .app-topbar {
   position: sticky;
@@ -585,6 +605,16 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
   margin-bottom: 10px;
   font-size: 1.0625rem;
   line-height: 1.25;
+}
+.app-nav-button[aria-current="page"] {
+  color: var(--ui-accent);
+  background: var(--ui-tint);
+  border-color: var(--ui-tint-line);
+}
+@media (hover: hover) {
+  .app-nav-button:not([aria-current]):hover, .task-row:hover {
+    background: var(--ui-hover);
+  }
 }
 .app-nav-button svg {
   flex: none;
@@ -713,6 +743,7 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
   padding: 3px;
   border-radius: 12px;
   background: var(--segment-track);
+  box-shadow: inset 0 0 0 1px var(--ui-line);
 }
 .segment-indicator {
   position: absolute;
@@ -789,7 +820,7 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
   gap: 6px;
 }
 .tag-filters :is(button, select) {
-  background: rgb(113 113 122 / 9%);
+  background: var(--ui-surface);
   max-width: 180px;
   min-width: 0;
   overflow: hidden;
@@ -890,7 +921,7 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
 
 /* Toast portals inherit the active theme from the document. */
 .app-toast {
-  --toast-surface: theme("colors.light.backgroundProfileCard");
+  --toast-surface: var(--ui-surface);
   --toast-text: theme("colors.light.textPrimary");
   --toast-muted: theme("colors.zinc.600");
   --toast-edge: theme("colors.light.borderPrimary");

@@ -26,25 +26,7 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
 
         // Only send offsets into the plain-text excerpt. Never render stored HTML on cards.
         default List<int[]> getCheckedRanges() {
-            String html = getChecklistHtml();
-            if (html == null || !html.contains("data-checked=\"true\"")) return List.of();
-            String body = getBody();
-            List<int[]> ranges = new java.util.ArrayList<>();
-            int cursor = 0;
-            for (var block : org.jsoup.Jsoup.parseBodyFragment(html).select("p,h1,h2,h3,pre")) {
-                String text = block.wholeText();
-                if (text.isEmpty()) continue;
-                while (cursor < body.length() && body.charAt(cursor) == '\n') cursor++;
-                if (cursor >= body.length()) break;
-                int end = Math.min(body.length(), cursor + text.length());
-                if (!body.regionMatches(cursor, text, 0, end - cursor)) break;
-                var item = block.closest("li");
-                if (item != null && "true".equals(item.attr("data-checked"))) {
-                    ranges.add(new int[]{cursor, end});
-                }
-                cursor = end;
-            }
-            return ranges;
+            return com.quillpocket.backend.utils.NotePreview.strikes(getBody(), getChecklistHtml());
         }
         boolean isPinned();
         String getColor();
@@ -66,6 +48,12 @@ public interface NoteRepository extends JpaRepository<Note, UUID> {
 
     @Query("select n.tagIndex from Note n where n.userId = :owner and n.tagIndex is not null and n.tagIndex <> ''")
     List<String> tagIndexes(String owner);
+
+    @Query("""
+        select distinct n.tagIndex from Note n
+        where n.userId = :owner and n.collection = :collection and n.tagIndex <> ''
+        """)
+    List<String> collectionTagIndexes(String owner, String collection);
 
     @Query("select n from Note n where n.userId = :owner and n.tagIndex is not null and n.tagIndex <> ''")
     List<Note> taggedNotes(String owner);

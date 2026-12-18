@@ -60,7 +60,12 @@ export function createNotesApi(
     signal: AbortSignal,
   ) {
     const response = await client.post<{
-      data: { items: Preview[]; more: boolean; tags: string[] | null };
+      data: {
+        items: Preview[];
+        more: boolean;
+        tags: string[] | null;
+        suggestions: string[] | null;
+      };
     }>("/api/notes/search", params, { signal });
     return response.data.data;
   }

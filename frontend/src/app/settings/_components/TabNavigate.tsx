@@ -37,7 +37,7 @@ export default function TabNavigate({ userDetails }: TabNavigateProps) {
           <Tab key="Account" title="Account" />
         </Tabs>
       </div>
-      <section key={activeKey} className="settings-panel">
+      <section key={activeKey} className="settings-panel ui-panel mx-4 my-5 max-w-4xl sm:mx-8">
         {activeKey === "General" && (
           <GeneralContent />
         )}

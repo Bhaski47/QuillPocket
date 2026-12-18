@@ -40,8 +40,13 @@ test("task filters, failed saves, profile privacy and offline logout", async ({ 
   await task("First").click();
   await expect(page.getByText("Update failed", { exact: true }).first()).toBeVisible();
   await expect(task("First")).not.toBeChecked();
+  const label = page.locator("label").getByText("First", { exact: true });
+  const strikeWidth = () => label.evaluate(el => parseFloat(getComputedStyle(el, "::before").width));
+  await expect.poll(strikeWidth).toBe(0);
   await task("First").click();
   await expect(task("First")).toBeChecked();
+  await expect(label).toHaveCSS("display", "flex");
+  await expect.poll(strikeWidth).toBeGreaterThan(0);
   await page.getByRole("button", { name: /^Pending/ }).click();
   await add("Second");
   await expect(task("Second")).toBeAttached();
@@ -55,6 +60,7 @@ test("task filters, failed saves, profile privacy and offline logout", async ({ 
   await expect(task("First")).toBeChecked();
   await page.reload();
   await expect(task("First")).toBeChecked();
+  await expect.poll(strikeWidth).toBeGreaterThan(0);
 
   await page.getByRole("button", { name: /^Pending/ }).click();
   await button("Edit Second").click();

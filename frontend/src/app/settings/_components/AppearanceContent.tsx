@@ -30,10 +30,10 @@ export default function AppearanceContent() {
               setTheme(selectedTheme);
             }}
           >
-            <Radio color="danger" value="system">
+            <Radio color="secondary" value="system">
               System Preference
             </Radio>
-            <Radio color="success" value="light">
+            <Radio color="secondary" value="light">
               Light Mode
             </Radio>
             <Radio color="secondary" value="dark">

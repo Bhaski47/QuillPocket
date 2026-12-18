@@ -42,7 +42,8 @@ public class NoteService {
     public record Search(@NotNull Collection collection, @NotNull Order sort, @Min(0) @Max(1000000) int page,
                          @NotNull @Size(max=255) String term, @NotNull @Size(max=128) String tag,
                          boolean includeTags) {}
-    public record Results(List<NoteRepository.Preview> items, boolean more, List<String> tags) {}
+    public record Results(List<NoteRepository.Preview> items, boolean more, List<String> tags,
+                          List<String> suggestions) {}
     public static class Conflict extends RuntimeException {}
 
     public List<Note> list(String userId) {
@@ -64,8 +65,13 @@ public class NoteService {
         var collection = search.collection().name();
         var slice = notes.browse(userId, collection, search.term().strip().replaceFirst("^#", "").toLowerCase(Locale.ROOT),
                 TagCatalog.normalize(search.tag()), page);
-        var tags = search.includeTags() ? catalog.suggestions(userId) : null;
-        return new Results(slice.getContent(), slice.hasNext(), tags);
+        // Filters span every page of this collection. The picker can also attach
+        // tags from tasks and other collections, even before their first use here.
+        var tags = search.includeTags() ? notes.collectionTagIndexes(userId, collection).stream()
+                .flatMap(String::lines).map(TagCatalog::normalize).filter(t -> !t.isEmpty())
+                .distinct().sorted().toList() : null;
+        return new Results(slice.getContent(), slice.hasNext(), tags,
+                search.includeTags() ? catalog.suggestions(userId) : null);
     }
 
     @Transactional

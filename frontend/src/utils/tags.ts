@@ -4,7 +4,9 @@ export function normalizeTag(value: string) {
 
 // Inline tags predate catalog IDs. Use the canonical name on every surface.
 export function tagColor(value: string) {
-  let hue = 0;
-  for (const char of normalizeTag(value)) hue = (hue * 31 + char.charCodeAt(0)) % 360;
-  return { color: `light-dark(hsl(${hue} 68% 30%), hsl(${hue} 76% 79%))` };
+  const palette = [205, 36, 234, 342, 167, 263];
+  let hash = 0;
+  for (const char of normalizeTag(value)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  const hue = palette[hash % palette.length];
+  return { color: `light-dark(hsl(${hue} 64% 27%), hsl(${hue} 76% 79%))` };
 }

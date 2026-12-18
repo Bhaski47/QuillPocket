@@ -14,7 +14,7 @@ function AddNewTask() {
   return (
     <button
       type="button"
-      className="flex min-h-11 w-full items-center gap-3 rounded-lg px-2 font-semibold transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+      className="ui-tint flex min-h-12 w-full items-center gap-3 rounded-xl px-4 font-semibold text-[var(--ui-accent)] transition-colors hover:border-current"
       onClick={() => {
         const nowTime = now(getLocalTimeZone());
         const nowDt = new CalendarDateTime(

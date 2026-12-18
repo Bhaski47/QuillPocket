@@ -24,28 +24,28 @@ export default {
           foreground: "var(--foreground)",
 
           textPrimary: "#333232",
-          textSecondary: "#8C8C8C",
+          textSecondary: "#62626D",
           textError: "#D92D20",
           textMuted: "#ACACAC",
 
           borderPrimary: "#E0E0E0",
           borderSecondary: "#D0D0D0",
-          borderDivider: "#CCCCCC",
+          borderDivider: "#E0E0E0",
 
           backgroundColor: "#F5F5F7",
           backgroundHover: "#a1a1aa",
           backgroundProfileCard: "#FAFAFA",
 
-          buttonPrimary: "#6457F9",
+          buttonPrimary: "#6D40D9",
           buttonActive: "#2C2C2C",
           buttonHover: "#424242",
 
           footerBg: "#000000",
           iconPrimary: "#333232",
-          iconMuted: "#8C8C8C",
+          iconMuted: "#62626D",
         },
         dark: {
-          background: "#18181B", // Slightly lighter black for better contrast
+          background: "#2B2C32", // Workspace mixed with 5% white
           foreground: "#1F1F22", // Dark gray foreground to soften harsh contrast
 
           textPrimary: "#EDEDED", // Softer off-white for better readability
@@ -54,13 +54,13 @@ export default {
           textMuted: "#9E9E9E", // Medium gray for subtle text elements
 
           borderPrimary: "#2E2E32", // Modern soft-dark borders
-          borderSecondary: "#424242", // Slightly lighter border for depth
-          borderDivider: "#505050", // More contrast in dividers for clear sections
+          borderSecondary: "#3F4045", // Workspace mixed with 14% white
+          borderDivider: "#3F4045", // More contrast in dividers for clear sections
 
           backgroundColor: "#202127", // Deep dark blue-gray for a premium look
           backgroundHover: "#2A2A2E", // Hover effect with a rich dark tone
 
-          buttonPrimary: "#8B5CF6", // A fresh, modern violet
+          buttonPrimary: "#7944DE", // Violet with contrast for white button labels
           buttonActive: "#6D28D9", // Darker violet for active states
           buttonHover: "#7C3AED", // Bright hover effect for a sleek look
 

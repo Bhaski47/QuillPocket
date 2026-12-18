@@ -106,7 +106,12 @@ test("standalone sign-in uses autofilled credentials and persists through relaun
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
-  await page.goto("/auth");
+  const manifest = await (await page.request.get("/manifest.json")).json();
+  expect(manifest.id).toBe("/");
+  await page.goto(manifest.start_url);
+  await expect(page).toHaveURL("/auth");
+  await page.goto("/");
+  await expect(page).toHaveURL("/auth");
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await page.waitForLoadState("networkidle");
@@ -120,7 +125,7 @@ test("standalone sign-in uses autofilled credentials and persists through relaun
   await page.getByRole("button", { name: "Login Now" }).click();
   await expect(page).toHaveURL("/my-task");
   const reopened = await context.newPage();
-  await reopened.goto("/");
+  await reopened.goto(manifest.start_url);
   await expect(reopened).toHaveURL("/my-task");
   await reopened.request.post("/api/logout");
   await reopened.goto("/my-task");

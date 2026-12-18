@@ -1,24 +1,21 @@
 .notes-app,
 .note-menu {
-  --sheet: #fff;
-  --edge: theme("colors.light.borderPrimary");
-  --muted: #595965;
-  --accent: #5b48d8;
-  --wash: #ece9ff;
+  --sheet: var(--ui-surface);
+  --edge: var(--ui-line);
+  --muted: var(--ui-muted);
+  --accent: var(--ui-accent);
+  --wash: var(--ui-tint);
   --danger: #bf2348;
   --hover: rgb(110 110 150 / 0.1);
 }
 .notes-app {
+  --workspace: theme("colors.light.backgroundColor");
   max-width: 1320px;
   font-size: theme("fontSize.sm");
   scrollbar-color: var(--muted) transparent;
 }
 .dark :is(.notes-app, .note-menu) {
-  --sheet: theme("colors.dark.background");
-  --edge: theme("colors.dark.borderSecondary");
-  --muted: theme("colors.dark.textSecondary");
-  --accent: #b4a8ff;
-  --wash: #35304f;
+  --workspace: theme("colors.dark.backgroundColor");
   --danger: #ff91ab;
   color-scheme: dark;
 }
@@ -106,7 +103,7 @@
   color: inherit;
   height: 100%;
 }
-.notes-app .search-surface input:focus-visible {
+.notes-app :is(.search-surface, .note-tags) input:focus-visible {
   outline: none !important;
 }
 .notes-app select option {
@@ -172,12 +169,16 @@
 .note-cards article,
 .palette span,
 .note-editor {
-  background: color-mix(in srgb, var(--tint, var(--sheet)) 13%, var(--sheet));
+  --note-surface: color-mix(in srgb, var(--tint, var(--sheet)) 13%, var(--sheet));
+  background: var(--note-surface);
+}
+.note-editor:is(:not([data-color]), [data-color="default"], [data-color=""]) {
+  --note-surface: var(--workspace);
 }
 .note-cards article {
   position: relative;
   min-width: 0;
-  border-radius: 13px;
+  border-radius: 16px;
   border: 1px solid var(--edge);
   transition: border-color 0.16s;
 }
@@ -319,7 +320,7 @@
   background: var(--sheet);
   color: inherit;
   border: 1px solid var(--edge);
-  border-radius: 13px;
+  border-radius: 16px;
   box-shadow: 0 10px 40px #08082224;
   padding: 7px;
 }
@@ -384,11 +385,16 @@ body:has(.note-editor[open]) {
   z-index: 35;
   display: grid;
   place-items: center;
-  background: var(--sheet);
   color: var(--progress);
+}
+.notes-app:has(.editor-loading) button:disabled {
+  opacity: 1;
 }
 .notes-app dialog::backdrop {
   background: #08091c66;
+}
+.notes-app .note-editor::backdrop {
+  background: transparent;
 }
 .note-editor {
   color: inherit;
@@ -400,7 +406,7 @@ body:has(.note-editor[open]) {
   inset: var(--offset, 0px) 0 calc(100% - var(--offset, 0px) - var(--viewport, 100dvh));
   max-height: var(--viewport, 100dvh);
   max-width: none;
-  box-shadow: 0 16px 80px #0003;
+  box-shadow: 0 0 0 1px var(--edge), 0 8px 24px #0002;
   overflow: hidden;
 }
 .note-editor.wide {
@@ -463,7 +469,7 @@ body:has(.note-editor[open]) {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--sheet);
+  background: var(--note-surface);
   padding: 4px;
   border: 1px solid var(--edge);
   border-radius: 12px;

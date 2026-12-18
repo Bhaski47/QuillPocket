@@ -244,7 +244,7 @@ export default function TaskBox({
         classNames={{
           input: "text-base",
           inputWrapper:
-            "[&:after]:dark:bg-white border-b dark:border-b-white/60",
+            "[&:after]:dark:bg-violet-300 border-b border-[var(--ui-line)]",
         }}
         onChange={(e) =>
           setTaskData((prev) => ({ ...prev, title: e.target.value }))
@@ -402,7 +402,7 @@ export default function TaskBox({
   );
 
   const actionButtons = (
-    <div className="sticky bottom-0 bg-light-backgroundColor dark:bg-dark-backgroundColor pt-3 pb-2 border-t border-borderDivider z-20 flex gap-4 w-full mt-auto">
+    <div className="sticky bottom-0 bg-white dark:bg-dark-background pt-3 pb-2 border-t border-[var(--ui-line)] z-20 flex gap-4 w-full mt-auto">
       <Button
         color="default"
         variant="bordered"

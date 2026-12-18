@@ -1,10 +1,9 @@
 // QuillPocket Service Worker
-const STATIC_CACHE = "quillpocket-static-v3";
+const STATIC_CACHE = "quillpocket-static-v4";
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_ASSETS = [
   OFFLINE_URL,
-  '/manifest.json',
   '/favicon.svg',
   '/logo.png',
   '/icons/icon-192.png',

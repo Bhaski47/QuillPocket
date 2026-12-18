@@ -58,7 +58,7 @@ export default function GeneralContent() {
     if (save({ [key]: value })) setSaved({ key });
   }
   return (
-    <section aria-label="General settings" className="max-w-3xl divide-y divide-light-borderPrimary dark:divide-dark-borderSecondary mx-4 sm:mx-8">
+    <section aria-label="General settings" className="divide-y divide-light-borderPrimary dark:divide-dark-borderSecondary mx-4 sm:mx-8">
       {rows.map(row => (
         <div key={row.key} className={`flex gap-3 py-5 md:items-center md:justify-between md:gap-6 ${
           "options" in row ? "flex-col md:flex-row" : "items-center justify-between"
@@ -80,7 +80,8 @@ export default function GeneralContent() {
               aria-describedby={row.key + "-help"}
               className="md:w-48 md:shrink-0"
               variant="bordered"
-              radius="sm"
+              radius="md"
+              classNames={{ trigger: "min-h-11 border border-[var(--ui-line)] bg-light-backgroundColor shadow-none dark:bg-dark-backgroundColor" }}
               popoverProps={{ disableAnimation: true, shouldCloseOnScroll: false, shouldBlockScroll: true }}
               disallowEmptySelection
               selectedKeys={[prefs[row.key]]}

@@ -99,6 +99,12 @@ const features = [
 export default function Home() {
   return (
     <div className={s.page}>
+      {/* Existing installations may still launch the old root URL. */}
+      <script dangerouslySetInnerHTML={{ __html: `
+        if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) {
+          location.replace("/auth");
+        }
+      ` }} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}

@@ -1,24 +1,18 @@
 .page {
-  --paper: #fff;
-  --ink: #1b1a28;
-  --muted: #606171;
-  --line: #e7e6ee;
-  --soft: #f8f8fc;
-  --purple: #5c4dec;
-  --tint: #eeebff;
-  --glow: #e6e2ff;
+  --paper: var(--ui-surface);
+  --ink: theme("colors.light.textPrimary");
+  --muted: var(--ui-muted);
+  --line: var(--ui-line);
+  --soft: theme("colors.light.backgroundColor");
+  --purple: var(--ui-accent);
+  --tint: var(--ui-tint);
+  --glow: color-mix(in srgb, var(--ui-accent) 16%, var(--paper));
   background: var(--paper);
   color: var(--ink);
 }
 :global(.dark) .page {
-  --paper: #17171e;
-  --ink: #faf9ff;
-  --muted: #c0bfd0;
-  --line: #373641;
-  --soft: #202029;
-  --purple: #ada6ff;
-  --tint: #332f53;
-  --glow: #332d63;
+  --ink: theme("colors.dark.textPrimary");
+  --soft: theme("colors.dark.backgroundColor");
 }
 .page :is(a,button,input):focus-visible { outline: 3px solid var(--purple) !important; outline-offset: 4px; }
 .bar, .bar nav, .bar > div, .actions, .primary, .actions a, .rail button, .row, .tag, .details {
@@ -32,7 +26,7 @@
 .bar > a { display: flex; }
 .bar a:hover { color: var(--purple); }
 .primary, .actions a { justify-content: center; font-weight: 700; border-radius: 12px; padding: 0 24px; height: 54px; transition: transform .18s, background .18s; }
-.primary { background: #6051ed; color: white; box-shadow: inset 0 1px 1px #ffffff42, 0 4px 10px #5c4dec24; }
+.primary { background: var(--action-color); color: white; box-shadow: inset 0 1px 1px #ffffff42, 0 4px 10px #5c4dec24; }
 .primary:hover, .bar .primary:hover { background: #5040db; color: white; transform: translateY(-2px); }
 .bar .primary { height: 43px; padding: 0 18px; border-radius: 10px; }
 .bar .primary svg { display: none; }

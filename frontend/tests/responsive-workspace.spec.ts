@@ -67,7 +67,7 @@ test("responsive shell, theme states and Notes action placement", async ({ page 
   })).ok()).toBe(true);
 
   for (const colorScheme of ["light", "dark"] as const) {
-    const color = colorScheme === "light" ? "rgb(39, 39, 42)" : "rgb(244, 244, 245)";
+    const color = colorScheme === "light" ? "rgb(109, 40, 217)" : "rgb(196, 181, 253)";
     await page.emulateMedia({ colorScheme });
     for (const width of widths) {
       await page.setViewportSize({ width, height: 760 });
@@ -130,7 +130,7 @@ test("responsive shell, theme states and Notes action placement", async ({ page 
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/notes");
   await button(page, "Trash").tap();
-  await expect(button(page, "Trash")).toHaveCSS("color", "rgb(244, 244, 245)");
+  await expect(button(page, "Trash")).toHaveCSS("color", "rgb(196, 181, 253)");
   await button(page, "Actions for Project note 0").tap();
   await contained(page.locator(".note-menu"));
   await expect(button(page, "Delete permanently")).toBeVisible();
@@ -296,7 +296,9 @@ test("rapid switches leave each indicator aligned with the selected segment", as
         for (const index of [1, 0, (await buttons.count()) - 1]) await buttons.nth(index).tap();
         await expect(buttons.last()).toHaveAttribute("aria-pressed", "true");
         const indicator = group.locator(".segment-indicator");
-        await expect(indicator).toHaveCSS("background-color", "rgb(69, 69, 77)");
+        const selectedTint = await page.locator('.app-nav-button[aria-current="page"]').evaluate(el => getComputedStyle(el).backgroundColor);
+        expect(selectedTint).not.toBe("rgba(0, 0, 0, 0)");
+        await expect(indicator).toHaveCSS("background-color", selectedTint);
         await expect.poll(async () => {
           const selected = (await buttons.last().boundingBox())!;
           const fill = (await indicator.boundingBox())!;

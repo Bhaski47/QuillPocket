@@ -86,7 +86,7 @@ export default function AccountContent({ userDetails }: TabNavigateProps) {
 
   return (
     <main className="flex flex-col w-full sm:w-full overflow-hidden">
-      <div className="w-2/3 py-8 px-4 sm:px-8">
+      <div className="w-full max-w-xl py-8 px-4 sm:px-8">
         <div className="flex flex-col sm:flex-row gap-x-24 gap-y-12 sm:pt-0">
           <InputButton placeholder="Email" value={userDetails.email} disabled />
         </div>

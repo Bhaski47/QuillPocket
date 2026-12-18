@@ -9,8 +9,6 @@ export type NavigateButtonProps = {
   path: string;
   icon?: string;
   iconLibrary?: string;
-  selectedClassName: string | undefined;
-  unSelectedClassName: string | undefined;
   onNavigate?: () => void;
 };
 

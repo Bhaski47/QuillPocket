@@ -16,8 +16,6 @@ export default function NavigateButton({
   path,
   icon,
   iconLibrary,
-  unSelectedClassName,
-  selectedClassName,
   onNavigate
 }: NavigateButtonProps) {
   const router = useRouter();
@@ -38,11 +36,7 @@ export default function NavigateButton({
       type="button"
       aria-current={isSettings ? "page" : undefined}
       onClick={handleClick}
-      className={`app-nav-button flex min-h-11 w-full items-center rounded-lg font-semibold text-left
-    border border-light-borderPrimary dark:border-dark-borderPrimary
-    hover:bg-light-buttonHover dark:hover:bg-dark-buttonHover hover:text-white transition-colors duration-150
-    ${isSettings ? selectedClassName : unSelectedClassName}
-  `}
+      className="app-nav-button flex min-h-11 w-full items-center rounded-xl border border-transparent text-left font-semibold transition-colors duration-150"
     >
       {Icon && <Icon size={20} />}
       <span>{name}</span>

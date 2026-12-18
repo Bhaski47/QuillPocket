@@ -53,7 +53,7 @@ export default function LogOutButton() {
         color="danger"
         className="w-full my-3 py-5 text-base rounded-lg flex self-start justify-start"
         startContent={<MdOutlineLogout size={22} />}
-        variant="bordered"
+        variant="light"
         onPress={onOpen}
       >
         <p className="text-textPrimary font-bold">Log Out</p>

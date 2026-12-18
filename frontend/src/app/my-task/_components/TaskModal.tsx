@@ -145,9 +145,9 @@ function TaskModal({
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.95, opacity: 0 }}
           transition={{ duration: 0.3, ease: "easeInOut" }}
-          className="bg-white dark:bg-[#18181b] w-full max-w-lg rounded-xl shadow-lg p-6 max-h-[90vh] flex flex-col"
+          className="bg-white dark:bg-dark-background w-full max-w-lg rounded-xl shadow-lg p-6 max-h-[90vh] flex flex-col"
         >
-          <div className="flex justify-between items-center border-b border-borderDivider pb-3 flex-shrink-0">
+          <div className="flex justify-between items-center border-b border-[var(--ui-line)] pb-3 flex-shrink-0">
             <h2 className="text-xl font-semibold text-gray-800 dark:text-white">
               Task Details
             </h2>
@@ -286,7 +286,7 @@ function TaskModal({
           </main>
 
           {/* Sticky Action Buttons */}
-          <div className="sticky bottom-0 bg-white dark:bg-[#18181b] pt-3 pb-1 border-t border-borderDivider z-20 flex gap-4 w-full flex-shrink-0 mt-auto">
+          <div className="sticky bottom-0 bg-white dark:bg-dark-background pt-3 pb-1 border-t border-[var(--ui-line)] z-20 flex gap-4 w-full flex-shrink-0 mt-auto">
             <Button
               color="default"
               variant="bordered"

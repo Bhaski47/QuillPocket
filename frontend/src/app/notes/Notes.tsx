@@ -229,6 +229,7 @@ export default function Notes({
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [tags, setTags] = useState<string[]>([]);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
   const [tagsReady, setTagsReady] = useState(false);
   const [items, setItems] = useState<Preview[]>([]);
   const [page, setPage] = useState(0);
@@ -290,6 +291,7 @@ export default function Notes({
           if (controller.signal.aborted) return;
           if (result.tags) {
             setTags(result.tags);
+            setSuggestions(result.suggestions ?? result.tags);
             setTagsReady(true);
             loaded.current = key;
             if (tag && !result.tags.includes(tag)) setTag("");
@@ -500,7 +502,7 @@ export default function Notes({
           initial={editor}
           focusTags={focusTags}
           autosave={autosave}
-          suggestions={tags}
+          suggestions={suggestions}
           onSaved={(saved) => {
             // Don't leave a stale revision actionable between closing and the new page arriving.
             setItems((list) =>
@@ -511,6 +513,7 @@ export default function Notes({
                       revision: saved.revision,
                       title: saved.title,
                       body: saved.body.slice(0, 280),
+                      checkedRanges: saved.checkedRanges,
                       color: saved.color,
                       pinned: saved.pinned,
                       tags: saved.tags,

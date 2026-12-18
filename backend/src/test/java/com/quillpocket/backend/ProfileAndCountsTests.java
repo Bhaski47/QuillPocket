@@ -102,7 +102,8 @@ class ProfileAndCountsTests {
         todos.addTodo(token, task);
         var search = new NoteService.Search(NoteService.Collection.ACTIVE, NoteService.Order.TITLE, 0, "", "", true);
         var results = notes.search(owner, search);
-        assertEquals(List.of("home office", "office"), results.tags());
+        assertEquals(List.of("home office"), results.tags());
+        assertEquals(List.of("home office", "office"), results.suggestions());
         assertTrue(notes.search(UUID.randomUUID().toString(), search).tags().isEmpty());
         var card = mapper.valueToTree(results.items().getFirst());
         assertEquals("[[0,4]]", card.get("checkedRanges").toString());
@@ -115,7 +116,8 @@ class ProfileAndCountsTests {
         assertEquals(List.of("work", "office"), todos.getTodo(token, "ALL", null).getFirst().getTags());
         tags.deleteTag(token, tag.getTagId());
         assertTrue(notes.get(owner, id).getTags().isEmpty());
-        assertEquals(List.of("office"), notes.search(owner, search).tags());
+        assertTrue(notes.search(owner, search).tags().isEmpty());
+        assertEquals(List.of("office"), notes.search(owner, search).suggestions());
     }
 
     @Test

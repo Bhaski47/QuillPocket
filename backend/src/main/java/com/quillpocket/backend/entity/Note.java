@@ -82,6 +82,10 @@ public class Note {
         if (createdAt == null) createdAt = updatedAt;
     }
 
+    public List<int[]> getCheckedRanges() {
+        return com.quillpocket.backend.utils.NotePreview.strikes(body, html);
+    }
+
     public void indexLegacyNote() {
         if (createdAt == null) createdAt = updatedAt;
         tagIndex = String.join("\n", getTags());

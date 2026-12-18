@@ -4,7 +4,10 @@ import { useGeneral } from "@/provider/GeneralProvider";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   Button,
-  Chip,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownTrigger,
   Input,
   Modal,
   ModalBody,
@@ -13,7 +16,7 @@ import {
   ModalHeader,
   useDisclosure,
 } from "@heroui/react";
-import { SearchField, SortField } from "@/components/FilterControls";
+import { SearchField } from "@/components/FilterControls";
 import { Tag, User } from "@/types";
 import { useTodoStore } from "@/store/useTodoStore";
 import { useUserStore } from "@/store/useUserStore";
@@ -21,8 +24,16 @@ import { onCreateTag } from "@/actions/onCreateTag";
 import { onDeleteTag } from "@/actions/onDeleteTag";
 import { toast } from "@/utils/toast";
 import { normalizeTag, tagColor } from "@/utils/tags";
-import { LuPencil, LuPlus, LuSearch, LuTag, LuTrash2 } from "react-icons/lu";
+import { LuArrowUpDown, LuCheck, LuChevronDown, LuHash, LuPencil, LuPlus, LuSearch, LuTrash2 } from "react-icons/lu";
+import { overlayContent, overlayOption } from "@/components/OverlayStyles";
 import { IoPricetagsOutline } from "react-icons/io5";
+import "./tags.css";
+
+const sortOptions = [
+  { key: "name", label: "Name A–Z" },
+  { key: "count", label: "Most tasks" },
+  { key: "notes", label: "Most notes" },
+];
 
 export default function TagsClient({
   initialTags,
@@ -69,9 +80,10 @@ export default function TagsClient({
   }, [initialTags, setTags]);
 
   const filteredTags = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeTag(searchQuery);
     return tags.filter(t => t.name.toLowerCase().includes(q)).sort((a, b) => {
       if (order === "count" && a.todoCount !== b.todoCount) return b.todoCount - a.todoCount;
+      if (order === "notes" && (a.noteCount ?? 0) !== (b.noteCount ?? 0)) return (b.noteCount ?? 0) - (a.noteCount ?? 0);
       return a.name.localeCompare(b.name);
     });
   }, [tags, searchQuery, order]);
@@ -170,123 +182,106 @@ export default function TagsClient({
   };
 
   return (
-    <div className="w-full min-h-dvh flex-1 page-gutter py-8 bg-light-backgroundColor dark:bg-dark-backgroundColor">
-      <div className="max-w-4xl w-full">
-        {/* Page Title */}
-        <div className="pb-4">
-          <h1 className="page-title">
-            TAGS
-          </h1>
-          <p className="text-sm text-light-textSecondary dark:text-dark-textSecondary mt-1">
-            Organize and manage tags. Deleting a tag automatically removes it from
-            all associated notes and tasks.
-          </p>
-        </div>
+    <div className="page-gutter py-8">
+      <div className="tag-manager max-w-4xl">
+        <h1 className="page-title">TAGS</h1>
+        <p className="mt-1 text-sm text-zinc-600 dark:text-dark-textSecondary">
+          Organize your notes and tasks with shared tags.
+        </p>
 
-        {/* Create Tag Card */}
-        <div className="bg-white dark:bg-dark-background border border-light-borderPrimary dark:border-dark-borderSecondary rounded-xl p-5 shadow-sm mb-6">
-          <h2 className="text-lg font-bold text-light-textPrimary dark:text-dark-textPrimary mb-3 flex items-center gap-2">
-            <LuTag className="text-light-buttonPrimary dark:text-dark-buttonPrimary" />
-            {editing ? "Rename #" + editing.name : "Create New Tag"}
-          </h2>
-          <form
-            onSubmit={handleCreateTag}
-            className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center"
-          >
+        <form className="tag-compose ui-tint" onSubmit={handleCreateTag}>
+          <label htmlFor="tag-name" className="block font-semibold [overflow-wrap:anywhere]">
+            {editing ? "Rename #" + editing.name : "Create a tag"}
+          </label>
+          <div className="tag-compose-fields">
             <Input
-              type="text"
-              placeholder="e.g. work, urgent, personal..."
+              id="tag-name"
               ref={input}
               aria-label="Tag name"
+              placeholder="e.g. work, urgent, personal..."
               maxLength={30}
               value={newTagName}
-              onChange={(e) => setNewTagName(e.target.value)}
-              startContent={
-                <span className="text-zinc-400 font-bold text-sm">#</span>
-              }
+              onValueChange={setNewTagName}
+              startContent={<LuHash aria-hidden size={18} className="shrink-0 text-violet-600 dark:text-violet-300" />}
               variant="bordered"
-              size="md"
-              className="flex-1"
-              classNames={{
-                input: "text-base",
-                inputWrapper:
-                  "border-gray-200 dark:border-zinc-700 hover:border-light-buttonPrimary dark:hover:border-dark-buttonPrimary focus-within:!border-light-buttonPrimary dark:focus-within:!border-dark-buttonPrimary",
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  handleCreateTag();
-                }
-              }}
+              className="min-w-0 flex-1"
+              classNames={{ input: "text-base", inputWrapper: "tag-input" }}
             />
             <Button
               type="submit"
               isLoading={isCreating}
-              className="bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white font-medium px-5 h-10 rounded-lg shadow-sm hover:opacity-90 transition-opacity"
-              startContent={!isCreating && <LuPlus size={18} />}
+              className="h-11 rounded-xl bg-violet-600 px-5 font-semibold text-white"
+              startContent={!isCreating && (editing ? <LuCheck size={18} /> : <LuPlus size={18} />)}
             >
               {editing ? "Save name" : "Add Tag"}
             </Button>
-            {editing && <Button isDisabled={isCreating} onPress={() => {
-              setEditing(null);
-              setNewTagName("");
-            }}>Cancel</Button>}
-          </form>
-        </div>
-
-        {/* Search Bar & Tag Stats */}
-        <div className="filter-bar">
-          <div className="filter-row">
-            <SearchField label="Search tags" placeholder="Search tags..." value={searchQuery} onChange={setSearchQuery} />
-            <SortField label="Sort tags" value={order} onChange={setOrder}
-              options={{ name: "Title A–Z", count: "Most tasks" }} />
+            {editing && (
+              <Button type="button" variant="light" isDisabled={isCreating} onPress={() => {
+                setEditing(null);
+                setNewTagName("");
+              }}>Cancel</Button>
+            )}
           </div>
-          <span className="text-xs text-light-textSecondary dark:text-dark-textSecondary font-medium">
-            {tags.length} {tags.length === 1 ? "tag" : "tags"} total
-            {searchQuery.trim() && ` (${filteredTags.length} matched)`}
-          </span>
-        </div>
+        </form>
 
-        {/* Tags List Container */}
-        <div className="min-h-[220px]">
-          {tags.length === 0 ? (
+        <section aria-labelledby="tag-list-heading">
+          <div className="tag-list-tools">
+            <h2 id="tag-list-heading" className="flex items-baseline gap-2 font-semibold">
+              {searchQuery.trim() ? "Results" : "All tags"}
+              <span className="text-sm font-medium tabular-nums text-zinc-600 dark:text-dark-textSecondary">
+                {searchQuery.trim() ? `${filteredTags.length} of ${tags.length}` : tags.length}
+              </span>
+            </h2>
+            <SearchField label="Search tags" placeholder="Search tags..." value={searchQuery} onChange={setSearchQuery} />
+            <Dropdown placement="bottom-end" classNames={{ content: overlayContent }}>
+              <DropdownTrigger>
+                <Button className="tag-sort" variant="bordered" aria-label="Sort tags">
+                  <LuArrowUpDown size={16} />
+                  <span>{sortOptions.find(option => option.key === order)?.label}</span>
+                  <LuChevronDown size={16} />
+                </Button>
+              </DropdownTrigger>
+              <DropdownMenu
+                aria-label="Sort tags by"
+                selectionMode="single"
+                disallowEmptySelection
+                selectedKeys={[order]}
+                onAction={key => setOrder(String(key))}
+                itemClasses={{ base: overlayOption }}
+              >
+                {sortOptions.map(option => <DropdownItem key={option.key}>{option.label}</DropdownItem>)}
+              </DropdownMenu>
+            </Dropdown>
+          </div>
+          {!tags.length ? (
             <div className="empty-state">
               <IoPricetagsOutline />
               <h3>No tags created yet</h3>
               <p>Create a tag to group related notes and tasks.</p>
             </div>
-          ) : filteredTags.length === 0 ? (
+          ) : !filteredTags.length ? (
             <div className="empty-state">
               <LuSearch />
               <h3>No tags found</h3>
-              <p>No tags match &quot;{searchQuery}&quot;. Try a different search.</p>
+              <p className="[overflow-wrap:anywhere]">No tags match “{searchQuery}”. Try a different search.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              {filteredTags.map((tag) => {
-                const count = tag.todoCount ?? 0;
-                return (
-                  <div
-                    key={tag.tagId}
-                    className="flex items-center justify-between p-3 rounded-lg border border-borderDivider bg-white/60 dark:bg-zinc-800/40 hover:border-light-buttonPrimary/40 dark:hover:border-dark-buttonPrimary/40 hover:bg-light-buttonPrimary/5 dark:hover:bg-dark-buttonPrimary/10 transition-colors group"
-                  >
-                    <div className="flex flex-wrap items-center gap-2 min-w-0 pr-2">
-                      <span style={tagColor(tag.name)} className="min-w-0 font-semibold text-base [overflow-wrap:anywhere] line-clamp-2">
-                        #{tag.name}
-                      </span>
-                      <Chip
-                        size="sm"
-                        variant="flat"
-                        className="text-xs h-5 px-1.5 font-medium bg-zinc-200/80 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border-none shrink-0"
-                      >
-                        {count} {count === 1 ? "task" : "tasks"} · {tag.noteCount ?? 0} {tag.noteCount === 1 ? "note" : "notes"}
-                      </Chip>
-                    </div>
-
+            <ul className="tag-directory ui-panel">
+              {filteredTags.map(tag => (
+                <li key={tag.tagId}>
+                  <span className="tag-symbol" style={tagColor(tag.name)} aria-hidden>
+                    <LuHash size={18} />
+                  </span>
+                  <span className="tag-label"><span className="sr-only">#</span>{tag.name}</span>
+                  <span className="tag-usage">
+                    <span>{tag.todoCount ?? 0} {tag.todoCount === 1 ? "task" : "tasks"}</span>
+                    <span>{tag.noteCount ?? 0} {tag.noteCount === 1 ? "note" : "notes"}</span>
+                  </span>
+                  <div className="tag-actions">
                     <button
                       type="button"
-                      className="ml-auto shrink-0 rounded-md p-2 hover:bg-zinc-500/10"
                       aria-label={`Rename tag #${tag.name}`}
+                      title={`Rename tag #${tag.name}`}
                       disabled={isCreating}
                       onClick={() => {
                         setEditing(tag);
@@ -294,23 +289,23 @@ export default function TagsClient({
                         input.current?.focus();
                       }}
                     >
-                      <LuPencil size={16} />
+                      <LuPencil size={17} />
                     </button>
                     <button
                       type="button"
                       disabled={editing?.tagId === tag.tagId}
                       onClick={() => handleOpenDelete(tag)}
-                      className="p-1.5 rounded-md text-zinc-400 hover:text-red-500 hover:bg-red-500/10 dark:hover:bg-red-500/20 transition-colors shrink-0"
+                      aria-label={`Delete tag #${tag.name}`}
                       title={`Delete tag #${tag.name}`}
                     >
-                      <LuTrash2 size={16} />
+                      <LuTrash2 size={17} />
                     </button>
                   </div>
-                );
-              })}
-            </div>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
+        </section>
       </div>
 
       {/* Delete Confirmation Modal */}
@@ -330,12 +325,8 @@ export default function TagsClient({
                   ?
                 </p>
                 <p className="text-sm text-amber-600 dark:text-amber-400 bg-amber-500/10 p-2.5 rounded-lg border border-amber-500/20 mt-2">
-                  This tag will be permanently deleted and stripped from all{" "}
-                  <span className="font-semibold">
-                    {tagToDelete?.todoCount ?? 0}{" "}
-                    {(tagToDelete?.todoCount ?? 0) === 1 ? "task" : "tasks"}
-                  </span>
-                  {" "}and {tagToDelete?.noteCount ?? 0} notes. This action cannot be undone.
+                  This removes the tag from {tagToDelete?.todoCount ?? 0} {tagToDelete?.todoCount === 1 ? "task" : "tasks"} and{" "}
+                  {tagToDelete?.noteCount ?? 0} {tagToDelete?.noteCount === 1 ? "note" : "notes"}. Your notes and tasks will stay. This action cannot be undone.
                 </p>
               </ModalBody>
               <ModalFooter>

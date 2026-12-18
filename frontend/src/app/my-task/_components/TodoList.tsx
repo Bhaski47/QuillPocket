@@ -1,7 +1,6 @@
 import { Checkbox } from "@heroui/react";
 import React from "react";
 import { MdOutlineKeyboardArrowRight } from "react-icons/md";
-import Divider from "@/utils/Divider";
 import { taskBoxProps } from "@/types";
 import axios from "axios";
 import { useTodoStore } from "@/store/useTodoStore";
@@ -20,7 +19,7 @@ const TodoList: React.FC<TodoListProps> = ({
   const [saving, setSaving] = React.useState(false);
   return (
     <div
-      className="flex flex-col cursor-pointer"
+      className="task-row flex flex-col cursor-pointer px-4"
       onClick={(event) => {
         if (!(event.target as HTMLElement).closest("label, button")) setTaskData(taskData);
       }}
@@ -29,7 +28,7 @@ const TodoList: React.FC<TodoListProps> = ({
         <Checkbox
           color="secondary"
           lineThrough
-          classNames={{ base: "min-w-0 flex-1 max-w-full", label: "min-w-0 whitespace-normal [overflow-wrap:anywhere] line-clamp-3 transition-opacity duration-150 group-data-[selected=true]:opacity-60" }}
+          classNames={{ base: "min-w-0", wrapper: "before:border-zinc-400 dark:before:border-zinc-500", label: "break-words transition-opacity duration-150 group-data-[selected=true]:opacity-60" }}
           isSelected={taskData?.status === TodoStatus.COMPLETED}
           isDisabled={saving}
           onValueChange={async (isSelected) => {
@@ -53,11 +52,10 @@ const TodoList: React.FC<TodoListProps> = ({
         >
           {taskData.title}
         </Checkbox>
-        <button type="button" className="grid size-10 shrink-0 place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5" aria-label={`Edit ${taskData.title}`} onClick={() => setTaskData(taskData)}>
+        <button type="button" className="grid size-11 shrink-0 text-[var(--ui-muted)] place-items-center rounded-lg hover:bg-black/5 dark:hover:bg-white/5" aria-label={`Edit ${taskData.title}`} onClick={() => setTaskData(taskData)}>
           <MdOutlineKeyboardArrowRight />
         </button>
       </div>
-      <Divider className="w-full" />
     </div>
   );
 };
