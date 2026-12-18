@@ -1,8 +1,8 @@
 import React from "react";
 import Auth from "./_components/Auth";
 
-export default function Page() {
-  // const [switchAuth, setSwitchAuth] = useState(false);
+export default async function Page({ searchParams }: { searchParams: Promise<{ mode?: string }> }) {
+  const signup = (await searchParams).mode === "signup";
 
   return (
     <main className="flex flex-row h-svh overflow-hidden">
@@ -18,7 +18,7 @@ export default function Page() {
           </span>
         </div>
       </div>
-      <Auth/>
+      <Auth key={String(signup)} signup={signup} />
     </main>
   );
 }

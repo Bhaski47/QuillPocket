@@ -46,7 +46,7 @@ export default function PWAInstallBanner() {
                   <h4 className="text-sm font-bold text-light-textPrimary dark:text-dark-textPrimary">
                     Install NoteQuick
                   </h4>
-                  <p className="text-xs text-light-textSecondary dark:text-dark-textSecondary">
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300">
                     Open NoteQuick from your home screen
                   </p>
                 </div>
@@ -70,7 +70,7 @@ export default function PWAInstallBanner() {
               </button>
               <button
                 onClick={handleDismiss}
-                className="px-3 py-2 text-xs font-medium text-light-textSecondary dark:text-dark-textSecondary hover:text-light-textPrimary dark:hover:text-dark-textPrimary transition-colors"
+                className="px-3 py-2 text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-light-textPrimary dark:hover:text-dark-textPrimary transition-colors"
               >
                 Not now
               </button>

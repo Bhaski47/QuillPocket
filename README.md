@@ -309,6 +309,7 @@ For production, the [Spring configuration](backend/src/main/resources/applicatio
 | Variable | Purpose | Example / Dummy Value | Required |
 |---|---|---|:---:|
 | `NEXT_PUBLIC_API_URL` | Spring Boot REST API base endpoint | `http://localhost:8080` | Yes |
+| `NEXT_PUBLIC_SITE_URL` | Public frontend origin used at build time for canonical URLs, social previews, sitemap and robots.txt | `https://notequick.vercel.app` | No |
 | `JWT_SECRET` | Base64-encoded secret matching backend for server-side verification | Same Base64 string as backend | Yes |
 
 ---

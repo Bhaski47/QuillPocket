@@ -1,3 +1,4 @@
+import { siteUrl, siteDescription } from "@/constants/site";
 import "@fontsource-variable/manrope";
 import "./globals.css";
 import { Providers } from "@/provider/ThemeProvider";
@@ -14,14 +15,15 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://notequick.vercel.app"),
+  metadataBase: new URL(siteUrl),
 
   title: {
     default: "NoteQuick",
     template: "%s | NoteQuick",
   },
 
-  description: "Fast and simple note-taking app",
+  description: siteDescription,
+  robots: { index: false, follow: false },
 
   manifest: "/manifest.json",
 
@@ -29,20 +31,6 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "NoteQuick",
-  },
-
-  openGraph: {
-    title: "NoteQuick",
-    description: "Fast and simple note-taking app",
-    url: "https://notequick.vercel.app",
-    siteName: "NoteQuick",
-    type: "website",
-  },
-
-  twitter: {
-    card: "summary_large_image",
-    title: "NoteQuick",
-    description: "Fast and simple note-taking app",
   },
 
   icons: {

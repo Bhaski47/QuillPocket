@@ -9,8 +9,8 @@ import BasicTextInput from "./BasicTextInput";
 import { toast } from "@/utils/toast";
 import Logo from "@/components/Logo";
 
-export default function Auth() {
-  const [switchAuth, setSwitchAuth] = useState(true);
+export default function Auth({ signup = false }: { signup?: boolean }) {
+  const [switchAuth, setSwitchAuth] = useState(!signup);
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
   const [userName, setUserName] = useState<string>("");

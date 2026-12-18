@@ -3,10 +3,13 @@ import { NavigateButtonProps } from "@/types";
 import React from "react";
 import { usePathname } from "next/navigation";
 import { useRouter } from "nextjs-toploader/app";
-import * as MdIcons from "react-icons/md";
-import * as FaIcons from "react-icons/fa";
-import * as BsIcons from "react-icons/bs";
-import * as IO5Icons from "react-icons/io5";
+import { MdTaskAlt, MdOutlineSettings } from "react-icons/md";
+import { IoCalendarOutline, IoDocumentTextOutline, IoPricetagsOutline } from "react-icons/io5";
+
+const iconLibraries: Record<string, Record<string, React.ComponentType<{ size?: number }>>> = {
+  md: { MdTaskAlt, MdOutlineSettings },
+  io5: { IoCalendarOutline, IoDocumentTextOutline, IoPricetagsOutline },
+};
 
 export default function NavigateButton({
   name,
@@ -29,17 +32,7 @@ export default function NavigateButton({
     pathname.split("/")[1] === path.split("/")[1] ||
     pathname.split("/").pop() === path.split("/").pop();
 
-  const iconLibraries: Record<
-    string,
-    Record<string, React.ComponentType<{ size?: number }>>
-  > = {
-    md: MdIcons,
-    fa: FaIcons,
-    bs: BsIcons,
-    io5: IO5Icons,
-  };
-
-  const Icon = iconLibrary && icon ? iconLibraries[iconLibrary][icon] : null;
+  const Icon = iconLibrary && icon ? iconLibraries[iconLibrary]?.[icon] : null;
   return (
     <button
       type="button"

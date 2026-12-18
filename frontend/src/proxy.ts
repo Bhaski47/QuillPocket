@@ -30,7 +30,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(path, request.url));
   }
 
-  const response = isAuth
+  const response = isAuth || request.nextUrl.pathname === "/"
     ? NextResponse.next()
     : NextResponse.redirect(new URL("/auth", request.url));
   if (token) response.cookies.delete("token");
