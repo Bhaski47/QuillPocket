@@ -182,9 +182,9 @@ export default function TagsClient({
   };
 
   return (
-    <div className="page-gutter py-8">
+    <div className="page-gutter pt-5 pb-8 sm:pt-7">
       <div className="tag-manager max-w-4xl">
-        <h1 className="page-title">TAGS</h1>
+        <h1 className="page-title">Tags</h1>
         <p className="mt-1 text-sm text-zinc-600 dark:text-dark-textSecondary">
           Organize your notes and tasks with shared tags.
         </p>

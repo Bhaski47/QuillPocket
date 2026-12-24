@@ -36,11 +36,11 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       {
-        url: "/favicon.ico",
-        sizes: "any",
+        url: "/favicon.ico?v=amber-quill",
+        sizes: "16x16 32x32 48x48 64x64",
       },
       {
-        url: "/favicon.svg",
+        url: "/favicon.svg?v=amber-quill",
         sizes: "any",
         type: "image/svg+xml",
       },
@@ -68,7 +68,6 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="QuillPocket" />
-        <link rel="apple-touch-icon" href="/apple-icon.png" />
       </head>
       <body
         className={`bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary min-h-dvh`}

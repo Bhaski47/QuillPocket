@@ -8,7 +8,7 @@ function CustomToolbar({ date, onNavigate }: { date: Date; onNavigate: (date: Da
   const weekNumber = prefs.weekStart === "mon" ? moment(date).isoWeek() : moment(date).week();
 
   return (
-    <div className="pt-8 w-full flex flex-wrap items-start gap-x-2 gap-y-2 sm:gap-x-6">
+    <div className="pt-5 pb-1.5 sm:pt-7 sm:pb-2 w-full flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-5">
       <h1 className="page-title">
         {formattedDate} / W{weekNumber}
       </h1>

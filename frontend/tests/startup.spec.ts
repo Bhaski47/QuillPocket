@@ -58,17 +58,21 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/my-task");
     const add = page.getByRole("button", { name: "Add New Task" });
-    const dialog = page.getByRole("dialog", { name: "Task editor" });
-    const title = dialog.getByLabel("Title", { exact: true });
-    for (const action of ["Escape", "outside", "Close task editor", "Close"]) {
+    const editor = page.getByRole("region", { name: "Task editor" });
+    const title = editor.getByLabel("Title", { exact: true });
+    for (const action of ["outside", "Close task editor", "Close"]) {
       if (action === "Close") await page.emulateMedia({ reducedMotion: "reduce" });
       await add.click();
       await expect(title).toHaveValue("");
       await title.fill("Draft");
-      if (action === "Escape") await page.keyboard.press("Escape");
-      else if (action === "outside") await page.mouse.click(10, 10);
-      else await dialog.getByRole("button", { name: action, exact: true }).click();
-      await expect(dialog).toHaveCount(0);
+      if (action === "outside") {
+        await page.mouse.click(10, 10);
+        await expect(editor).toBeVisible();
+        await editor.getByRole("button", { name: "Close task editor", exact: true }).click();
+      } else {
+        await editor.getByRole("button", { name: action, exact: true }).click();
+      }
+      await expect(editor).toHaveCount(0);
     }
   });
 }
@@ -91,7 +95,7 @@ test("standalone launch on a touch screen respects startup and hides install pro
     await page.goto("/my-task");
     await page.getByRole("button", { name: "Add New Task" }).tap();
     await page.getByRole("button", { name: "Close task editor" }).tap();
-    await expect(page.getByRole("dialog", { name: "Task editor" })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Task editor" })).toHaveCount(0);
   } finally {
     await page.context().close();
   }

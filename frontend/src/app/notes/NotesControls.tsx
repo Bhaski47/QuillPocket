@@ -20,15 +20,15 @@ export function NotesHeading({ buttonRef, onCreate, disabled, loading }: {
   loading?: boolean;
 }) {
   return (
-    <header className="flex items-start justify-between">
+    <header className="flex items-center justify-between gap-3">
       {loading ? (
         <>
-          <div className="flex h-8 items-center"><Skeleton className="h-5 w-20" /></div>
+          <div className="flex h-8 items-center sm:h-9"><Skeleton className="h-6 w-20" /></div>
           <Skeleton className="h-10 w-[121px] rounded-lg" />
         </>
       ) : (
         <>
-          <h1 className="page-title">NOTES</h1>
+          <h1 className="page-title">Notes</h1>
           <button className="primary" type="button" ref={buttonRef} onClick={onCreate} disabled={disabled}>
             <LuPlus />
             New Note

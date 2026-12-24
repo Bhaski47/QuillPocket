@@ -1,8 +1,10 @@
 "use client";
 
+import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from "@heroui/react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useRef, type ReactNode } from "react";
-import { LuArrowUpDown, LuSearch, LuX } from "react-icons/lu";
+import { LuArrowUpDown, LuChevronDown, LuSearch, LuX } from "react-icons/lu";
+import { overlayContent, overlayOption } from "./OverlayStyles";
 
 export function SearchField({ label, placeholder, value, onChange, maxLength }: {
   label: string;
@@ -52,15 +54,34 @@ export function SortField({ label, value, options, onChange }: {
   options: Record<string, string>;
   onChange: (key: string) => void;
 }) {
+  const currentLabel = options[value] ?? "";
   return (
-    <label className="sort-field search-surface" title={options[value]}>
-      <LuArrowUpDown size={17} />
-      <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+    <Dropdown placement="bottom-end" classNames={{ content: overlayContent }}>
+      <DropdownTrigger>
+        <button
+          type="button"
+          className="sort-field search-surface"
+          aria-label={label}
+          title={currentLabel}
+        >
+          <LuArrowUpDown size={17} className="shrink-0" />
+          <span className="sort-label">{currentLabel}</span>
+          <LuChevronDown size={15} className="sort-chevron shrink-0" />
+        </button>
+      </DropdownTrigger>
+      <DropdownMenu
+        aria-label={label}
+        selectionMode="single"
+        disallowEmptySelection
+        selectedKeys={[value]}
+        onAction={(key) => onChange(String(key))}
+        itemClasses={{ base: overlayOption }}
+      >
         {Object.entries(options).map(([key, text]) => (
-          <option key={key} value={key}>{text}</option>
+          <DropdownItem key={key}>{text}</DropdownItem>
         ))}
-      </select>
-    </label>
+      </DropdownMenu>
+    </Dropdown>
   );
 }
 
@@ -110,11 +131,33 @@ export function TagFilters({ label, tags, value, onChange, counts }: {
         </button>
       ))}
       {tags.length > 1 && (
-        <select aria-label="More tags" className={tags.length <= 6 ? "narrow-tags" : ""}
-          value={value} onChange={event => onChange(event.target.value)}>
-          <option value="">More tags</option>
-          {tags.map(tag => <option key={tag} value={tag}>#{tag}</option>)}
-        </select>
+        <Dropdown placement="bottom-end" classNames={{ content: overlayContent }}>
+          <DropdownTrigger>
+            <button
+              type="button"
+              aria-label="More tags"
+              className={`more-tags-trigger${tags.length <= 6 ? " narrow-tags" : ""}`}
+            >
+              <span className="truncate">{value ? `#${value}` : "More tags"}</span>
+              <LuChevronDown size={15} className="shrink-0" />
+            </button>
+          </DropdownTrigger>
+          <DropdownMenu
+            aria-label="More tags"
+            selectionMode="single"
+            selectedKeys={value ? [value] : []}
+            onAction={(key) => onChange(String(key) === "__all__" ? "" : String(key))}
+            itemClasses={{ base: overlayOption }}
+            className="max-h-64 overflow-y-auto"
+          >
+            {[
+              <DropdownItem key="__all__">More tags</DropdownItem>,
+              ...tags.map((tag) => (
+                <DropdownItem key={tag}>#{tag}</DropdownItem>
+              )),
+            ]}
+          </DropdownMenu>
+        </Dropdown>
       )}
     </div>
   );

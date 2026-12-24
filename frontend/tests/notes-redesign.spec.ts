@@ -89,13 +89,14 @@ test("organize, duplicate, archive, search, restore and permanently delete", asy
   await seed(page, "Original", "One\nTwo");
   await page.goto("/notes");
   await click("List view");
-  await page.getByLabel("Sort notes").selectOption("TITLE");
+  await click("Sort notes");
+  await page.getByRole("menuitemradio", { name: "Alphabetical", exact: true }).click();
   await page.reload();
   await expect(button(page, "List view")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.getByLabel("Sort notes")).toHaveValue("TITLE");
+  await expect(button(page, "Sort notes")).toHaveAttribute("title", "Alphabetical");
   await click("#early summer");
   await click("Actions for Original");
   await click("Duplicate");
@@ -224,17 +225,23 @@ test("device preferences, keyboard tags and focus restoration", async ({
 }) => {
   await page.goto("/settings");
   await page.getByRole("tab", { name: "Notes" }).click();
-  await page.getByLabel("Default view").selectOption("list");
-  await page.getByLabel("Sort order").selectOption("OLDEST");
-  await page.getByLabel("Editor text size").selectOption("large");
-  await page.getByLabel("Editor width").selectOption("wide");
-  await page.getByLabel("Spacing").selectOption("compact");
+  const selectPref = async (label: string, option: string) => {
+    const trigger = button(page, label);
+    await trigger.click();
+    await page.getByRole("menuitemradio", { name: option, exact: true }).click();
+    await expect(trigger).toContainText(option);
+  };
+  await selectPref("Default view", "List");
+  await selectPref("Sort order", "Oldest first");
+  await selectPref("Editor text size", "Large");
+  await selectPref("Editor width", "Wide");
+  await selectPref("Spacing", "Compact");
   await page.goto("/notes");
   await expect(button(page, "List view")).toHaveAttribute(
     "aria-pressed",
     "true",
   );
-  await expect(page.getByLabel("Sort notes")).toHaveValue("OLDEST");
+  await expect(button(page, "Sort notes")).toHaveAttribute("title", "Oldest first");
   await button(page, "New Note").click();
   await expect(page.getByLabel("Note title")).toBeFocused();
   await page.getByLabel("Note title").fill("Keyboard");

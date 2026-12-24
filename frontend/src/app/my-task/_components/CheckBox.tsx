@@ -1,11 +1,9 @@
 "use client";
 import { useGeneral } from "@/provider/GeneralProvider";
 import TaskBox from "./TaskBox";
-import { Modal } from "@heroui/react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { useMediaQuery } from "react-responsive";
 import { LuListChecks, LuTag } from "react-icons/lu";
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { allTodos, taskBoxProps, userDetails } from "@/types";
 import TodoList from "./TodoList";
 import { getAllTags } from "@/actions/getAllTags";
@@ -22,8 +20,9 @@ export default function CheckBox({
 }) {
   const { prefs } = useGeneral();
   const [saving, setSaving] = useState(false);
-  const [editorPosition, setEditorPosition] = useState(0);
-  const desktop = useMediaQuery({ minWidth: 1024 });
+  const [editorOffset, setEditorOffset] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
+  const editorRef = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
   const ease = [0.23, 1, 0.32, 1] as const;
   useLayoutEffect(() => {
@@ -32,7 +31,6 @@ export default function CheckBox({
 
   const taskData: taskBoxProps = useTodoStore((s) => s.currentTodo);
   const setTaskData = useTodoStore((s) => s.setCurrentTodo);
-
   const allTodos = useTodoStore((s) => s.allTodos);
   const setAllTodos = useTodoStore((s) => s.setAllTodos);
   const statusFilter = useTodoStore((s) => s.statusFilter);
@@ -43,6 +41,53 @@ export default function CheckBox({
   const setSelectedTag = useTodoStore((s) => s.setSelectedTag);
   const setEmail = useUserStore((s) => s.setEmail);
   const setUserName = useUserStore((s) => s.setUserName);
+  const isEditorOpen = Object.keys(taskData).length > 0;
+  const editorKey = taskData.todoId ?? taskData.mode ?? "closed";
+
+  useLayoutEffect(() => {
+    if (!isEditorOpen) return;
+    const grid = listRef.current?.closest("[data-my-tasks-grid]") as HTMLElement | null;
+    if (!grid) return;
+
+    const measure = () => {
+      const anchor =
+        (grid.querySelector("[data-task-editor-anchor]") as HTMLElement | null) ??
+        (grid.querySelector("[data-task-filter-bar]") as HTMLElement | null);
+      if (!anchor) {
+        setEditorOffset(0);
+        return;
+      }
+      const gridRect = grid.getBoundingClientRect();
+      const anchorRect = anchor.getBoundingClientRect();
+      setEditorOffset(Math.max(0, Math.round(anchorRect.top - gridRect.top)));
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    const anchor = grid.querySelector("[data-task-editor-anchor]");
+    const filterBar = grid.querySelector("[data-task-filter-bar]");
+    if (anchor) observer.observe(anchor);
+    if (filterBar) observer.observe(filterBar);
+    window.addEventListener("resize", measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [allTodos, isEditorOpen]);
+
+  useEffect(() => {
+    if (!isEditorOpen) return;
+    const frame = requestAnimationFrame(() => {
+      const el = editorRef.current;
+      if (!el) return;
+      if (!window.matchMedia("(min-width: 1800px)").matches) {
+        el.scrollIntoView({ behavior: "instant", block: "start" });
+      }
+      el.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isEditorOpen, editorKey]);
 
   useEffect(() => {
     if ("email" in userDetails && "username" in userDetails) {
@@ -136,6 +181,8 @@ export default function CheckBox({
     React.SetStateAction<taskBoxProps>
   > = (value) => {
     const { currentTodo, setCurrentTodo } = useTodoStore.getState();
+    const currentKey = currentTodo.todoId ?? currentTodo.mode ?? "closed";
+    if (currentKey !== editorKey) return;
 
     if (typeof value === "function") {
       const newValue = (value as (prev: taskBoxProps) => taskBoxProps)(
@@ -150,8 +197,11 @@ export default function CheckBox({
   };
 
   return (
-    <div className="page-gutter">
-      <div className="ui-panel relative mt-4 min-w-0 divide-y divide-[var(--ui-line)] overflow-hidden lg:w-[48%]">
+    <>
+      <div
+        ref={listRef}
+        className="ui-panel relative mt-4 w-full max-w-5xl min-w-0 divide-y divide-[var(--ui-line)] overflow-hidden min-[1800px]:col-start-1 min-[1800px]:row-start-2"
+      >
         <AnimatePresence initial={false} mode="popLayout">
           {displayedTodos.length > 0 ? (
             displayedTodos.map((item: taskBoxProps, index: number) => {
@@ -206,47 +256,24 @@ export default function CheckBox({
           )}
         </AnimatePresence>
       </div>
-      {/* Keep the modal mounted so HeroUI retains the last form during exit. */}
-      <Modal
-        isOpen={Object.keys(taskData).length > 0}
-        onClose={() => setTaskData({})}
-        isDismissable={!saving}
-        isKeyboardDismissDisabled={saving}
-        hideCloseButton
-        placement="bottom"
-        classNames={{
-          backdrop: "bg-black/40 lg:bg-black/15",
-          wrapper: "items-end sm:items-end lg:items-start lg:justify-end lg:pt-12 lg:pr-8",
-          base: "m-0 sm:m-0 max-w-none lg:w-[40vw] lg:max-w-xl max-h-[min(90dvh,calc(100dvh-var(--header-inset)))] rounded-t-2xl rounded-b-none lg:rounded-2xl bg-white dark:bg-dark-background text-light-textPrimary dark:text-dark-textPrimary",
-        }}
-        motionProps={{
-          onAnimationComplete: (state) => {
-            // Pickers opened during the slide need the input's settled position.
-            if (state === "enter") setEditorPosition((position) => position + 1);
-          },
-          variants: {
-            enter: {
-              opacity: 1, transform: "translateY(0%) scale(1)",
-              transition: { duration: reduced ? 0.1 : desktop ? 0.21 : 0.26, ease },
-            },
-            exit: {
-              opacity: 0,
-              transform: reduced ? "none" : desktop ? "translateY(8px) scale(0.98)" : "translateY(100%) scale(1)",
-              transition: { duration: reduced ? 0.08 : desktop ? 0.16 : 0.22, ease },
-            },
-          },
-        }}
-      >
-        <TaskBox
-          key={taskData.todoId ?? taskData.mode ?? "closed"}
-          taskData={taskData}
-          setTaskData={wrappedSetTaskData}
-          mode={taskData.mode ?? "edit"}
-          isLoading={saving}
-          editorPosition={editorPosition}
-          setIsLoading={setSaving}
-        />
-      </Modal>
-    </div>
+      {isEditorOpen && (
+        <section
+          ref={editorRef}
+          aria-label="Task editor"
+          tabIndex={-1}
+          style={{ "--editor-offset-top": `${editorOffset}px` } as React.CSSProperties}
+          className="mt-6 flex min-h-0 w-full scroll-mt-[calc(var(--nav-height)+1rem)] flex-col rounded-2xl border border-[var(--ui-line)] bg-[var(--ui-surface)] text-light-textPrimary shadow-sm outline-none dark:text-dark-textPrimary min-[1800px]:col-start-2 min-[1800px]:row-span-2 min-[1800px]:row-start-1 min-[1800px]:mt-[var(--editor-offset-top,0px)]"
+        >
+          <TaskBox
+            key={editorKey}
+            taskData={taskData}
+            setTaskData={wrappedSetTaskData}
+            mode={taskData.mode ?? "edit"}
+            isLoading={saving}
+            setIsLoading={setSaving}
+          />
+        </section>
+      )}
+    </>
   );
 }

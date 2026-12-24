@@ -121,7 +121,8 @@ test("responsive shell, theme states and Notes action placement", async ({ page 
 
       await page.goto("/my-task");
       await expect(button(page, /^All Tasks/)).toHaveCSS("color", color);
-      await expect(button(page, "All tags")).toHaveCSS("color", color);
+      await expect(button(page, "All tags")).toHaveAttribute("aria-pressed", "true");
+      await expect(button(page, "All tags")).not.toHaveCSS("color", color);
       await expect(page.getByRole("checkbox", { name: "Plan the review" })).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await page.screenshot({ path: info.outputPath(`tasks-${colorScheme}-${width}.png`), animations: "disabled" });
@@ -148,19 +149,24 @@ test("exposed Task pickers and Notes palette stay within narrow and desktop view
     await page.setViewportSize({ width, height: 620 });
     await page.goto("/my-task");
     await expect(page.getByRole("checkbox", { name: "Tag source" })).toBeVisible();
-    await page.getByLabel("Sort tasks").selectOption("ASC");
-    await expect(page.getByLabel("Sort tasks")).toHaveValue("ASC");
-    await page.getByLabel("More tags").selectOption("research");
+    await button(page, "Sort tasks").tap();
+    await page.getByRole("menuitemradio", { name: "Oldest first", exact: true }).tap();
+    await expect(button(page, "Sort tasks")).toHaveAttribute("title", "Oldest first");
+    await button(page, "More tags").tap();
+    await page.getByRole("menuitemradio", { name: "#research", exact: true }).tap();
+    await expect(button(page, "More tags")).toContainText("#research");
     await button(page, "Add New Task").tap();
-    const dialog = page.getByRole("dialog");
-    const tag = dialog.getByRole("combobox", { name: "Add a tag" });
+    const taskEditor = page.getByRole("region", { name: "Task editor" });
+    const tag = taskEditor.getByRole("combobox", { name: "Add a tag" });
+    await tag.scrollIntoViewIfNeeded();
+    await tag.focus();
     await tag.fill("re");
     const list = page.getByRole("listbox");
     await contained(list);
     await tag.press("ArrowDown");
     await tag.press("Escape");
     await expect(list).toBeHidden();
-    const calendars = dialog.getByRole("button", { name: /calendar/i });
+    const calendars = taskEditor.getByRole("button", { name: /calendar/i });
     await expect(calendars).toHaveCount(2);
     for (const trigger of await calendars.all()) {
       await trigger.tap();
@@ -174,6 +180,7 @@ test("exposed Task pickers and Notes palette stay within narrow and desktop view
 
     await page.goto("/notes");
     await button(page, "New Note").tap();
+    const dialog = page.getByRole("dialog");
     const colour = button(page, "Change colour");
     await colour.tap();
     const palette = page.locator(".note-menu");

@@ -63,7 +63,7 @@ for (const [mode, width] of [["desktop", 1440], ["mobile", 320], ["PWA", 390]] a
       }
       await page.goto("/my-task");
       await expect(page.getByRole("button", { name: /^Pending/ })).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByLabel("Sort tasks")).toHaveValue("ASC");
+      await expect(button(page, "Sort tasks")).toHaveAttribute("title", "Oldest first");
       await expect(page.getByRole("checkbox").first()).toHaveAccessibleName("Earlier");
       await press(button(page, "Edit Earlier"));
       const from = page.getByRole("group", { name: "From Date & Time" });

@@ -2,7 +2,16 @@ import { options, labels, usePreferences } from "../../notes/preferences";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import { Switch } from "@heroui/react";
+import {
+  Button,
+  Dropdown,
+  DropdownItem,
+  DropdownMenu,
+  DropdownTrigger,
+  Switch,
+} from "@heroui/react";
+import { LuChevronDown } from "react-icons/lu";
+import { overlayContent, overlayOption } from "@/components/OverlayStyles";
 import Divider from "@/utils/Divider";
 import { toast } from "@/utils/toast";
 
@@ -51,25 +60,43 @@ export default function NotesSettings({ enabled }: { enabled: boolean }) {
       <Divider />
       <div className="max-w-3xl space-y-5 px-4 py-7 sm:px-8">
         <h2 className="text-lg font-bold">On this device</h2>
-        {(Object.keys(options) as (keyof typeof options)[]).map((key) => (
-          <label
-            key={key}
-            className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium"
-          >
-            {labels[key]}
-            <select
-              className="w-48 max-w-full rounded-lg border border-zinc-300 bg-transparent p-2 focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-zinc-600 dark:[color-scheme:dark]"
-              value={prefs[key]}
-              onChange={(e) => updatePreference(key, e.target.value)}
+        {(Object.keys(options) as (keyof typeof options)[]).map((key) => {
+          const opts = options[key] as Record<string, string>;
+          const currentLabel = opts[prefs[key]] ?? "";
+          return (
+            <div
+              key={key}
+              className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium"
             >
-              {Object.entries(options[key]).map(([value, name]) => (
-                <option key={value} value={value}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
+              <span id={`notes-pref-${key}`}>{labels[key]}</span>
+              <Dropdown placement="bottom-end" classNames={{ content: overlayContent }}>
+                <DropdownTrigger>
+                  <Button
+                    type="button"
+                    variant="bordered"
+                    aria-labelledby={`notes-pref-${key}`}
+                    className="h-10 w-48 max-w-full justify-between rounded-lg border-zinc-300 bg-[var(--ui-surface)] px-3 text-sm font-medium text-light-textPrimary focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-zinc-600 dark:text-dark-textPrimary"
+                    endContent={<LuChevronDown size={15} className="shrink-0 opacity-70" />}
+                  >
+                    <span className="truncate">{currentLabel}</span>
+                  </Button>
+                </DropdownTrigger>
+                <DropdownMenu
+                  aria-label={labels[key]}
+                  selectionMode="single"
+                  disallowEmptySelection
+                  selectedKeys={[prefs[key]]}
+                  onAction={(value) => updatePreference(key, String(value))}
+                  itemClasses={{ base: overlayOption }}
+                >
+                  {Object.entries(opts).map(([value, name]) => (
+                    <DropdownItem key={value}>{name}</DropdownItem>
+                  ))}
+                </DropdownMenu>
+              </Dropdown>
+            </div>
+          );
+        })}
       </div>
     </section>
   );

@@ -2,7 +2,7 @@
 import { useGeneral } from "@/provider/GeneralProvider";
 import { I18nProvider } from "@react-aria/i18n";
 import { getAllTodos } from "@/actions/getAllTodos";
-import { normalizeTag, tagColor } from "@/utils/tags";
+import { normalizeTag } from "@/utils/tags";
 import { useTodoStore } from "@/store/useTodoStore";
 import { taskBoxProps } from "@/types";
 import {
@@ -27,7 +27,6 @@ import {
   ZonedDateTime,
 } from "@internationalized/date";
 import axios from "axios";
-import { useIsPresent } from "framer-motion";
 import { overlayContent, overlayOption } from "@/components/OverlayStyles";
 import { useMemo, useState } from "react";
 import { getLocalTimeZone } from "@internationalized/date";
@@ -42,7 +41,8 @@ const taskCalendarPopover = {
   containerPadding: 8,
   shouldFlip: true,
   disableAnimation: true,
-  classNames: { base: "overlay-dialog", content: overlayContent + " task-calendar-popover" },
+  className: "overlay-dialog",
+  classNames: { content: overlayContent + " task-calendar-popover" },
 } as const;
 
 export default function TaskBox({
@@ -50,24 +50,20 @@ export default function TaskBox({
   setTaskData,
   mode,
   isLoading,
-  editorPosition,
   setIsLoading,
 }: {
   taskData: taskBoxProps;
   setTaskData: React.Dispatch<React.SetStateAction<taskBoxProps>>;
   mode: "new" | "edit";
   isLoading: boolean;
-  editorPosition: number;
   setIsLoading: (saving: boolean) => void;
 }) {
   const { prefs } = useGeneral();
-  const present = useIsPresent();
   // CheckBox remounts the editor when the selected task changes.
   const [initialTodo] = useState(taskData);
   const setTodoListData = useTodoStore((s) => s.setAllTodos);
   const allTodos = useTodoStore((s) => s.allTodos);
   const storeTags = useTodoStore((s) => s.tags);
-  const calendarPopover = { ...taskCalendarPopover, updatePositionDeps: [editorPosition] };
   const todayDate = today(getLocalTimeZone());
   const { isOpen, onOpen, onClose } = useDisclosure();
 
@@ -234,32 +230,97 @@ export default function TaskBox({
 
 
   const formContent = (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 sm:gap-5">
       <Input
         required
         label="Title"
         type="text"
-        variant="underlined"
+        variant="bordered"
+        labelPlacement="outside"
+        placeholder="Name your task"
         value={taskData.title}
-        classNames={{
-          input: "text-base",
-          inputWrapper:
-            "[&:after]:dark:bg-violet-300 border-b border-[var(--ui-line)]",
-        }}
+        classNames={{ input: "text-base" }}
         onChange={(e) =>
           setTaskData((prev) => ({ ...prev, title: e.target.value }))
         }
       />
+      <fieldset className="min-w-0 rounded-xl border border-[var(--ui-line)] px-3 pb-3 pt-1">
+        <legend className="px-1 text-sm font-semibold">Schedule</legend>
+        <I18nProvider locale={prefs.dateFormat === "DD/MM/YYYY" ? "en-GB" : "en-US"}>
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
+            <DatePicker
+              className="min-w-0"
+              popoverProps={taskCalendarPopover}
+              label="From Date & Time"
+              variant="bordered"
+              hideTimeZone
+              granularity="minute"
+              firstDayOfWeek={prefs.weekStart}
+              hourCycle={prefs.timeFormat === "24" ? 24 : 12}
+              minValue={todayDate}
+              value={
+                toCalendarDateTimeValue(taskData.fromDate as string | undefined) ??
+                todayNoon
+              }
+              onChange={(date) => {
+                const newFrom =
+                  date ?? (todayNoon as ZonedDateTime | CalendarDateTime);
+                const currentTo =
+                  toCalendarDateTimeValue(taskData.toDate as string | undefined) ??
+                  defaultEndTime;
+                const newTo =
+                  currentTo.compare(newFrom) > 0
+                    ? currentTo
+                    : newFrom.add({ minutes: 30 });
+                setTaskData((prev) => ({
+                  ...prev,
+                  fromDate: toNoonISO(newFrom),
+                  toDate: toNoonISO(newTo),
+                }));
+              }}
+            />
+            <DatePicker
+              className="min-w-0"
+              popoverProps={taskCalendarPopover}
+              label="To Date & Time"
+              variant="bordered"
+              hideTimeZone
+              granularity="minute"
+              firstDayOfWeek={prefs.weekStart}
+              hourCycle={prefs.timeFormat === "24" ? 24 : 12}
+              minValue={todayDate}
+              value={
+                toCalendarDateTimeValue(taskData.toDate as string | undefined) ??
+                defaultEndTime
+              }
+              onChange={(date) => {
+                const currentFrom =
+                  toCalendarDateTimeValue(taskData.fromDate as string | undefined) ??
+                  todayNoon;
+                const newTo =
+                  date && date.compare(currentFrom) >= 0
+                    ? date
+                    : currentFrom.add({ minutes: 30 });
+                setTaskData((prev) => ({
+                  ...prev,
+                  toDate: toNoonISO(newTo),
+                }));
+              }}
+            />
+          </div>
+        </I18nProvider>
+      </fieldset>
       <Textarea
         isClearable
         disableAnimation
         disableAutosize
+        rows={2}
         label="Description"
         labelPlacement="outside"
-        placeholder="Enter your description"
+        placeholder="Add details for this task"
         variant="bordered"
         classNames={{
-          input: "text-base resize-y min-h-[8rem]",
+          input: "text-base resize-y min-h-12",
         }}
         value={taskData.description}
         onChange={(e) =>
@@ -279,9 +340,7 @@ export default function TaskBox({
             {currentTags.map((tag: string) => (
               <Chip
                 key={tag}
-                style={tagColor(tag)}
                 variant="flat"
-                color="primary"
                 size="sm"
                 onClose={() => handleRemoveTag(tag)}
                 className="font-medium text-sm bg-zinc-500/10 text-zinc-800 dark:text-zinc-100"
@@ -309,7 +368,7 @@ export default function TaskBox({
             containerPadding: 12,
             shouldFlip: true,
             disableAnimation: true,
-            updatePositionDeps: [editorPosition, matchingSuggestions.length],
+            updatePositionDeps: [matchingSuggestions.length],
             classNames: { base: "overlay-dialog", content: overlayContent + " task-tag-popover" },
           }}
           listboxProps={{ itemClasses: { base: overlayOption } }}
@@ -339,95 +398,9 @@ export default function TaskBox({
           ))}
         </Autocomplete>
       </div>
-      <I18nProvider locale={prefs.dateFormat === "DD/MM/YYYY" ? "en-GB" : "en-US"}>
-        <div className="flex flex-col sm:flex-row lg:flex-col gap-3">
-          <DatePicker
-            popoverProps={calendarPopover}
-            label="From Date & Time"
-            variant="bordered"
-            granularity="minute"
-            firstDayOfWeek={prefs.weekStart}
-            hourCycle={prefs.timeFormat === "24" ? 24 : 12}
-            minValue={todayDate}
-            value={
-              toCalendarDateTimeValue(taskData.fromDate as string | undefined) ??
-              todayNoon
-            }
-            onChange={(date) => {
-              const newFrom =
-                date ?? (todayNoon as ZonedDateTime | CalendarDateTime);
-              const currentTo =
-                toCalendarDateTimeValue(taskData.toDate as string | undefined) ??
-                defaultEndTime;
-              const newTo =
-                currentTo.compare(newFrom) > 0
-                  ? currentTo
-                  : newFrom.add({ minutes: 30 });
-              setTaskData((prev) => ({
-                ...prev,
-                fromDate: toNoonISO(newFrom),
-                toDate: toNoonISO(newTo),
-              }));
-            }}
-          />
-          <DatePicker
-            popoverProps={calendarPopover}
-            label="To Date & Time"
-            variant="bordered"
-            granularity="minute"
-            firstDayOfWeek={prefs.weekStart}
-            hourCycle={prefs.timeFormat === "24" ? 24 : 12}
-            minValue={todayDate}
-            value={
-              toCalendarDateTimeValue(taskData.toDate as string | undefined) ??
-              defaultEndTime
-            }
-            onChange={(date) => {
-              const currentFrom =
-                toCalendarDateTimeValue(taskData.fromDate as string | undefined) ??
-                todayNoon;
-              const newTo =
-                date && date.compare(currentFrom) >= 0
-                  ? date
-                  : currentFrom.add({ minutes: 30 });
-              setTaskData((prev) => ({
-                ...prev,
-                toDate: toNoonISO(newTo),
-              }));
-            }}
-          />
-        </div>
-      </I18nProvider>
     </div>
   );
 
-  const actionButtons = (
-    <div className="sticky bottom-0 bg-white dark:bg-dark-background pt-3 pb-2 border-t border-[var(--ui-line)] z-20 flex gap-4 w-full mt-auto">
-      <Button
-        color="default"
-        variant="bordered"
-        className="rounded-lg flex-1 h-11"
-        isDisabled={isLoading}
-        onPress={() => setTaskData({})}
-      >
-        Close
-      </Button>
-      <Button
-        color="default"
-        variant="bordered"
-        isLoading={isLoading}
-        isDisabled={!hasChanges || isLoading}
-        className={`rounded-lg flex-1 h-11 transition-colors font-semibold ${
-          hasChanges && !isLoading
-            ? "bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white border-light-buttonPrimary dark:border-dark-buttonPrimary cursor-pointer shadow-md"
-            : "bg-zinc-200 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-600 border-transparent cursor-not-allowed opacity-60"
-        }`}
-        onPress={handleSave}
-      >
-        Save Changes
-      </Button>
-    </div>
-  );
   const deleteModal = (
     <Modal isOpen={isOpen} onClose={onClose} size="sm" backdrop="opaque">
       <ModalContent>
@@ -466,30 +439,48 @@ export default function TaskBox({
   );
 
   return (
-    <ModalContent aria-label="Task editor">
-      <div inert={!present} className="flex min-h-0 flex-1 flex-col">
-        <div className="mx-auto mt-3 h-1 w-10 shrink-0 rounded-full bg-light-borderSecondary dark:bg-dark-borderSecondary lg:hidden" />
-        <div className="flex items-center justify-between border-b border-light-borderPrimary px-5 py-2 dark:border-dark-borderSecondary">
-          <h2 className="text-lg font-bold">{mode === "new" ? "New task" : "Edit task"}</h2>
-          <div className="flex">
-            {taskData.todoId && (
-              <Button isIconOnly variant="light" color="danger" aria-label="Delete task" isDisabled={isLoading} onPress={prefs.confirmDelete ? onOpen : handleDelete}>
-                <LuTrash2 size={18} />
-              </Button>
-            )}
-            <Button isIconOnly variant="light" aria-label="Close task editor" isDisabled={isLoading} onPress={() => setTaskData({})}>
-              <LuX size={20} />
-            </Button>
-          </div>
-        </div>
-        <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-4">
-          {formContent}
-        </div>
-        <div className="px-5 pb-[max(.75rem,env(safe-area-inset-bottom))]">
-          {actionButtons}
-        </div>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--ui-line)] px-4 py-3 sm:px-6">
+        <h2 className="text-xl font-bold">{mode === "new" ? "New task" : "Edit task"}</h2>
+        <Button isIconOnly variant="light" aria-label="Close task editor" isDisabled={isLoading} onPress={() => setTaskData({})}>
+          <LuX size={20} />
+        </Button>
+      </header>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
+        {formContent}
       </div>
+      <footer className="flex shrink-0 items-center gap-2 border-t border-[var(--ui-line)] px-4 py-3 sm:px-6">
+        {taskData.todoId && (
+          <Button
+            isIconOnly
+            variant="light"
+            color="danger"
+            aria-label="Delete task"
+            className="mr-auto"
+            isDisabled={isLoading}
+            onPress={prefs.confirmDelete ? onOpen : handleDelete}
+          >
+            <LuTrash2 size={18} />
+          </Button>
+        )}
+        <Button
+          variant="bordered"
+          className="h-11 rounded-lg"
+          isDisabled={isLoading}
+          onPress={() => setTaskData({})}
+        >
+          Close
+        </Button>
+        <Button
+          className="h-11 rounded-lg bg-light-buttonPrimary px-4 font-semibold text-white dark:bg-dark-buttonPrimary"
+          isLoading={isLoading}
+          isDisabled={!hasChanges || isLoading}
+          onPress={handleSave}
+        >
+          Save Changes
+        </Button>
+      </footer>
       {deleteModal}
-    </ModalContent>
+    </div>
   );
 }

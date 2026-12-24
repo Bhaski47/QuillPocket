@@ -74,24 +74,33 @@ export default function TaskFilter() {
   ];
 
   return (
-    <div className="filter-bar">
-      <FilterGroup label="Task status" selected={filterOptions.findIndex(option => option.value === statusFilter)}>
-        {filterOptions.map(({ label, value, count }) => (
-          <button key={value} type="button" aria-pressed={statusFilter === value}
-            onClick={() => setStatusFilter(value)}>
-            <FilterLabel text={label} /><span className="filter-count rounded-full bg-zinc-500/10 px-1.5 text-xs">{count}</span>
-          </button>
-        ))}
-      </FilterGroup>
-      <div className="filter-row">
-        <SearchField label="Search tasks" placeholder="Search tasks by title or note..."
-          value={query} onChange={setQuery} />
-        <SortField label="Sort tasks" value={sortOrder}
-          options={{ DESC: "Newest first", ASC: "Oldest first" }}
-          onChange={key => setSortOrder(key === "ASC" ? "ASC" : "DESC")} />
+    <div className="filter-bar" data-task-filter-bar>
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
+        <FilterGroup label="Task status" selected={filterOptions.findIndex(option => option.value === statusFilter)}>
+          {filterOptions.map(({ label, value, count }) => (
+            <button key={value} type="button" aria-pressed={statusFilter === value}
+              onClick={() => setStatusFilter(value)}>
+              <FilterLabel text={label} /><span className="filter-count rounded-full bg-zinc-500/10 px-1.5 text-xs">{count}</span>
+            </button>
+          ))}
+        </FilterGroup>
+        <div className="filter-row min-w-0 lg:max-w-md lg:flex-1 lg:justify-end">
+          <SearchField label="Search tasks" placeholder="Search tasks..."
+            value={query} onChange={setQuery} />
+          <SortField label="Sort tasks" value={sortOrder}
+            options={{ DESC: "Newest first", ASC: "Oldest first" }}
+            onChange={key => setSortOrder(key === "ASC" ? "ASC" : "DESC")} />
+        </div>
       </div>
-      <TagFilters label="Filter tasks by tag" tags={availableTags} counts={tagCounts}
-        value={selectedTag ?? ""} onChange={tag => setSelectedTag(tag || null)} />
+      {availableTags.length > 0 && (
+        <div
+          data-task-editor-anchor
+          className="[&_.tag-filters_button[aria-pressed='true']]:bg-zinc-900/10 [&_.tag-filters_button[aria-pressed='true']]:text-zinc-900 [&_.tag-filters_button[aria-pressed='true']]:shadow-[inset_0_0_0_1px_rgba(24,24,27,0.18)] dark:[&_.tag-filters_button[aria-pressed='true']]:bg-zinc-100/15 dark:[&_.tag-filters_button[aria-pressed='true']]:text-zinc-100 dark:[&_.tag-filters_button[aria-pressed='true']]:shadow-[inset_0_0_0_1px_rgba(244,244,245,0.22)]"
+        >
+          <TagFilters label="Filter tasks by tag" tags={availableTags} counts={tagCounts}
+            value={selectedTag ?? ""} onChange={tag => setSelectedTag(tag || null)} />
+        </div>
+      )}
     </div>
   );
 }

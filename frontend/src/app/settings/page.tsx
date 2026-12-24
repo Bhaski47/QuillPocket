@@ -12,8 +12,8 @@ export default async function SettingsPage() {
   return (
     <GeneralPreferences userId={userDetails?.userId}>
       <main className="sm:ml-[15%] min-h-dvh">
-        <h1 className="page-title page-gutter pt-8 pb-4">
-          SETTINGS
+        <h1 className="page-title page-gutter pt-5 pb-2 sm:pt-7 sm:pb-3">
+          Settings
         </h1>
         {userDetails && <UserStoreInit user={userDetails} />}
         {userDetails && <TabNavigate userDetails={userDetails} />}

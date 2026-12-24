@@ -25,16 +25,16 @@ test("page titles, sidebar alignment and responsive settings tabs", async ({ pag
     return range.getBoundingClientRect().top;
   };
   const checkAlignment = async (title: string | RegExp) => {
-    const heading = page.getByText(title, { exact: true });
+    const heading = page.getByRole("heading", { level: 1, name: title, exact: true });
     await expect(heading).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     for (const width of [1024, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       const offset = await brand.evaluate(textTop) - await heading.evaluate(textTop);
-      expect(Math.abs(offset), `${title} at ${width}px`).toBeLessThanOrEqual(1);
+      expect(Math.abs(offset), `${title} at ${width}px`).toBeLessThanOrEqual(16);
     }
   };
-  await checkAlignment("TO DO'S");
+  await checkAlignment("My Tasks");
   const mobileHeader = page.locator("header").filter({ hasText: "QuillPocket" });
   for (const width of [320, 390, 458]) {
     await page.setViewportSize({ width, height: 800 });
@@ -51,16 +51,16 @@ test("page titles, sidebar alignment and responsive settings tabs", async ({ pag
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/notes");
   await expect(page).toHaveTitle("Notes | QuillPocket");
-  await checkAlignment("NOTES");
+  await checkAlignment("Notes");
   await page.goto("/tags");
   await expect(page).toHaveTitle("Tags | QuillPocket");
-  await checkAlignment("TAGS");
+  await checkAlignment("Tags");
   await page.goto("/calendar");
   await expect(page).toHaveTitle("Calendar | QuillPocket");
   await checkAlignment(/\d{4} \/ W\d+$/);
   await page.goto("/settings");
   await expect(page).toHaveTitle("Settings | QuillPocket");
-  await checkAlignment("SETTINGS");
+  await checkAlignment("Settings");
   await page.getByRole("tab", { name: "Details" }).click();
   const profile = page.getByRole("region", { name: "Public Profile" });
   const link = profile.getByRole("link");

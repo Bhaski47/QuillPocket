@@ -53,7 +53,7 @@ test("task filters, failed saves, profile privacy and offline logout", async ({ 
   await page.getByRole("button", { name: /^All Tasks/ }).click();
   await expect(task("First")).toBeChecked();
   await expect(task("Second")).not.toBeChecked();
-  await page.getByPlaceholder("Search tasks by title or note...").fill("second");
+  await page.getByRole("searchbox", { name: "Search tasks" }).fill("second");
   await button("Search").click();
   await expect(task("First")).toHaveCount(0);
   await button("Clear Search").click();

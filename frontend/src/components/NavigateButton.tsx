@@ -36,7 +36,10 @@ export default function NavigateButton({
       type="button"
       aria-current={isSettings ? "page" : undefined}
       onClick={handleClick}
-      className="app-nav-button flex min-h-11 w-full items-center rounded-xl border border-transparent text-left font-semibold transition-colors duration-150"
+      className={`app-nav-button flex min-h-11 w-full items-center rounded-lg border text-left font-semibold
+        border-light-borderPrimary dark:border-dark-borderPrimary transition-colors duration-150
+        hover:bg-light-buttonHover hover:text-white dark:hover:bg-dark-buttonHover
+        ${isSettings ? "bg-light-buttonActive text-white dark:bg-dark-buttonActive" : ""}`}
     >
       {Icon && <Icon size={20} />}
       <span>{name}</span>

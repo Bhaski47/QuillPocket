@@ -1,6 +1,7 @@
 import GeneralPreferences from "@/provider/GeneralPreferences";
 import Header from "./_components/Header";
 import CheckBox from "./_components/CheckBox";
+import MyTasksShell from "./_components/MyTasksShell";
 import { getAllTodos } from "@/actions/getAllTodos";
 import { redirect } from "next/navigation";
 import { getUserDetails } from "@/actions/getUserDetails";
@@ -16,10 +17,12 @@ export default async function TasksPage() {
   return (
     <GeneralPreferences userId={userDetails?.userId}>
       <main className="app-workspace sm:ml-[15%]">
-        <Header />
-        {todoData && userDetails && !("redirect" in todoData) && (
-          <CheckBox userDetails={userDetails} initialTodos={todoData} />
-        )}
+        <MyTasksShell>
+          <Header />
+          {todoData && userDetails && !("redirect" in todoData) && (
+            <CheckBox userDetails={userDetails} initialTodos={todoData} />
+          )}
+        </MyTasksShell>
       </main>
     </GeneralPreferences>
   );
