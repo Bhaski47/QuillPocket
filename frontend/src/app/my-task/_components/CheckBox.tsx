@@ -21,10 +21,21 @@ export default function CheckBox({
   const { prefs } = useGeneral();
   const [saving, setSaving] = useState(false);
   const [editorOffset, setEditorOffset] = useState(0);
+  const [isMobile, setIsMobile] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const hadOpenPopoverRef = useRef(false);
   const reduced = useReducedMotion();
   const ease = [0.23, 1, 0.32, 1] as const;
+
+  useLayoutEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const sync = () => setIsMobile(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   useLayoutEffect(() => {
     useTodoStore.setState({ statusFilter: prefs.taskFilter, sortOrder: prefs.taskSort });
   }, [prefs.taskFilter, prefs.taskSort]);
@@ -45,7 +56,7 @@ export default function CheckBox({
   const editorKey = taskData.todoId ?? taskData.mode ?? "closed";
 
   useLayoutEffect(() => {
-    if (!isEditorOpen) return;
+    if (!isEditorOpen || isMobile) return;
     const grid = listRef.current?.closest("[data-my-tasks-grid]") as HTMLElement | null;
     if (!grid) return;
 
@@ -74,10 +85,56 @@ export default function CheckBox({
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [allTodos, isEditorOpen]);
+  }, [allTodos, isEditorOpen, isMobile]);
+
+  useLayoutEffect(() => {
+    if (!isMobile) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (isEditorOpen) {
+      const viewport = window.visualViewport;
+      let frame = 0;
+      const fit = () => {
+        if (!viewport || viewport.scale !== 1) return;
+        const height = Math.round(viewport.height);
+        dialog.style.setProperty("--task-sheet-vh", `${height}px`);
+        dialog.style.setProperty(
+          "--task-sheet-top",
+          `${Math.round(viewport.offsetTop)}px`,
+        );
+        if (height < window.innerHeight - 1) {
+          dialog.style.setProperty("--task-sheet-safe-bottom", "0px");
+        } else {
+          dialog.style.removeProperty("--task-sheet-safe-bottom");
+        }
+      };
+      const scheduleFit = () => {
+        cancelAnimationFrame(frame);
+        frame = requestAnimationFrame(fit);
+      };
+      fit();
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      viewport?.addEventListener("resize", scheduleFit);
+      viewport?.addEventListener("scroll", scheduleFit);
+      const focusFrame = requestAnimationFrame(() => {
+        editorRef.current?.focus({ preventScroll: true });
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        cancelAnimationFrame(focusFrame);
+        viewport?.removeEventListener("resize", scheduleFit);
+        viewport?.removeEventListener("scroll", scheduleFit);
+      };
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [isMobile, isEditorOpen, editorKey]);
 
   useEffect(() => {
-    if (!isEditorOpen) return;
+    if (!isEditorOpen || isMobile) return;
     const frame = requestAnimationFrame(() => {
       const el = editorRef.current;
       if (!el) return;
@@ -87,7 +144,7 @@ export default function CheckBox({
       el.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [isEditorOpen, editorKey]);
+  }, [isEditorOpen, isMobile, editorKey]);
 
   useEffect(() => {
     if ("email" in userDetails && "username" in userDetails) {
@@ -256,7 +313,56 @@ export default function CheckBox({
           )}
         </AnimatePresence>
       </div>
-      {isEditorOpen && (
+      {isMobile && (
+        <dialog
+          ref={dialogRef}
+          aria-label="Task editor"
+          className="task-sheet-dialog"
+          onKeyDownCapture={(e) => {
+            if (
+              e.key === "Escape" &&
+              dialogRef.current?.querySelector(
+                '[role="listbox"], .task-calendar-popover, [role="dialog"]',
+              )
+            ) {
+              hadOpenPopoverRef.current = true;
+              setTimeout(() => {
+                hadOpenPopoverRef.current = false;
+              }, 0);
+            }
+          }}
+          onCancel={(e) => {
+            if (saving || hadOpenPopoverRef.current) {
+              hadOpenPopoverRef.current = false;
+              e.preventDefault();
+            }
+          }}
+          onClose={() => {
+            if (Object.keys(useTodoStore.getState().currentTodo).length > 0) {
+              setTaskData({});
+            }
+          }}
+        >
+          {isEditorOpen && (
+            <section
+              ref={editorRef}
+              aria-label="Task editor"
+              tabIndex={-1}
+              className="task-sheet-panel flex min-h-0 w-full flex-col rounded-t-2xl border-t border-[var(--ui-line)] bg-[var(--ui-surface)] text-light-textPrimary shadow-2xl outline-none dark:text-dark-textPrimary"
+            >
+              <TaskBox
+                key={editorKey}
+                taskData={taskData}
+                setTaskData={wrappedSetTaskData}
+                mode={taskData.mode ?? "edit"}
+                isLoading={saving}
+                setIsLoading={setSaving}
+              />
+            </section>
+          )}
+        </dialog>
+      )}
+      {!isMobile && isEditorOpen && (
         <section
           ref={editorRef}
           aria-label="Task editor"

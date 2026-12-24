@@ -711,13 +711,19 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
 }
 
 /* Filter controls respond to the available column, including the task split view. */
-.filter-bar {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin-block: 10px 14px;
-}
+  .filter-bar {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-block: 10px 14px;
+  }
+  @media (width < 640px) {
+    [data-task-filter-bar].filter-bar {
+      gap: 8px;
+      margin-block: 6px 12px;
+    }
+  }
 .filter-row, .filter-group, .tag-filters, .sort-field, .filter-icon {
   display: flex;
   align-items: center;
@@ -907,6 +913,65 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
 .task-tag-popover {
   overflow: auto;
   overscroll-behavior: contain;
+}
+
+dialog.task-sheet-dialog {
+  position: fixed;
+  inset: var(--task-sheet-top, 0px) 0 auto 0;
+  width: 100%;
+  max-width: 100%;
+  height: var(--task-sheet-vh, 100dvh);
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+dialog.task-sheet-dialog:not([open]) {
+  display: none;
+}
+dialog.task-sheet-dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 45%);
+}
+.task-sheet-panel {
+  max-height: min(88%, calc(100% - max(12px, var(--safe-top))));
+}
+@media (max-height: 540px) {
+  .task-sheet-panel {
+    max-height: calc(100% - max(8px, var(--safe-top)));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.task-sheet-dialog[open] .task-sheet-panel {
+    animation: task-sheet-in 220ms var(--ease-ui);
+  }
+  dialog.task-sheet-dialog[open]::backdrop {
+    animation: task-sheet-backdrop-in 180ms var(--ease-ui);
+  }
+  @keyframes task-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  @keyframes task-sheet-backdrop-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.task-sheet-dialog[open] .task-sheet-panel,
+  dialog.task-sheet-dialog[open]::backdrop {
+    animation: none !important;
+  }
 }
 
 .skeleton-block {

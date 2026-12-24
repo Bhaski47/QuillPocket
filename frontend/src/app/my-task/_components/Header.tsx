@@ -5,7 +5,7 @@ import TaskFilter from "./TaskFilter";
 export default function Header({ loading = false }: { loading?: boolean }) {
   return (
     <div className="w-full max-w-5xl min-[1800px]:col-start-1 min-[1800px]:row-start-1">
-      <div className="flex flex-col gap-2 pt-5 pb-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-7 sm:pb-2">
+      <div className="flex flex-col gap-1.5 pt-4 pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pt-7 sm:pb-2">
         {loading ? (
           <div className="flex h-8 items-center sm:h-9">
             <Skeleton className="h-6 w-28" />

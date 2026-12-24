@@ -28,7 +28,7 @@ import {
 } from "@internationalized/date";
 import axios from "axios";
 import { overlayContent, overlayOption } from "@/components/OverlayStyles";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getLocalTimeZone } from "@internationalized/date";
 import { toCalendarDateTimeValue, toNoonISO } from "@/utils/FormatTime";
 import { LuTrash2, LuX } from "react-icons/lu";
@@ -67,7 +67,15 @@ export default function TaskBox({
   const todayDate = today(getLocalTimeZone());
   const { isOpen, onOpen, onClose } = useDisclosure();
 
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement | undefined>(
+    undefined,
+  );
   const [tagInput, setTagInput] = useState("");
+
+  useLayoutEffect(() => {
+    setPortalContainer(boxRef.current?.closest("dialog") ?? undefined);
+  }, []);
 
   // Aggregate all existing tags from allTodos and storeTags
   const allExistingTags = useMemo(() => {
@@ -250,7 +258,7 @@ export default function TaskBox({
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3">
             <DatePicker
               className="min-w-0"
-              popoverProps={taskCalendarPopover}
+              popoverProps={{ ...taskCalendarPopover, portalContainer }}
               label="From Date & Time"
               variant="bordered"
               hideTimeZone
@@ -281,7 +289,7 @@ export default function TaskBox({
             />
             <DatePicker
               className="min-w-0"
-              popoverProps={taskCalendarPopover}
+              popoverProps={{ ...taskCalendarPopover, portalContainer }}
               label="To Date & Time"
               variant="bordered"
               hideTimeZone
@@ -363,10 +371,12 @@ export default function TaskBox({
           variant="bordered"
           inputProps={{ maxLength: 30, classNames: { input: "text-base" } }}
           popoverProps={{
+            portalContainer,
             placement: "bottom-start",
             offset: 6,
             containerPadding: 12,
             shouldFlip: true,
+            shouldBlockScroll: false,
             disableAnimation: true,
             updatePositionDeps: [matchingSuggestions.length],
             classNames: { base: "overlay-dialog", content: overlayContent + " task-tag-popover" },
@@ -402,7 +412,7 @@ export default function TaskBox({
   );
 
   const deleteModal = (
-    <Modal isOpen={isOpen} onClose={onClose} size="sm" backdrop="opaque">
+    <Modal isOpen={isOpen} onClose={onClose} size="sm" backdrop="opaque" portalContainer={portalContainer}>
       <ModalContent>
         {(onClose) => (
           <>
@@ -439,7 +449,7 @@ export default function TaskBox({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div ref={boxRef} className="flex min-h-0 flex-1 flex-col">
       <header className="flex shrink-0 items-center justify-between gap-4 border-b border-[var(--ui-line)] px-4 py-3 sm:px-6">
         <h2 className="text-xl font-bold">{mode === "new" ? "New task" : "Edit task"}</h2>
         <Button isIconOnly variant="light" aria-label="Close task editor" isDisabled={isLoading} onPress={() => setTaskData({})}>
@@ -449,7 +459,7 @@ export default function TaskBox({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
         {formContent}
       </div>
-      <footer className="flex shrink-0 items-center gap-2 border-t border-[var(--ui-line)] px-4 py-3 sm:px-6">
+      <footer className="flex shrink-0 items-center gap-2 border-t border-[var(--ui-line)] px-4 py-3 pb-[max(0.75rem,var(--task-sheet-safe-bottom,env(safe-area-inset-bottom)))] sm:px-6 sm:pb-3">
         {taskData.todoId && (
           <Button
             isIconOnly

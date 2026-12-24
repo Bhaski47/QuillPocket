@@ -31,7 +31,7 @@ const TodoList: React.FC<TodoListProps> = ({
               color="secondary"
               lineThrough
               classNames={{
-                base: "m-0 flex max-w-full min-w-0 items-start gap-2.5 p-0",
+                base: "m-0 inline-flex max-w-full min-w-0 items-start gap-2.5 p-0",
                 wrapper: "mt-0.5 shrink-0 before:border-zinc-400 dark:before:border-zinc-500",
                 label: "min-w-0 shrink justify-start text-left break-words [overflow-wrap:anywhere] text-[0.95rem] font-medium leading-snug transition-opacity duration-150 group-data-[selected=true]:opacity-60",
               }}

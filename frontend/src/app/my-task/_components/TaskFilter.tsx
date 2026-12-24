@@ -75,7 +75,7 @@ export default function TaskFilter() {
 
   return (
     <div className="filter-bar" data-task-filter-bar>
-      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="flex min-w-0 flex-col gap-2 sm:gap-3 lg:flex-row lg:items-center">
         <FilterGroup label="Task status" selected={filterOptions.findIndex(option => option.value === statusFilter)}>
           {filterOptions.map(({ label, value, count }) => (
             <button key={value} type="button" aria-pressed={statusFilter === value}
