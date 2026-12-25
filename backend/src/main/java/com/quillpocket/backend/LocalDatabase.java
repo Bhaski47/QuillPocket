@@ -34,7 +34,6 @@ final class LocalDatabase {
         System.setProperty("spring.datasource.url", "jdbc:h2:~/.notequick-local/tasks;MODE=MySQL;DATABASE_TO_LOWER=TRUE");
         System.setProperty("spring.datasource.username", "sa");
         System.setProperty("spring.datasource.password", "");
-        System.setProperty("spring.jpa.properties.hibernate.dialect", "org.hibernate.dialect.H2Dialect");
         System.setProperty("spring.jpa.hibernate.ddl-auto", "update");
         System.setProperty("spring.mail.host", "127.0.0.1");
         System.setProperty("spring.mail.port", "1");
