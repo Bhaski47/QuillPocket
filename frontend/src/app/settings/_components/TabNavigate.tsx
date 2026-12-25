@@ -8,6 +8,7 @@ import PersonalContent from "./PersonalContent";
 import AppearanceContent from "./AppearanceContent";
 import NotesSettings from "./NotesSettings";
 import AccountContent from "./AccountContent";
+import SupportContent from "./SupportContent";
 import { TabNavigateProps } from "@/types";
 
 export default function TabNavigate({ userDetails }: TabNavigateProps) {
@@ -35,6 +36,7 @@ export default function TabNavigate({ userDetails }: TabNavigateProps) {
           <Tab key="Appearance" title="Appearance" />
           <Tab key="Notes" title="Notes" />
           <Tab key="Account" title="Account" />
+          <Tab key="Support" title="Support" />
         </Tabs>
       </div>
       <section key={activeKey} className="settings-panel ui-panel mx-4 my-5 max-w-4xl sm:mx-8">
@@ -50,6 +52,7 @@ export default function TabNavigate({ userDetails }: TabNavigateProps) {
         {activeKey === "Account" && (
           <AccountContent userDetails={userDetails} />
         )}
+        {activeKey === "Support" && <SupportContent />}
       </section>
     </div>
   );

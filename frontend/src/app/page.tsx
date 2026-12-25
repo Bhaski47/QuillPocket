@@ -4,6 +4,7 @@ import { FiArrowRight, FiArrowDown, FiFileText, FiSmartphone, FiTag } from "reac
 import Logo from "@/components/Logo";
 import { siteDescription, siteTitle, siteUrl } from "@/constants/site";
 import { Preview, Schedule, Tasks } from "./_landing/Preview";
+import FloatingSupportButton from "./_landing/FloatingSupportButton";
 import s from "./_landing/landing.module.css";
 
 export const metadata: Metadata = {
@@ -175,6 +176,7 @@ export default function Home() {
         </nav>
         <small>© {new Date().getFullYear()} QuillPocket</small>
       </footer>
+      <FloatingSupportButton />
     </div>
   );
 }

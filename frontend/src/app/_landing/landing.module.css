@@ -114,6 +114,170 @@ div.row { cursor: default; }
   .bar .primary, .actions a { padding: 0 8px; font-size: 13px; }
   .actions svg { display: none; }
 }
+.supportPill {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 188px;
+  height: 62px;
+  padding: 8px 16px 8px 9px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #2b2729 0%, #201d1f 100%);
+  border: 1px solid rgb(255 255 255 / 11%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 8%),
+    0 14px 32px rgb(0 0 0 / 28%),
+    0 3px 10px rgb(0 0 0 / 18%);
+  color: #ffffff;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  animation: support-enter 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.supportPill:active {
+  transform: scale(0.97);
+  transition-duration: 120ms;
+}
+.supportRing {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: radial-gradient(circle at center, #181718 58%, #101614 100%);
+}
+.supportRingSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.supportRingArc {
+  filter: drop-shadow(0 0 4px rgb(0 231 160 / 48%));
+  transition: filter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.supportGithubIcon {
+  position: relative;
+  z-index: 1;
+  width: 21px;
+  height: 21px;
+  color: #ffffff;
+}
+.supportCopy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  line-height: 1.15;
+}
+.supportTitle {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #ffffff;
+  white-space: nowrap;
+}
+.supportSub {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #b5b5b5;
+  white-space: nowrap;
+}
+.supportArrow {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .supportPill:hover {
+    transform: translateY(-2px);
+    border-color: rgb(255 255 255 / 18%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 12%),
+      0 18px 38px rgb(0 0 0 / 34%),
+      0 6px 14px rgb(0 0 0 / 22%);
+  }
+  .supportPill:hover:active {
+    transform: translateY(0) scale(0.97);
+    transition-duration: 120ms;
+  }
+  .supportPill:hover .supportRingArc {
+    filter: drop-shadow(0 0 6px rgb(0 231 160 / 68%));
+  }
+  .supportPill:hover .supportArrow {
+    transform: translate(1.5px, -1.5px);
+  }
+}
+@keyframes support-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+footer.bar {
+  padding-bottom: 96px;
+}
+@media (max-width: 1024px) {
+  .supportPill {
+    left: 20px;
+    bottom: 20px;
+  }
+}
+@media (max-width: 640px) {
+  .supportPill {
+    left: max(16px, env(safe-area-inset-left));
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    min-width: 162px;
+    height: 54px;
+    padding: 6px 13px 6px 8px;
+    gap: 9px;
+  }
+  .supportRing {
+    width: 38px;
+    height: 38px;
+  }
+  .supportGithubIcon {
+    width: 18px;
+    height: 18px;
+  }
+  .supportTitle {
+    font-size: 14px;
+  }
+  .supportSub {
+    font-size: 10.5px;
+  }
+  .supportArrow {
+    width: 11px;
+    height: 11px;
+  }
+  footer.bar {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .page a, .page a:hover { transition: none; transform: none; }
+  .page a, .page a:hover, .supportPill, .supportPill:hover, .supportPill:active, .supportArrow, .supportRingArc {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
 }

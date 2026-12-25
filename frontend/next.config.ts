@@ -1,8 +1,10 @@
 import type { NextConfig } from "next";
+import pkg from "./package.json";
 
 const nextConfig: NextConfig = {
   env: {
     host: process.env.NEXT_PUBLIC_API_URL,
+    appVersion: pkg.version,
   },
   async headers() {
     return [
