@@ -1,5 +1,7 @@
 import type { SortOrder, StatusFilter } from "@/store/useTodoStore";
 
+export type MoveNoteSchedule = "always" | "ask" | "never";
+
 export type GeneralPreferences = {
   taskFilter: StatusFilter;
   taskSort: SortOrder;
@@ -8,6 +10,7 @@ export type GeneralPreferences = {
   dateFormat: "DD/MM/YYYY" | "MM/DD/YYYY";
   confirmDelete: boolean;
   remember: boolean;
+  moveNoteSchedule: MoveNoteSchedule;
 };
 
 export const generalCookie = (id: string) => "nq-general-" + id;
@@ -21,6 +24,10 @@ export function parseGeneral(raw?: string): GeneralPreferences {
   } catch {
     // Use defaults until the next save.
   }
+  const moveNoteSchedule: MoveNoteSchedule =
+    data.moveNoteSchedule === "always" || data.moveNoteSchedule === "never"
+      ? data.moveNoteSchedule
+      : "ask";
   return {
     taskFilter: data.taskFilter === "ACTIVE" || data.taskFilter === "COMPLETED" ? data.taskFilter : "ALL",
     taskSort: data.taskSort === "ASC" ? "ASC" : "DESC",
@@ -29,5 +36,6 @@ export function parseGeneral(raw?: string): GeneralPreferences {
     dateFormat: data.dateFormat === "DD/MM/YYYY" ? "DD/MM/YYYY" : "MM/DD/YYYY",
     confirmDelete: data.confirmDelete !== false,
     remember: data.remember === true,
+    moveNoteSchedule,
   };
 }

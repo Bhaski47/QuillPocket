@@ -1199,13 +1199,25 @@ dialog.task-sheet-dialog[data-swiping="true"] .task-sheet-backdrop {
   }
 }
 @media (min-width: 640px) {
+  dialog.task-sheet-dialog {
+    inset: 0;
+    width: 100vw;
+    max-width: 100vw;
+    height: 100dvh;
+  }
+  .task-sheet-backdrop {
+    width: 100vw;
+  }
   .task-sheet-positioner {
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
     justify-content: center;
     padding: 24px;
   }
   .task-sheet-panel {
     width: min(100%, 38rem);
-    max-height: min(88dvh, 46rem);
+    max-height: calc(100dvh - 48px);
     border-radius: 1rem;
     border: 1px solid var(--ui-line);
     opacity: 0;
@@ -1223,6 +1235,12 @@ dialog.task-sheet-dialog[data-swiping="true"] .task-sheet-backdrop {
     transform: translate3d(0, 16px, 0) scale(0.975);
     transition: transform var(--dur-modal-out) cubic-bezier(0.4, 0, 1, 1), opacity var(--dur-modal-out) cubic-bezier(0.4, 0, 1, 1);
   }
+}
+/* Lock background page scrolling while the task modal dialog is open, without
+   altering window.scrollY or shifting layout width on desktop. */
+html:has(dialog.task-sheet-dialog[open]),
+html:has(dialog.task-sheet-dialog[open]) body {
+  overflow: hidden;
 }
 /* Drag handle shown only on mobile bottom sheet */
 .task-sheet-handle-wrap {

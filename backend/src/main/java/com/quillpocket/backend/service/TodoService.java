@@ -17,7 +17,8 @@ public interface TodoService {
             String description,
             LocalDateTime fromDate,
             LocalDateTime toDate,
-            List<String> tags
+            List<String> tags,
+            Boolean includeSchedule
     ) {}
 
     List<Todo> getTodo(String token, String status, String order);

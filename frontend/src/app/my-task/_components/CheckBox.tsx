@@ -26,7 +26,6 @@ export default function CheckBox({
   const [saving, setSaving] = useState(false);
   const [editorOffset, setEditorOffset] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
-  const [isWideDesktop, setIsWideDesktop] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLElement>(null);
@@ -54,17 +53,13 @@ export default function CheckBox({
 
   useLayoutEffect(() => {
     const mobileMq = window.matchMedia("(max-width: 639px)");
-    const wideMq = window.matchMedia("(min-width: 1800px)");
     const sync = () => {
       setIsMobile(mobileMq.matches);
-      setIsWideDesktop(wideMq.matches);
     };
     sync();
     mobileMq.addEventListener("change", sync);
-    wideMq.addEventListener("change", sync);
     return () => {
       mobileMq.removeEventListener("change", sync);
-      wideMq.removeEventListener("change", sync);
     };
   }, []);
 
@@ -89,12 +84,10 @@ export default function CheckBox({
   const mode: "new" | "edit" = taskData.mode === "new" ? "new" : "edit";
   const editorKey = taskData.todoId ?? taskData.mode ?? "closed";
 
-  // Add Task ALWAYS opens in the adaptive modal (bottom sheet on mobile,
-  // centered dialog on tablet/laptop/desktop/large screens).
-  // Edit Task opens in the adaptive modal below 1800px, and in the right-side
-  // panel on ultra-wide (>= 1800px) screens to keep the list width stable.
-  const useModal = isEditorOpen && (mode === "new" || !isWideDesktop);
-  const useSidePanel = isEditorOpen && mode === "edit" && isWideDesktop;
+  // Always open Add Task and Edit Task in the adaptive viewport-fixed modal
+  // (bottom sheet on mobile, centered floating dialog on tablet/laptop/desktop/large screens).
+  const useModal = isEditorOpen;
+  const useSidePanel = false;
 
   const [closingTask, setClosingTask] = useState<taskBoxProps>({});
   const closingTaskRef = useRef<taskBoxProps>({});
@@ -273,8 +266,20 @@ export default function CheckBox({
     if (panelRef.current) panelRef.current.style.transform = "";
 
     const viewport = window.visualViewport;
+    const isMobileSheet = window.matchMedia("(max-width: 639px)").matches;
     let frame = 0;
+    const clearViewportVars = () => {
+      dialog.style.removeProperty("--task-sheet-vh");
+      dialog.style.removeProperty("--task-sheet-top");
+      dialog.style.removeProperty("--task-sheet-safe-bottom");
+    };
     const fit = () => {
+      // On desktop (>= 640px), keep modal positioning strictly CSS viewport-fixed
+      // so page scroll / Windows display scaling never shifts the dialog.
+      if (!window.matchMedia("(max-width: 639px)").matches) {
+        clearViewportVars();
+        return;
+      }
       if (!viewport || viewport.scale !== 1) return;
       const height = Math.round(viewport.height);
       dialog.style.setProperty("--task-sheet-vh", `${height}px`);
@@ -310,8 +315,11 @@ export default function CheckBox({
       dialog.setAttribute("data-phase", "open");
     }
 
-    viewport?.addEventListener("resize", scheduleFit);
-    viewport?.addEventListener("scroll", scheduleFit);
+    if (isMobileSheet) {
+      viewport?.addEventListener("resize", scheduleFit);
+      viewport?.addEventListener("scroll", scheduleFit);
+    }
+    window.addEventListener("resize", scheduleFit);
 
     const pushedPath = location.pathname;
     const pushMarker = () => {
@@ -329,6 +337,7 @@ export default function CheckBox({
       cancelAnimationFrame(frame);
       viewport?.removeEventListener("resize", scheduleFit);
       viewport?.removeEventListener("scroll", scheduleFit);
+      window.removeEventListener("resize", scheduleFit);
       window.removeEventListener("popstate", onPopState);
       if (!dialog.open && location.pathname === pushedPath && history.state?.taskDialog) {
         history.replaceState({ ...history.state, taskDialog: undefined }, "", location.href);

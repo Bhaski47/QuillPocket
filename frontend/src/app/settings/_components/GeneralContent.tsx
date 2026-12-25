@@ -44,6 +44,15 @@ const rows = [
     key: "confirmDelete", label: "Confirm before deleting",
     help: "Ask before deleting tasks, tags or notes, including permanent deletion from Trash. Account deletion always requires confirmation.",
   },
+  {
+    key: "moveNoteSchedule", label: "Move Tasks to Notes",
+    help: "Choose whether to include task dates and times when moving tasks to Notes.",
+    options: {
+      always: "Always include",
+      ask: "Ask every time",
+      never: "Never include",
+    },
+  },
 ] as const;
 
 export default function GeneralContent() {

@@ -207,12 +207,15 @@ public class TodoServiceImpl implements TodoService {
             bodyBuilder.append(normalizedDesc);
         }
 
-        String scheduleLine = formatSchedule(fromDate, toDate);
-        if (!scheduleLine.isEmpty()) {
-            if (bodyBuilder.length() > 0) {
-                bodyBuilder.append("\n\n");
+        boolean shouldIncludeSchedule = request.includeSchedule() == null || request.includeSchedule();
+        if (shouldIncludeSchedule) {
+            String scheduleLine = formatSchedule(fromDate, toDate);
+            if (!scheduleLine.isEmpty()) {
+                if (bodyBuilder.length() > 0) {
+                    bodyBuilder.append("\n\n");
+                }
+                bodyBuilder.append(scheduleLine);
             }
-            bodyBuilder.append(scheduleLine);
         }
 
         String body = bodyBuilder.toString();

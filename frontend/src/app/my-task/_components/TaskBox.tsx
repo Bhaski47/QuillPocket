@@ -18,6 +18,7 @@ import {
   useDisclosure,
   Autocomplete,
   AutocompleteItem,
+  Checkbox,
   Chip,
 } from "@heroui/react";
 import {
@@ -103,6 +104,7 @@ export default function TaskBox({
   const moveNoteIdRef = useRef<string | null>(null);
   const [isMoving, setIsMoving] = useState(false);
   const [moveError, setMoveError] = useState<string | null>(null);
+  const [includeScheduleChoice, setIncludeScheduleChoice] = useState(true);
   const [portalContainer, setPortalContainer] = useState<HTMLElement | undefined>(
     undefined,
   );
@@ -229,6 +231,45 @@ export default function TaskBox({
     else setTaskData({});
   };
 
+  const hasSchedule = Boolean(taskData.fromDate || taskData.toDate);
+  const schedulePreview = useMemo(() => {
+    if (!hasSchedule) return "";
+    const locale = prefs.dateFormat === "DD/MM/YYYY" ? "en-GB" : "en-US";
+    const hour12 = prefs.timeFormat !== "24";
+    const parse = (val?: string | null) => {
+      if (!val) return null;
+      const d = new Date(val);
+      return Number.isNaN(d.getTime()) ? null : d;
+    };
+    const from = parse(taskData.fromDate as string | null | undefined);
+    const to = parse(taskData.toDate as string | null | undefined);
+    const fmtDate = (d: Date) =>
+      d.toLocaleDateString(locale, { month: "short", day: "numeric", year: "numeric" });
+    const fmtTime = (d: Date) =>
+      d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit", hour12 });
+    if (from && to) {
+      const sameDay =
+        from.getFullYear() === to.getFullYear() &&
+        from.getMonth() === to.getMonth() &&
+        from.getDate() === to.getDate();
+      if (sameDay) {
+        return `${fmtDate(from)} · ${fmtTime(from)} – ${fmtTime(to)}`;
+      }
+      return `${fmtDate(from)}, ${fmtTime(from)} – ${fmtDate(to)}, ${fmtTime(to)}`;
+    }
+    const single = from ?? to;
+    return single ? `${fmtDate(single)} · ${fmtTime(single)}` : "";
+  }, [hasSchedule, prefs.dateFormat, prefs.timeFormat, taskData.fromDate, taskData.toDate]);
+
+  const showScheduleCheckbox = hasSchedule && prefs.moveNoteSchedule === "ask";
+  const resolvedIncludeSchedule = !hasSchedule
+    ? false
+    : prefs.moveNoteSchedule === "always"
+    ? true
+    : prefs.moveNoteSchedule === "never"
+    ? false
+    : includeScheduleChoice;
+
   const openMoveDialog = () => {
     if (isBusy || submittingRef.current) return;
     if (!taskData.title?.trim()) {
@@ -239,6 +280,7 @@ export default function TaskBox({
     if (!moveNoteIdRef.current) {
       moveNoteIdRef.current = crypto.randomUUID();
     }
+    setIncludeScheduleChoice(true);
     setMoveError(null);
     onMoveOpen();
   };
@@ -275,6 +317,7 @@ export default function TaskBox({
         fromDate: taskData.fromDate ?? null,
         toDate: taskData.toDate ?? null,
         tags: currentTags,
+        includeSchedule: resolvedIncludeSchedule,
       });
       const createdNoteId = response.data?.data?.noteId ?? noteId;
 
@@ -581,7 +624,7 @@ export default function TaskBox({
   );
 
   const deleteModal = (
-    <Modal isOpen={isOpen} onClose={onClose} size="sm" backdrop="opaque" portalContainer={portalContainer}>
+    <Modal isOpen={isOpen} onClose={onClose} size="sm" backdrop="opaque" scrollBehavior="inside" portalContainer={portalContainer}>
       <ModalContent>
         {(onClose) => (
           <>
@@ -625,6 +668,7 @@ export default function TaskBox({
       hideCloseButton={isMoving}
       size="sm"
       backdrop="opaque"
+      scrollBehavior="inside"
       portalContainer={portalContainer}
       classNames={{ base: "bg-[var(--ui-surface)] border border-[var(--ui-line)]" }}
     >
@@ -632,10 +676,31 @@ export default function TaskBox({
         {() => (
           <>
             <ModalHeader>Move to Notes?</ModalHeader>
-            <ModalBody>
+            <ModalBody className="gap-3">
               <p className="text-light-textSecondary dark:text-dark-textSecondary text-sm">
                 This task will become a note and will be removed from your task list.
               </p>
+              {showScheduleCheckbox && (
+                <div className="rounded-lg border border-[var(--ui-line)] bg-light-backgroundColor/60 px-3 py-2.5 dark:bg-dark-backgroundColor/60">
+                  <Checkbox
+                    isSelected={includeScheduleChoice}
+                    isDisabled={isMoving}
+                    onValueChange={setIncludeScheduleChoice}
+                    color="secondary"
+                    classNames={{
+                      base: "items-start max-w-full m-0 p-0",
+                      label: "text-sm font-medium text-light-textPrimary dark:text-dark-textPrimary",
+                    }}
+                  >
+                    <span className="block leading-tight">Include date and time</span>
+                    {schedulePreview && (
+                      <span className="mt-1 block text-xs font-normal text-light-textSecondary dark:text-dark-textSecondary">
+                        {schedulePreview}
+                      </span>
+                    )}
+                  </Checkbox>
+                </div>
+              )}
               {moveError && (
                 <p
                   role="alert"
