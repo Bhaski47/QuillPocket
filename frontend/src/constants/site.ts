@@ -1,4 +1,4 @@
-export const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://notequick.vercel.app")
+export const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://quillpocket.vercel.app")
   .origin;
 export const siteTitle = "QuillPocket – Notes, Tasks & Calendar in One Place";
 export const siteDescription =

@@ -1,14 +1,16 @@
 {
   "name": "QuillPocket",
   "short_name": "QuillPocket",
-  "description": "Fast and simple note-taking app",
+  "description": "Capture ideas, organize notes, manage tasks, and plan your day in one place.",
   "id": "/",
   "start_url": "/auth",
   "scope": "/",
+  "lang": "en",
+  "dir": "ltr",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#202127",
-  "theme_color": "#6457F9",
+  "theme_color": "#202127",
+  "prefer_related_applications": false,
   "categories": ["productivity", "utilities"],
   "icons": [
     {
@@ -41,6 +43,11 @@
       "name": "My Tasks",
       "url": "/my-task",
       "description": "View and manage your tasks"
+    },
+    {
+      "name": "Notes",
+      "url": "/notes",
+      "description": "Open and write notes"
     },
     {
       "name": "Calendar",

@@ -1,8 +1,19 @@
-import { addToast } from "@heroui/react";
+import { addToast, closeToast } from "@heroui/react";
+import type { ReactNode } from "react";
 
-function notification(color: "success" | "danger" | "primary" | "warning", timeout: number) {
-  return (title: string, description?: string) => addToast({
-    title, description, color, severity: color, timeout,
+interface ToastOptions {
+  endContent?: ReactNode;
+  timeout?: number;
+}
+
+function notification(color: "success" | "danger" | "primary" | "warning", defaultTimeout: number) {
+  return (title: string, description?: string, options?: ToastOptions) => addToast({
+    title,
+    description,
+    color,
+    severity: color,
+    timeout: options?.timeout ?? defaultTimeout,
+    endContent: options?.endContent,
     shouldShowTimeoutProgress: true,
   });
 }
@@ -12,4 +23,5 @@ export const toast = {
   error: notification("danger", 4500),
   info: notification("primary", 3500),
   warning: notification("warning", 4000),
+  close: closeToast,
 };

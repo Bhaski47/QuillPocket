@@ -3,6 +3,7 @@ import { LuCheck } from "react-icons/lu";
 import { Select, SelectItem, Switch } from "@heroui/react";
 import { startupPages } from "@/constants/startup";
 import { useGeneral } from "@/provider/GeneralProvider";
+import InstallAppRow from "./InstallAppRow";
 
 const rows = [
   {
@@ -107,6 +108,7 @@ export default function GeneralContent() {
           )}
         </div>
       ))}
+      <InstallAppRow />
     </section>
   );
 }

@@ -1,5 +1,5 @@
 import { useGeneral } from "@/provider/GeneralProvider";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type Ref } from "react";
 import {
   MdCheck,
   MdOutlineDelete,
@@ -14,7 +14,6 @@ import { Button, Popover, PopoverContent, PopoverTrigger } from "@heroui/react";
 import { overlayContent } from "@/components/OverlayStyles";
 import { usePreferences } from "./preferences";
 import {
-  LuArchive,
   LuCopy,
   LuMaximize2,
   LuMinimize2,
@@ -24,12 +23,18 @@ import {
 import NoteTags from "./NoteTags";
 import { toast } from "@/utils/toast";
 
+export type NoteEditorHandle = {
+  requestClose: () => void;
+};
+
 type Props = {
   api: NotesApi;
   initial: Note;
   focusTags: boolean;
   autosave: boolean;
   suggestions: string[];
+  isClosing?: boolean;
+  editorRef?: Ref<NoteEditorHandle>;
   onSaved: (note: Note) => void;
   onClose: (reload?: boolean) => void;
 };
@@ -43,6 +48,8 @@ export default function NoteEditor({
   focusTags,
   autosave,
   suggestions,
+  isClosing = false,
+  editorRef,
   onSaved,
   onClose: finish,
 }: Props) {
@@ -52,22 +59,12 @@ export default function NoteEditor({
   const [palette, setPalette] = useState(false);
   const [message, setMessage] = useState("");
   const trash = initial.collection === "TRASH";
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const closing = useRef(false);
   function onClose(reload?: boolean) {
-    const node = dialog.current;
-    if (
-      !node ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      finish(reload);
-      return;
-    }
-    // Keep the native modal mounted for its short exit, without accepting more edits.
-    node.inert = true;
-    node.animate(
-      [{ opacity: 1 }, { opacity: 0 }],
-      { duration: 140, easing: "cubic-bezier(0.23, 1, 0.32, 1)", fill: "forwards" },
-    ).onfinish = () => finish(reload);
+    if (closing.current || isClosing) return;
+    closing.current = true;
+    finish(reload);
   }
   const [draft, setDraft] = useState(initial);
   const [status, setStatus] = useState<
@@ -172,35 +169,33 @@ export default function NoteEditor({
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
       event.preventDefault();
       if (!disabled && status !== "conflict") void flush();
+      return;
+    }
+    if (event.key === "Escape") {
+      if (isClosing) return;
+      if (palette) {
+        event.preventDefault();
+        setPalette(false);
+        return;
+      }
+      event.preventDefault();
+      close();
     }
   });
   const back = useEffectEvent(() => close());
+  useImperativeHandle(editorRef, () => ({
+    requestClose: () => close(),
+  }));
   useEffect(() => {
-    const node = dialog.current!;
-    const viewport = window.visualViewport;
-    let frame = 0;
-    function fit() {
-      // Leave pinch zoom and panning to the browser.
-      if (!viewport || viewport.scale !== 1) return;
-      const height = Math.round(viewport.height);
-      node.style.setProperty("--viewport", height + "px");
-      node.style.setProperty("--offset", Math.round(viewport.offsetTop) + "px");
-      // A shortened visual viewport ends at the keyboard, above the home indicator.
-      if (height < innerHeight - 1) node.style.setProperty("--footer-inset", "0px");
-      else node.style.removeProperty("--footer-inset");
-    }
-    function scheduleFit() {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fit);
-    }
-    fit();
-    node.showModal();
-    viewport?.addEventListener("resize", scheduleFit);
-    viewport?.addEventListener("scroll", scheduleFit);
+    const node = dialog.current;
+    if (!node) return;
     if (!trash && (focusTags || initial.revision === null)) {
       const field = focusTags ? '[aria-label="Add note tag"]' : ".note-title";
       node.querySelector<HTMLInputElement>(field)?.focus({ preventScroll: true });
+    } else {
+      node.focus({ preventScroll: true });
     }
+    const pushedPath = location.pathname;
     const mark = () =>
       history.pushState(
         { ...history.state, noteDialog: true },
@@ -221,15 +216,10 @@ export default function NoteEditor({
       window.clearTimeout(timer.current);
       flushOnLeave();
       window.removeEventListener("popstate", pop);
-      viewport?.removeEventListener("resize", scheduleFit);
-      viewport?.removeEventListener("scroll", scheduleFit);
-      cancelAnimationFrame(frame);
       window.removeEventListener("keydown", saveKey);
-      node.close();
-      // React can immediately reopen the same dialog during effect replay.
-      queueMicrotask(() => {
-        if (!node.open && history.state?.noteDialog) history.back();
-      });
+      if (location.pathname === pushedPath && history.state?.noteDialog) {
+        history.replaceState({ ...history.state, noteDialog: undefined }, "", location.href);
+      }
     };
   }, [focusTags, trash, initial.revision]);
 
@@ -293,20 +283,31 @@ export default function NoteEditor({
   const tooLong =
     draft.body.length > 100000 || (draft.html?.length ?? 0) > 1500000;
   return (
-    <dialog
+    <div
       ref={dialog}
+      role="dialog"
+      aria-modal="true"
       aria-label="Note editor"
+      tabIndex={-1}
       data-color={draft.color}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (palette) {
-          setPalette(false);
-          return;
+      inert={isClosing || undefined}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab" || isClosing) return;
+        const focusable = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            'button:not(:disabled), [href], input:not(:disabled), textarea:not(:disabled), [contenteditable="true"], [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => el.offsetParent !== null);
+        if (!focusable.length) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && event.target === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && event.target === last) {
+          event.preventDefault();
+          first.focus();
         }
-        close();
-      }}
-      onClick={(e) => {
-        if (e.target === dialog.current) close();
       }}
       className={
         "note-editor " +
@@ -528,30 +529,17 @@ export default function NoteEditor({
               </span>
               {draft.revision !== null && (
                 <>
-                  <button
-                    className={iconButton}
-                    disabled={busy || status !== "clean"}
-                    title={
-                      initial.collection === "ACTIVE" ? "Archive" : "Restore"
-                    }
-                    aria-label={
-                      initial.collection === "ACTIVE"
-                        ? "Archive note"
-                        : "Restore note"
-                    }
-                    onClick={() =>
-                      move(
-                        initial.collection === "ACTIVE" ? "ARCHIVE" : "ACTIVE",
-                      )
-                    }
-                  >
-                    {initial.collection === "ACTIVE" ? (
-                      <LuArchive />
-                    ) : (
+                  {trash ? (
+                    <button
+                      className={iconButton}
+                      disabled={busy || status !== "clean"}
+                      title="Restore"
+                      aria-label="Restore note"
+                      onClick={() => move("ACTIVE")}
+                    >
                       <LuUndo2 />
-                    )}
-                  </button>
-                  {!trash && (
+                    </button>
+                  ) : (
                     <button
                       disabled={busy || status !== "clean"}
                       className={iconButton}
@@ -568,6 +556,6 @@ export default function NoteEditor({
           )}
         </footer>
       </div>
-    </dialog>
+    </div>
   );
 }

@@ -3,13 +3,17 @@ import { useGeneral } from "@/provider/GeneralProvider";
 import TaskBox from "./TaskBox";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LuListChecks, LuTag } from "react-icons/lu";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { allTodos, taskBoxProps, userDetails } from "@/types";
 import TodoList from "./TodoList";
 import { getAllTags } from "@/actions/getAllTags";
 import { useUserStore } from "@/store/useUserStore";
 import { useTodoStore } from "@/store/useTodoStore";
 import { TodoStatus } from "@/enum/TodoStatus";
+import { MOTION_DURATION, MOTION_EASE } from "@/constants/motion";
+
+const CLOSE_FALLBACK_MS = 320;
+const REDUCED_CLOSE_MS = 140;
 
 export default function CheckBox({
   userDetails,
@@ -22,20 +26,48 @@ export default function CheckBox({
   const [saving, setSaving] = useState(false);
   const [editorOffset, setEditorOffset] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
+  const [isWideDesktop, setIsWideDesktop] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const dirtyRef = useRef(false);
   const hadOpenPopoverRef = useRef(false);
+  const closeTimerRef = useRef<number | null>(null);
+  const openRafRef = useRef<number | null>(null);
+  const openRaf2Ref = useRef<number | null>(null);
+  const isClosingRef = useRef(false);
+  const dragRef = useRef<{
+    pointerId: number;
+    startY: number;
+    lastY: number;
+    lastTime: number;
+    velocityY: number;
+    panelHeight: number;
+    active: boolean;
+  } | null>(null);
   const reduced = useReducedMotion();
-  const ease = [0.23, 1, 0.32, 1] as const;
+  const ease = MOTION_EASE.exit;
 
   useLayoutEffect(() => {
-    const mq = window.matchMedia("(max-width: 639px)");
-    const sync = () => setIsMobile(mq.matches);
+    const mobileMq = window.matchMedia("(max-width: 639px)");
+    const wideMq = window.matchMedia("(min-width: 1800px)");
+    const sync = () => {
+      setIsMobile(mobileMq.matches);
+      setIsWideDesktop(wideMq.matches);
+    };
     sync();
-    mq.addEventListener("change", sync);
-    return () => mq.removeEventListener("change", sync);
+    mobileMq.addEventListener("change", sync);
+    wideMq.addEventListener("change", sync);
+    return () => {
+      mobileMq.removeEventListener("change", sync);
+      wideMq.removeEventListener("change", sync);
+    };
   }, []);
+
   useLayoutEffect(() => {
     useTodoStore.setState({ statusFilter: prefs.taskFilter, sortOrder: prefs.taskSort });
   }, [prefs.taskFilter, prefs.taskSort]);
@@ -52,11 +84,134 @@ export default function CheckBox({
   const setSelectedTag = useTodoStore((s) => s.setSelectedTag);
   const setEmail = useUserStore((s) => s.setEmail);
   const setUserName = useUserStore((s) => s.setUserName);
+
   const isEditorOpen = Object.keys(taskData).length > 0;
+  const mode: "new" | "edit" = taskData.mode === "new" ? "new" : "edit";
   const editorKey = taskData.todoId ?? taskData.mode ?? "closed";
 
+  // Add Task ALWAYS opens in the adaptive modal (bottom sheet on mobile,
+  // centered dialog on tablet/laptop/desktop/large screens).
+  // Edit Task opens in the adaptive modal below 1800px, and in the right-side
+  // panel on ultra-wide (>= 1800px) screens to keep the list width stable.
+  const useModal = isEditorOpen && (mode === "new" || !isWideDesktop);
+  const useSidePanel = isEditorOpen && mode === "edit" && isWideDesktop;
+
+  const [closingTask, setClosingTask] = useState<taskBoxProps>({});
+  const closingTaskRef = useRef<taskBoxProps>({});
+  const activeModalData = useModal ? taskData : closingTask;
+
+  const prevOpenRef = useRef(false);
+  const requestCloseRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    if (useModal) {
+      closingTaskRef.current = taskData;
+    }
+    if (useModal && !prevOpenRef.current) {
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && active !== document.body) {
+        openerRef.current = active;
+      }
+      dirtyRef.current = false;
+    }
+    prevOpenRef.current = useModal;
+  }, [useModal, taskData]);
+
+  const cancelPendingFrames = useCallback(() => {
+    if (openRafRef.current !== null) {
+      cancelAnimationFrame(openRafRef.current);
+      openRafRef.current = null;
+    }
+    if (openRaf2Ref.current !== null) {
+      cancelAnimationFrame(openRaf2Ref.current);
+      openRaf2Ref.current = null;
+    }
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const restoreFocus = useCallback(() => {
+    const target = openerRef.current;
+    openerRef.current = null;
+    if (!target) return;
+    requestAnimationFrame(() => {
+      if (target.isConnected) {
+        target.focus({ preventScroll: true });
+      }
+    });
+  }, []);
+
+  const finalizeClose = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (!isClosingRef.current) return;
+    cancelPendingFrames();
+    isClosingRef.current = false;
+    if (dialog) {
+      if (dialog.open) dialog.close();
+      dialog.setAttribute("data-phase", "closed");
+      dialog.removeAttribute("data-swiping");
+      dialog.style.removeProperty("--sheet-backdrop-opacity");
+    }
+    if (panelRef.current) panelRef.current.style.transform = "";
+    if (backdropRef.current) backdropRef.current.style.opacity = "";
+    dirtyRef.current = false;
+    setTaskData({});
+    setClosingTask({});
+    restoreFocus();
+  }, [cancelPendingFrames, restoreFocus, setTaskData]);
+
+  const performClose = useCallback(() => {
+    if (isClosingRef.current) return;
+    const dialog = dialogRef.current;
+    setConfirmDiscard(false);
+    cancelPendingFrames();
+
+    if (!dialog || !dialog.open) {
+      dirtyRef.current = false;
+      setTaskData({});
+      setClosingTask({});
+      restoreFocus();
+      return;
+    }
+
+    // Freeze the task snapshot and trigger the compositor exit transition.
+    // Note: data-phase is NOT controlled by React JSX so re-renders never
+    // overwrite "closing" back to "closed" before the exit transition completes.
+    setClosingTask(closingTaskRef.current);
+    isClosingRef.current = true;
+    dialog.removeAttribute("data-swiping");
+    if (panelRef.current) {
+      panelRef.current.style.transform = "";
+      void panelRef.current.offsetHeight;
+    }
+    if (backdropRef.current) backdropRef.current.style.opacity = "";
+    dialog.setAttribute("data-phase", "closing");
+
+    const waitMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? REDUCED_CLOSE_MS
+      : CLOSE_FALLBACK_MS;
+
+    // Fallback safety timer in case transitionend doesn't fire (e.g. background tab).
+    closeTimerRef.current = window.setTimeout(finalizeClose, waitMs);
+  }, [cancelPendingFrames, finalizeClose, restoreFocus, setTaskData]);
+
+  const requestClose = useCallback(() => {
+    if (saving || isClosingRef.current) return;
+    if (confirmDiscard) {
+      setConfirmDiscard(false);
+      return;
+    }
+    if (dirtyRef.current) {
+      setConfirmDiscard(true);
+      return;
+    }
+    performClose();
+  }, [confirmDiscard, performClose, saving]);
+
+  // Measure side-panel alignment offset on ultra-wide desktops.
   useLayoutEffect(() => {
-    if (!isEditorOpen || isMobile) return;
+    if (!useSidePanel) return;
     const grid = listRef.current?.closest("[data-my-tasks-grid]") as HTMLElement | null;
     if (!grid) return;
 
@@ -85,66 +240,117 @@ export default function CheckBox({
       observer.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [allTodos, isEditorOpen, isMobile]);
+  }, [allTodos, useSidePanel]);
 
+  useEffect(() => {
+    requestCloseRef.current = requestClose;
+  }, [requestClose]);
+
+  // Explicit modal phase lifecycle: closed -> opening (100% off-screen) -> open (0%).
+  // Guarantees zero upward/downward jump on frame 1 because the sheet is painted
+  // strictly at translate3d(0, 100%, 0) before the transition begins.
   useLayoutEffect(() => {
-    if (!isMobile) return;
     const dialog = dialogRef.current;
     if (!dialog) return;
 
-    if (isEditorOpen) {
-      const viewport = window.visualViewport;
-      let frame = 0;
-      const fit = () => {
-        if (!viewport || viewport.scale !== 1) return;
-        const height = Math.round(viewport.height);
-        dialog.style.setProperty("--task-sheet-vh", `${height}px`);
-        dialog.style.setProperty(
-          "--task-sheet-top",
-          `${Math.round(viewport.offsetTop)}px`,
-        );
-        if (height < window.innerHeight - 1) {
-          dialog.style.setProperty("--task-sheet-safe-bottom", "0px");
-        } else {
-          dialog.style.removeProperty("--task-sheet-safe-bottom");
-        }
-      };
-      const scheduleFit = () => {
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(fit);
-      };
-      fit();
-      if (!dialog.open) {
-        dialog.showModal();
+    if (!useModal) {
+      cancelPendingFrames();
+      isClosingRef.current = false;
+      if (dialog.open) {
+        dialog.removeAttribute("data-swiping");
+        dialog.setAttribute("data-phase", "closed");
+        dialog.close();
       }
-      viewport?.addEventListener("resize", scheduleFit);
-      viewport?.addEventListener("scroll", scheduleFit);
-      const focusFrame = requestAnimationFrame(() => {
-        editorRef.current?.focus({ preventScroll: true });
-      });
-      return () => {
-        cancelAnimationFrame(frame);
-        cancelAnimationFrame(focusFrame);
-        viewport?.removeEventListener("resize", scheduleFit);
-        viewport?.removeEventListener("scroll", scheduleFit);
-      };
-    } else if (dialog.open) {
-      dialog.close();
+      return;
     }
-  }, [isMobile, isEditorOpen, editorKey]);
+
+    // Interrupt any mid-exit close cleanly without jumping back to closed.
+    const wasClosing = isClosingRef.current;
+    cancelPendingFrames();
+    isClosingRef.current = false;
+    dialog.removeAttribute("data-swiping");
+    dialog.style.removeProperty("--sheet-backdrop-opacity");
+    if (panelRef.current) panelRef.current.style.transform = "";
+
+    const viewport = window.visualViewport;
+    let frame = 0;
+    const fit = () => {
+      if (!viewport || viewport.scale !== 1) return;
+      const height = Math.round(viewport.height);
+      dialog.style.setProperty("--task-sheet-vh", `${height}px`);
+      dialog.style.setProperty("--task-sheet-top", `${Math.round(viewport.offsetTop)}px`);
+      if (height < window.innerHeight - 1) {
+        dialog.style.setProperty("--task-sheet-safe-bottom", "0px");
+      } else {
+        dialog.style.removeProperty("--task-sheet-safe-bottom");
+      }
+    };
+    const scheduleFit = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
+    fit();
+
+    if (!dialog.open) {
+      dialog.setAttribute("data-phase", "opening");
+      dialog.showModal();
+      // Force initial layout commit at translate3d(0, 100%, 0) before transitioning to 0.
+      if (panelRef.current) void panelRef.current.offsetHeight;
+      openRafRef.current = requestAnimationFrame(() => {
+        openRafRef.current = null;
+        openRaf2Ref.current = requestAnimationFrame(() => {
+          openRaf2Ref.current = null;
+          if (!isClosingRef.current && dialog.open) {
+            dialog.setAttribute("data-phase", "open");
+          }
+        });
+      });
+    } else if (wasClosing) {
+      // Mid-close interruption: retarget smoothly straight back to open from current transform.
+      dialog.setAttribute("data-phase", "open");
+    }
+
+    viewport?.addEventListener("resize", scheduleFit);
+    viewport?.addEventListener("scroll", scheduleFit);
+
+    const pushedPath = location.pathname;
+    const pushMarker = () => {
+      history.pushState({ ...history.state, taskDialog: true }, "", location.href);
+    };
+    if (!history.state?.taskDialog) pushMarker();
+
+    const onPopState = () => {
+      pushMarker();
+      requestCloseRef.current();
+    };
+    window.addEventListener("popstate", onPopState);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", scheduleFit);
+      viewport?.removeEventListener("scroll", scheduleFit);
+      window.removeEventListener("popstate", onPopState);
+      if (!dialog.open && location.pathname === pushedPath && history.state?.taskDialog) {
+        history.replaceState({ ...history.state, taskDialog: undefined }, "", location.href);
+      }
+    };
+  }, [useModal, cancelPendingFrames]);
 
   useEffect(() => {
-    if (!isEditorOpen || isMobile) return;
+    if (!useModal || mode === "new") return;
     const frame = requestAnimationFrame(() => {
-      const el = editorRef.current;
-      if (!el) return;
-      if (!window.matchMedia("(min-width: 1800px)").matches) {
-        el.scrollIntoView({ behavior: "instant", block: "start" });
-      }
-      el.focus({ preventScroll: true });
+      panelRef.current?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(frame);
-  }, [isEditorOpen, isMobile, editorKey]);
+  }, [useModal, mode, editorKey]);
+
+  useEffect(() => {
+    if (!useSidePanel) return;
+    const frame = requestAnimationFrame(() => {
+      editorRef.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [useSidePanel, editorKey]);
 
   useEffect(() => {
     if ("email" in userDetails && "username" in userDetails) {
@@ -165,7 +371,73 @@ export default function CheckBox({
     return () => { active = false; };
   }, [setTags, initialTodos]);
 
-  // Compute filtered and sorted tasks
+  // Mobile bottom-sheet swipe-down handlers (direct DOM transform, zero re-renders during drag).
+  const onSheetPointerDown: React.PointerEventHandler<HTMLDivElement> = (e) => {
+    if (!isMobile || saving || isClosingRef.current) return;
+    if ((e.target as HTMLElement).closest("button, a, input, textarea, select, [role='button']")) {
+      return;
+    }
+    const panel = panelRef.current;
+    if (!panel) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragRef.current = {
+      pointerId: e.pointerId,
+      startY: e.clientY,
+      lastY: e.clientY,
+      lastTime: performance.now(),
+      velocityY: 0,
+      panelHeight: panel.offsetHeight || 400,
+      active: false,
+    };
+  };
+
+  const onSheetPointerMove: React.PointerEventHandler<HTMLDivElement> = (e) => {
+    const drag = dragRef.current;
+    const panel = panelRef.current;
+    const dialog = dialogRef.current;
+    if (!drag || drag.pointerId !== e.pointerId || !panel || !dialog) return;
+
+    const dy = e.clientY - drag.startY;
+    if (!drag.active) {
+      if (Math.abs(dy) < 6) return;
+      drag.active = true;
+      dialog.setAttribute("data-swiping", "true");
+    }
+
+    const now = performance.now();
+    const dt = Math.max(1, now - drag.lastTime);
+    drag.velocityY = (e.clientY - drag.lastY) / dt;
+    drag.lastY = e.clientY;
+    drag.lastTime = now;
+
+    const translate = dy >= 0 ? dy : dy * 0.18;
+    panel.style.transform = `translate3d(0, ${translate}px, 0)`;
+    if (backdropRef.current) {
+      const progress = Math.max(0, Math.min(1, 1 - Math.max(0, dy) / drag.panelHeight));
+      backdropRef.current.style.opacity = String(progress);
+    }
+  };
+
+  const endSheetDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    const panel = panelRef.current;
+    const dialog = dialogRef.current;
+    dragRef.current = null;
+    if (!drag || drag.pointerId !== e.pointerId || !panel || !dialog) return;
+    if (!drag.active) return;
+
+    const dy = e.clientY - drag.startY;
+    const shouldDismiss = dy > Math.min(140, drag.panelHeight * 0.3) || drag.velocityY > 0.5;
+
+    dialog.removeAttribute("data-swiping");
+    if (backdropRef.current) backdropRef.current.style.opacity = "";
+    panel.style.transform = "";
+
+    if (shouldDismiss) {
+      requestClose();
+    }
+  };
+
   const displayedTodos = useMemo(() => {
     if (!allTodos || !Array.isArray(allTodos)) return [];
 
@@ -173,14 +445,12 @@ export default function CheckBox({
     let list = allTodos.filter((item) => !query ||
       item.title?.toLowerCase().includes(query) || item.description?.toLowerCase().includes(query));
 
-    // 1. General Filter: When "COMPLETED", show only completed. When "ACTIVE", show only pending.
     if (statusFilter === "ACTIVE") {
       list = list.filter((item) => item?.status !== TodoStatus.COMPLETED);
     } else if (statusFilter === "COMPLETED") {
       list = list.filter((item) => item?.status === TodoStatus.COMPLETED);
     }
 
-    // 2. Tag Filter: If selectedTag is active, filter todos that include this tag
     if (selectedTag) {
       const normalizedSelected = selectedTag.trim().toLowerCase();
       list = list.filter((item) => {
@@ -192,7 +462,6 @@ export default function CheckBox({
       });
     }
 
-    // 3. Sort Order: Default is DESC (newest first)
     list.sort((a, b) => {
       const parseDate = (val?: unknown) => {
         if (!val) return 0;
@@ -223,7 +492,6 @@ export default function CheckBox({
         return sortOrder === "DESC" ? timeB - timeA : timeA - timeB;
       }
 
-      // Fallback sort by todoId
       const idA = String(a.todoId || "");
       const idB = String(b.todoId || "");
       return sortOrder === "DESC"
@@ -245,13 +513,16 @@ export default function CheckBox({
       const newValue = (value as (prev: taskBoxProps) => taskBoxProps)(
         currentTodo,
       );
-      setCurrentTodo({ mode: "edit", ...newValue });
+      setCurrentTodo({ mode: currentTodo.mode ?? "edit", ...newValue });
     } else {
       if (value.title !== undefined) {
-        setCurrentTodo({ mode: "edit", ...value });
+        setCurrentTodo({ mode: currentTodo.mode ?? "edit", ...value });
       } else setCurrentTodo(value);
     }
   };
+
+  const activeModalMode: "new" | "edit" = activeModalData.mode === "new" ? "new" : "edit";
+  const activeModalKey = activeModalData.todoId ?? activeModalData.mode ?? "closed";
 
   return (
     <>
@@ -313,73 +584,147 @@ export default function CheckBox({
           )}
         </AnimatePresence>
       </div>
-      {isMobile && (
-        <dialog
-          ref={dialogRef}
-          aria-label="Task editor"
-          className="task-sheet-dialog"
-          onKeyDownCapture={(e) => {
-            if (
-              e.key === "Escape" &&
-              dialogRef.current?.querySelector(
-                '[role="listbox"], .task-calendar-popover, [role="dialog"]',
-              )
-            ) {
-              hadOpenPopoverRef.current = true;
-              setTimeout(() => {
-                hadOpenPopoverRef.current = false;
-              }, 0);
-            }
-          }}
-          onCancel={(e) => {
-            if (saving || hadOpenPopoverRef.current) {
+
+      {/* Adaptive floating modal: static top-layer dialog containing separate
+          backdrop, positioning wrapper, and independently animated sheet. */}
+      <dialog
+        ref={dialogRef}
+        aria-label={activeModalMode === "new" ? "Add new task" : "Task editor"}
+        className="task-sheet-dialog"
+        onKeyDownCapture={(e) => {
+          if (
+            e.key === "Escape" &&
+            dialogRef.current?.querySelector(
+              '[role="listbox"], .task-calendar-popover, [role="dialog"]',
+            )
+          ) {
+            hadOpenPopoverRef.current = true;
+            setTimeout(() => {
               hadOpenPopoverRef.current = false;
-              e.preventDefault();
-            }
-          }}
-          onClose={() => {
-            if (Object.keys(useTodoStore.getState().currentTodo).length > 0) {
-              setTaskData({});
-            }
-          }}
-        >
-          {isEditorOpen && (
+            }, 0);
+          }
+        }}
+        onCancel={(e) => {
+          e.preventDefault();
+          if (saving || hadOpenPopoverRef.current) {
+            hadOpenPopoverRef.current = false;
+            return;
+          }
+          requestClose();
+        }}
+        onClose={() => {
+          if (Object.keys(useTodoStore.getState().currentTodo).length > 0 && !isClosingRef.current) {
+            dirtyRef.current = false;
+            setTaskData({});
+            setClosingTask({});
+            restoreFocus();
+          }
+        }}
+      >
+        <div
+          ref={backdropRef}
+          className="task-sheet-backdrop"
+          aria-hidden="true"
+          onClick={requestClose}
+        />
+        <div className="task-sheet-positioner">
+          {Object.keys(activeModalData).length > 0 && (
             <section
-              ref={editorRef}
+              ref={panelRef}
               aria-label="Task editor"
               tabIndex={-1}
-              className="task-sheet-panel flex min-h-0 w-full flex-col rounded-t-2xl border-t border-[var(--ui-line)] bg-[var(--ui-surface)] text-light-textPrimary shadow-2xl outline-none dark:text-dark-textPrimary"
+              onTransitionEnd={(e) => {
+                if (e.target !== panelRef.current || !isClosingRef.current) return;
+                if (e.propertyName === "transform" || e.propertyName === "opacity") {
+                  finalizeClose();
+                }
+              }}
+              className="task-sheet-panel flex min-h-0 flex-col overflow-hidden rounded-t-2xl border-t border-[var(--ui-line)] bg-[var(--ui-surface)] text-light-textPrimary outline-none dark:text-dark-textPrimary"
             >
               <TaskBox
-                key={editorKey}
-                taskData={taskData}
+                key={activeModalKey}
+                taskData={activeModalData}
                 setTaskData={wrappedSetTaskData}
-                mode={taskData.mode ?? "edit"}
+                mode={activeModalMode}
                 isLoading={saving}
                 setIsLoading={setSaving}
+                onRequestClose={requestClose}
+                onCloseImmediate={performClose}
+                onDirtyChange={(dirty) => {
+                  dirtyRef.current = dirty;
+                  if (!dirty) setConfirmDiscard(false);
+                }}
+                confirmDiscard={confirmDiscard}
+                onCancelDiscard={() => setConfirmDiscard(false)}
+                onConfirmDiscard={performClose}
+                showDragHandle={isMobile}
+                onDragHandlePointerDown={onSheetPointerDown}
+                onDragHandlePointerMove={onSheetPointerMove}
+                onDragHandlePointerUp={endSheetDrag}
+                onDragHandlePointerCancel={endSheetDrag}
+                autoFocusTitle={activeModalMode === "new"}
               />
             </section>
           )}
-        </dialog>
-      )}
-      {!isMobile && isEditorOpen && (
-        <section
-          ref={editorRef}
-          aria-label="Task editor"
-          tabIndex={-1}
-          style={{ "--editor-offset-top": `${editorOffset}px` } as React.CSSProperties}
-          className="mt-6 flex min-h-0 w-full scroll-mt-[calc(var(--nav-height)+1rem)] flex-col rounded-2xl border border-[var(--ui-line)] bg-[var(--ui-surface)] text-light-textPrimary shadow-sm outline-none dark:text-dark-textPrimary min-[1800px]:col-start-2 min-[1800px]:row-span-2 min-[1800px]:row-start-1 min-[1800px]:mt-[var(--editor-offset-top,0px)]"
-        >
-          <TaskBox
+        </div>
+      </dialog>
+
+      {/* Ultra-wide desktop right-side panel for editing existing tasks */}
+      <AnimatePresence mode="wait">
+        {useSidePanel && (
+          <motion.section
             key={editorKey}
-            taskData={taskData}
-            setTaskData={wrappedSetTaskData}
-            mode={taskData.mode ?? "edit"}
-            isLoading={saving}
-            setIsLoading={setSaving}
-          />
-        </section>
-      )}
+            ref={editorRef}
+            aria-label="Task editor"
+            tabIndex={-1}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, transform: "translateY(10px)" }}
+            animate={{ opacity: 1, transform: "translateY(0px)" }}
+            exit={
+              reduced
+                ? { opacity: 0, transition: { duration: 0.12 } }
+                : { opacity: 0, transform: "translateY(8px)", transition: { duration: MOTION_DURATION.taskOut, ease: MOTION_EASE.exit } }
+            }
+            transition={{ duration: reduced ? 0.12 : MOTION_DURATION.taskIn, ease: MOTION_EASE.enter }}
+            style={{ "--editor-offset-top": `${editorOffset}px` } as React.CSSProperties}
+            className="mt-6 flex min-h-0 w-full scroll-mt-[calc(var(--nav-height)+1rem)] flex-col overflow-hidden rounded-2xl border border-[var(--ui-line)] bg-[var(--ui-surface)] text-light-textPrimary shadow-sm outline-none dark:text-dark-textPrimary min-[1800px]:col-start-2 min-[1800px]:row-span-2 min-[1800px]:row-start-1 min-[1800px]:mt-[var(--editor-offset-top,0px)]"
+          >
+            <TaskBox
+              key={editorKey}
+              taskData={taskData}
+              setTaskData={wrappedSetTaskData}
+              mode="edit"
+              isLoading={saving}
+              setIsLoading={setSaving}
+              onDirtyChange={(dirty) => {
+                dirtyRef.current = dirty;
+                if (!dirty) setConfirmDiscard(false);
+              }}
+              confirmDiscard={confirmDiscard}
+              onCancelDiscard={() => setConfirmDiscard(false)}
+              onConfirmDiscard={() => {
+                setConfirmDiscard(false);
+                dirtyRef.current = false;
+                setTaskData({});
+              }}
+              onRequestClose={() => {
+                if (saving) return;
+                if (dirtyRef.current && !confirmDiscard) {
+                  setConfirmDiscard(true);
+                  return;
+                }
+                setConfirmDiscard(false);
+                dirtyRef.current = false;
+                setTaskData({});
+              }}
+              onCloseImmediate={() => {
+                setConfirmDiscard(false);
+                dirtyRef.current = false;
+                setTaskData({});
+              }}
+            />
+          </motion.section>
+        )}
+      </AnimatePresence>
     </>
   );
 }

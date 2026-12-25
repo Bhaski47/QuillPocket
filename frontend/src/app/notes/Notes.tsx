@@ -3,9 +3,10 @@
 import { useGeneral } from "@/provider/GeneralProvider";
 import dynamic from "next/dynamic";
 import { useMediaQuery } from "react-responsive";
-import { useEffect, useState, useMemo, useRef } from "react";
+import { useCallback, useEffect, useState, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
+import type { NoteEditorHandle } from "./NoteEditor";
 import {
-  LuArchive,
   LuCopy,
   LuEllipsis,
   LuNotebookPen,
@@ -44,18 +45,27 @@ function excerpt(note: Preview, start: number, end: number) {
   return parts;
 }
 
-function EditorLoading() {
+function EditorLoadingCard() {
   return (
-    <div role="status" aria-label="Loading note editor" className="editor-loading">
-      <span className="size-8 rounded-full border-[3px] border-zinc-400/40 border-t-current motion-safe:animate-spin" />
+    <div role="status" aria-label="Loading note editor" className="note-modal-loading-card">
+      <span className="size-7 rounded-full border-[3px] border-zinc-400/40 border-t-current motion-safe:animate-spin" />
     </div>
   );
 }
 
 const NoteEditor = dynamic(() => import("./NoteEditor"), {
   ssr: false,
-  loading: EditorLoading,
+  loading: EditorLoadingCard,
 });
+
+type EditorModalState =
+  | { phase: "closed" }
+  | { phase: "loading"; requestId: number; focusTags: boolean }
+  | { phase: "open"; requestId: number; note: Note; focusTags: boolean }
+  | { phase: "closing"; requestId: number; note: Note | null; focusTags: boolean };
+
+const NOTE_CLOSE_MS = 200;
+const NOTE_REDUCED_CLOSE_MS = 120;
 type Action =
   "open" | "tags" | "duplicate" | "pin" | "color" | Collection | "PURGE";
 
@@ -181,14 +191,6 @@ function Card({
                   Manage tags
                 </Button>
                 <Palette value={note.color} choose={(color) => choose("color", color)} />
-                <Button
-                  variant="light"
-                  className={overlayOption}
-                  onPress={() => choose(collection === "ACTIVE" ? "ARCHIVE" : "ACTIVE")}
-                >
-                  <LuArchive />
-                  {collection === "ACTIVE" ? "Archive" : "Restore"}
-                </Button>
                 <Button variant="light" color="danger" className={overlayOption} onPress={() => choose("TRASH")}>
                   <LuTrash2 />
                   Move to trash
@@ -238,17 +240,175 @@ export default function Notes({
   const [failed, setFailed] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [opening, setOpening] = useState(false);
-  const [editor, setEditor] = useState<Note | null>(null);
-  const [focusTags, setFocusTags] = useState(false);
+  const [modal, setModal] = useState<EditorModalState>({ phase: "closed" });
   const [deletion, setDeletion] = useState<{ note: Preview; action: "PURGE" | "TRASH" } | null>(null);
   const permanent = deletion?.action === "PURGE";
   const createButton = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const modalRootRef = useRef<HTMLDivElement>(null);
+  const editorHandleRef = useRef<NoteEditorHandle>(null);
+  const requestIdRef = useRef(0);
+  const closeTimerRef = useRef<number | null>(null);
   const loaded = useRef("");
   const changed = useRef(false);
+  const isModalActive = modal.phase !== "closed";
+  const isEditorOpen = modal.phase === "open";
+  const opening = modal.phase === "loading";
+
+  // Flip backdrop & editor enter attributes on separate rAF ticks so the single
+  // backdrop blurs sidebar + main content together on frame 1 and stays completely
+  // steady through loading -> open, while the editor card fades/lifts smoothly in.
   useEffect(() => {
-    if (editor || !opener.current) return;
+    if (!isModalActive) return;
+    const node = modalRootRef.current;
+    if (!node) return;
+    const r1 = requestAnimationFrame(() => {
+      node.setAttribute("data-backdrop-entered", "true");
+    });
+    return () => cancelAnimationFrame(r1);
+  }, [isModalActive]);
+
+  useEffect(() => {
+    if (modal.phase !== "open") return;
+    const node = modalRootRef.current;
+    if (!node) return;
+    const r1 = requestAnimationFrame(() => {
+      node.setAttribute("data-backdrop-entered", "true");
+      node.setAttribute("data-editor-entered", "true");
+    });
+    return () => cancelAnimationFrame(r1);
+  }, [modal.phase]);
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+
+  const closeModal = useCallback((reloadAfter?: boolean) => {
+    // Idempotent close: never start a second exit or re-trigger while closing/closed.
+    setModal((prev) => {
+      if (prev.phase === "closed" || prev.phase === "closing") return prev;
+      requestIdRef.current += 1;
+      clearCloseTimer();
+      setBusy(false);
+      const shouldReload = Boolean(reloadAfter || changed.current);
+      changed.current = false;
+      const waitMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? NOTE_REDUCED_CLOSE_MS
+        : NOTE_CLOSE_MS;
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null;
+        setModal({ phase: "closed" });
+        if (shouldReload) {
+          setPage(0);
+          setRefresh((n) => n + 1);
+        }
+      }, waitMs);
+      return {
+        phase: "closing",
+        requestId: requestIdRef.current,
+        note: prev.phase === "open" ? prev.note : null,
+        focusTags: prev.focusTags,
+      };
+    });
+  }, [clearCloseTimer]);
+
+  useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
+
+  // Open a newly moved note when navigated via the "View Note" toast action (/notes?note=<id>).
+  const deepLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandledRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    const noteId = params.get("note");
+    if (!noteId) return;
+    deepLinkHandledRef.current = true;
+    params.delete("note");
+    const nextSearch = params.toString();
+    const cleanUrl = window.location.pathname + (nextSearch ? `?${nextSearch}` : "") + window.location.hash;
+    window.history.replaceState(window.history.state, "", cleanUrl);
+
+    const reqId = ++requestIdRef.current;
+    const frame = requestAnimationFrame(() => {
+      setBusy(true);
+      setModal({ phase: "loading", requestId: reqId, focusTags: false });
+      api
+        .readNote({ noteId, title: "", body: "", pinned: false, tags: [], revision: null })
+        .then((full) => {
+          if (requestIdRef.current !== reqId) return;
+          setModal({ phase: "open", requestId: reqId, note: full, focusTags: false });
+        })
+        .catch(() => {
+          if (requestIdRef.current !== reqId) return;
+          setModal({ phase: "closed" });
+          toast.error("Couldn’t open note", "The note may have been deleted or moved.");
+        })
+        .finally(() => {
+          if (requestIdRef.current === reqId) setBusy(false);
+        });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [api]);
+
+  // Fit single viewport-level Notes modal shell to visualViewport (software keyboard safe).
+  useEffect(() => {
+    if (!isModalActive) return;
+    const root = modalRootRef.current;
+    if (!root) return;
+    const viewport = window.visualViewport;
+    let frame = 0;
+    function fit() {
+      if (!viewport || viewport.scale !== 1 || !root) return;
+      const height = Math.round(viewport.height);
+      root.style.setProperty("--viewport", height + "px");
+      root.style.setProperty("--offset", Math.round(viewport.offsetTop) + "px");
+      if (height < innerHeight - 1) root.style.setProperty("--footer-inset", "0px");
+      else root.style.removeProperty("--footer-inset");
+    }
+    function scheduleFit() {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    }
+    fit();
+    viewport?.addEventListener("resize", scheduleFit);
+    viewport?.addEventListener("scroll", scheduleFit);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", scheduleFit);
+      viewport?.removeEventListener("scroll", scheduleFit);
+    };
+  }, [isModalActive]);
+
+  // Make background app (sidebar + main) inert while the single modal overlay is open.
+  useEffect(() => {
+    if (!isModalActive) return;
+    const sidebar = document.getElementById("app-sidebar");
+    const main = document.querySelector("main");
+    if (sidebar) sidebar.inert = true;
+    if (main) main.inert = true;
+    return () => {
+      if (sidebar) sidebar.inert = false;
+      if (main) main.inert = false;
+    };
+  }, [isModalActive]);
+
+  // Escape cancels loading cleanly while the spinner is visible inside the shared backdrop.
+  useEffect(() => {
+    if (modal.phase !== "loading") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeModal(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modal.phase, closeModal]);
+
+  useEffect(() => {
+    if (isModalActive || !opener.current) return;
     const target = opener.current;
     opener.current = null;
     function restore() {
@@ -264,7 +424,7 @@ export default function Notes({
       cancelAnimationFrame(frame);
       window.removeEventListener("popstate", restore);
     };
-  }, [editor]);
+  }, [isModalActive]);
   function reload() {
     setPage(0);
     setRefresh((n) => n + 1);
@@ -277,36 +437,73 @@ export default function Notes({
         setLoading(true);
         setFailed(false);
         try {
-          const result = await api.loadNotes(
-            {
-              collection,
-              page,
-              term: query.trim(),
-              tag,
-              sort: prefs.sort,
-              includeTags: loaded.current !== key,
-            },
-            controller.signal,
-          );
+          const includeTags = loaded.current !== key;
+          const baseParams = {
+            page,
+            term: query.trim(),
+            tag,
+            sort: prefs.sort,
+            includeTags,
+          };
+          // Preserve access to any previously archived notes by seamlessly merging
+          // them into the Active view without modifying backend records.
+          const [result, archivedResult] =
+            collection === "ACTIVE"
+              ? await Promise.all([
+                  api.loadNotes({ ...baseParams, collection: "ACTIVE" }, controller.signal),
+                  api.loadNotes({ ...baseParams, collection: "ARCHIVE" }, controller.signal).catch(() => ({
+                    items: [] as Preview[],
+                    more: false,
+                    tags: null as string[] | null,
+                    suggestions: null as string[] | null,
+                  })),
+                ])
+              : [
+                  await api.loadNotes({ ...baseParams, collection }, controller.signal),
+                  null,
+                ];
           if (controller.signal.aborted) return;
-          if (result.tags) {
-            setTags(result.tags);
-            setSuggestions(result.suggestions ?? result.tags);
+          const mergedTags =
+            result.tags || archivedResult?.tags
+              ? Array.from(new Set([...(result.tags ?? []), ...(archivedResult?.tags ?? [])])).sort()
+              : null;
+          if (mergedTags) {
+            setTags(mergedTags);
+            setSuggestions(
+              Array.from(
+                new Set([
+                  ...(result.suggestions ?? result.tags ?? []),
+                  ...(archivedResult?.suggestions ?? archivedResult?.tags ?? []),
+                ]),
+              ).sort(),
+            );
             setTagsReady(true);
             loaded.current = key;
-            if (tag && !result.tags.includes(tag)) setTag("");
+            if (tag && !mergedTags.includes(tag)) setTag("");
           }
-          setItems((prev) =>
-            page
-              ? [
-                  ...prev,
-                  ...result.items.filter(
-                    (n) => !prev.some((old) => old.noteId === n.noteId),
-                  ),
-                ]
-              : result.items,
-          );
-          setMore(result.more);
+          const incoming = archivedResult
+            ? [...result.items, ...archivedResult.items]
+            : result.items;
+          const sortNotes = (list: Preview[]) => {
+            if (!archivedResult || archivedResult.items.length === 0) return list;
+            return [...list].sort((a, b) => {
+              if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+              if (prefs.sort === "TITLE") return a.title.localeCompare(b.title);
+              if (prefs.sort === "OLDEST") return (a.updatedAt ?? "").localeCompare(b.updatedAt ?? "");
+              return (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "");
+            });
+          };
+          setItems((prev) => {
+            const base = page ? prev : [];
+            const deduped = [...base];
+            for (const item of incoming) {
+              if (!deduped.some((existing) => existing.noteId === item.noteId)) {
+                deduped.push(item);
+              }
+            }
+            return sortNotes(deduped);
+          });
+          setMore(result.more || Boolean(archivedResult?.more));
         } catch {
           if (!controller.signal.aborted) setFailed(true);
         } finally {
@@ -337,12 +534,37 @@ export default function Notes({
   }
   async function act(n: Preview, action: Action, color?: string) {
     if (busy) return;
-    if (action === "open" || action === "tags")
+    const isOpening = action === "open" || action === "tags";
+    if (isOpening) {
       opener.current =
         document.activeElement?.closest("article")?.querySelector("button") ??
         null;
+      clearCloseTimer();
+      const reqId = ++requestIdRef.current;
+      const wantTags = action === "tags";
+      setBusy(true);
+      // Immediately show the SINGLE viewport-level backdrop (covering sidebar + content).
+      setModal({ phase: "loading", requestId: reqId, focusTags: wantTags });
+      try {
+        const full = await api.readNote(n);
+        // Ignore stale responses if the user already closed or opened another note.
+        if (requestIdRef.current !== reqId) return;
+        setModal({ phase: "open", requestId: reqId, note: full, focusTags: wantTags });
+      } catch {
+        if (requestIdRef.current !== reqId) return;
+        closeModal(false);
+        toast.error(
+          "Couldn’t update notes",
+          "Check your connection or reopen the latest version.",
+        );
+        reload();
+      } finally {
+        if (requestIdRef.current === reqId) setBusy(false);
+      }
+      return;
+    }
+
     setBusy(true);
-    setOpening(action === "open" || action === "tags");
     try {
       if (
         action === "ARCHIVE" ||
@@ -353,11 +575,6 @@ export default function Notes({
         await api.moveNote(n, action);
       } else {
         const full = await api.readNote(n);
-        if (action === "open" || action === "tags") {
-          setFocusTags(action === "tags");
-          setEditor(full);
-          return;
-        }
         if (n.revision !== full.revision) throw new Error("Changed");
         if (action === "duplicate") {
           await api.saveNote({
@@ -382,7 +599,6 @@ export default function Notes({
       );
       reload();
     } finally {
-      setOpening(false);
       setBusy(false);
     }
   }
@@ -419,12 +635,13 @@ export default function Notes({
     <div className={"notes-app " + prefs.density}>
       <NotesHeading
         buttonRef={createButton}
-        disabled={busy || !!editor}
+        disabled={busy || isEditorOpen || opening}
         onCreate={() => {
           switchTo("ACTIVE");
+          clearCloseTimer();
+          const reqId = ++requestIdRef.current;
           opener.current = createButton.current;
-          setFocusTags(false);
-          setEditor(newNote());
+          setModal({ phase: "open", requestId: reqId, note: newNote(), focusTags: false });
         }}
       />
       <NotesFilters
@@ -459,7 +676,7 @@ export default function Notes({
             items.filter((n) => n.pinned),
           )}
           {group(
-            collection === "ACTIVE" ? "All notes" : collections[collection][0],
+            collection === "ACTIVE" ? "All notes" : collections.TRASH[0],
             items.filter((n) => !n.pinned),
           )}
           {more && (
@@ -482,9 +699,7 @@ export default function Notes({
               ? "No matching notes"
               : collection === "ACTIVE"
                 ? "No notes yet"
-                : collection === "ARCHIVE"
-                  ? "No archived notes"
-                  : "Trash is empty"}
+                : "Trash is empty"}
           </h2>
           {query || tag ? (
             <button className="underline" onClick={() => switchTo(collection)}>
@@ -495,42 +710,65 @@ export default function Notes({
           ) : null}
         </div>
       )}
-      {opening && <EditorLoading />}
-      {editor && (
-        <NoteEditor
-          api={api}
-          initial={editor}
-          focusTags={focusTags}
-          autosave={autosave}
-          suggestions={suggestions}
-          onSaved={(saved) => {
-            // Don't leave a stale revision actionable between closing and the new page arriving.
-            setItems((list) =>
-              list.map((item) =>
-                item.noteId === saved.noteId
-                  ? {
-                      ...item,
-                      revision: saved.revision,
-                      title: saved.title,
-                      body: saved.body.slice(0, 280),
-                      checkedRanges: saved.checkedRanges,
-                      color: saved.color,
-                      pinned: saved.pinned,
-                      tags: saved.tags,
-                      updatedAt: saved.updatedAt,
-                    }
-                  : item,
-              ),
-            );
-            changed.current = true;
-          }}
-          onClose={(force) => {
-            setEditor(null);
-            if (force || changed.current) reload();
-            changed.current = false;
-          }}
-        />
-      )}
+      {isModalActive &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            ref={modalRootRef}
+            className="notes-app note-modal-root"
+            data-phase={modal.phase}
+          >
+            <div
+              className="note-modal-backdrop"
+              aria-hidden="true"
+              onClick={() => {
+                if (modal.phase === "loading") {
+                  closeModal(false);
+                } else if (modal.phase === "open") {
+                  editorHandleRef.current?.requestClose();
+                }
+              }}
+            />
+            <div className="note-modal-positioner">
+              {modal.phase === "loading" && <EditorLoadingCard />}
+              {(modal.phase === "open" || modal.phase === "closing") && modal.note && (
+                <NoteEditor
+                  key={modal.requestId}
+                  editorRef={editorHandleRef}
+                  api={api}
+                  initial={modal.note}
+                  focusTags={modal.focusTags}
+                  autosave={autosave}
+                  suggestions={suggestions}
+                  isClosing={modal.phase === "closing"}
+                  onSaved={(saved) => {
+                    // Don't leave a stale revision actionable between closing and the new page arriving.
+                    setItems((list) =>
+                      list.map((item) =>
+                        item.noteId === saved.noteId
+                          ? {
+                              ...item,
+                              revision: saved.revision,
+                              title: saved.title,
+                              body: saved.body.slice(0, 280),
+                              checkedRanges: saved.checkedRanges,
+                              color: saved.color,
+                              pinned: saved.pinned,
+                              tags: saved.tags,
+                              updatedAt: saved.updatedAt,
+                            }
+                          : item,
+                      ),
+                    );
+                    changed.current = true;
+                  }}
+                  onClose={(force) => closeModal(force)}
+                />
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
       {locked && (
         <dialog
           aria-label="Notes locked"

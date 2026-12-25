@@ -1,13 +1,8 @@
-import { Metadata, Viewport } from "next";
+import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Settings",
   description: "Customize your settings",
-};
-
-export const viewport: Viewport = {
-  themeColor: "#4643B5",
-  // colorScheme:'only light'
 };
 
 export default function SettingsLayout({

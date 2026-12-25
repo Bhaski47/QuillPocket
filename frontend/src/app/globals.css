@@ -15,8 +15,13 @@
   outline: none !important;
 }
 
-*:focus {
+*:focus:not(:focus-visible) {
   outline: none !important;
+}
+
+:focus-visible:not([data-slot="input"], [data-slot="input-wrapper"], [data-slot="inner-wrapper"], [data-slot="base"]) {
+  outline: 2px solid var(--action-color, #6D40D9);
+  outline-offset: 2px;
 }
 
 :root {
@@ -61,12 +66,30 @@
   --font-manrope: "Manrope Variable", sans-serif;
 }
 
-body {
-  font-family: var(--font-manrope), sans-serif;
-}
-
 html {
   font-family: var(--font-manrope);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font-manrope), sans-serif;
+  overscroll-behavior: none;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+button,
+[role="button"],
+.drag-handle {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .rbc-allday-cell {
@@ -494,11 +517,30 @@ td.rdtYear:hover {
   --segment-text: var(--ui-accent);
   --segment-muted: theme("colors.zinc.600");
   --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 120ms;
+  --dur-backdrop-in: 220ms;
+  --dur-backdrop-out: 180ms;
+  --dur-modal-in: 280ms;
+  --dur-modal-out: 190ms;
+  --dur-sheet-in: 320ms;
+  --dur-sheet-out: 250ms;
+  --dur-sidebar-in: 280ms;
+  --dur-sidebar-out: 220ms;
+  --dur-task-in: 280ms;
+  --dur-task-out: 200ms;
+  --overlay-scrim: rgb(15 16 28 / 32%);
+  --overlay-scrim-fallback: rgb(15 16 28 / 50%);
+  --overlay-blur: 8px;
   --action-color: theme("colors.light.buttonPrimary");
 }
 .dark {
   --progress: #ad9aff;
   --segment-muted: var(--ui-muted);
+  --overlay-scrim: rgb(6 7 14 / 50%);
+  --overlay-scrim-fallback: rgb(6 7 14 / 68%);
   --action-color: theme("colors.dark.buttonPrimary");
 }
 
@@ -592,12 +634,30 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
 }
 .app-sidebar-brand {
   margin-bottom: 12px;
+  gap: 4px;
+}
+.app-sidebar-brand .app-brand {
+  min-width: 0;
+  overflow: hidden;
+}
+.app-sidebar-brand .app-brand > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .app-sidebar-backdrop {
   position: fixed;
   inset: 0;
   z-index: 40;
-  background: rgb(0 0 0 / 40%);
+  background: var(--overlay-scrim-fallback);
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .app-sidebar-backdrop {
+    background: var(--overlay-scrim);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
 }
 .app-nav-button {
   gap: 10px;
@@ -639,55 +699,180 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
     --loader-top: var(--nav-height);
     scroll-padding-top: var(--nav-height);
   }
-  body:has(.app-sidebar[data-open="true"]) {
-    overflow: hidden;
+  .app-sidebar {
+    box-shadow: 0 12px 40px rgb(0 0 0 / 18%);
+    touch-action: pan-y;
+    overscroll-behavior: contain;
   }
   .app-sidebar[data-open="false"] {
     transform: translateX(-100%);
     visibility: hidden;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  .app-sidebar[data-swiping="true"] {
+    transition: none !important;
+  }
+  .app-sidebar-backdrop[data-swiping="true"] {
+    transition: none !important;
   }
   .app-sidebar-backdrop[data-open="false"] {
     opacity: 0;
     pointer-events: none;
+    visibility: hidden;
   }
 }
 @media (width < 640px) and (prefers-reduced-motion: no-preference) {
   .app-sidebar {
-    transition: transform 240ms cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+    transition: transform var(--dur-sidebar-in) var(--ease-drawer), visibility 0s, box-shadow var(--dur-sidebar-in) var(--ease-drawer);
   }
   .app-sidebar[data-open="false"] {
-    transition-delay: 0s, 240ms;
+    transition: transform var(--dur-sidebar-out) var(--ease-exit), visibility 0s linear var(--dur-sidebar-out), box-shadow var(--dur-sidebar-out) var(--ease-exit);
   }
   .app-sidebar-backdrop {
-    transition: opacity 180ms var(--ease-ui);
+    transition: opacity var(--dur-backdrop-in) var(--ease-enter), visibility 0s;
+  }
+  .app-sidebar-backdrop[data-open="false"] {
+    transition: opacity var(--dur-backdrop-out) var(--ease-exit), visibility 0s linear var(--dur-backdrop-out);
+  }
+}
+@media (width < 640px) and (prefers-reduced-motion: reduce) {
+  .app-sidebar {
+    transform: none !important;
+    transition: opacity 140ms ease-out, visibility 0s;
+  }
+  .app-sidebar[data-open="false"] {
+    opacity: 0;
+    transition: opacity 120ms ease-out, visibility 0s linear 120ms;
+  }
+  .app-sidebar-backdrop {
+    transition: opacity 120ms ease-out, visibility 0s;
   }
 }
 @media (min-width: 640px) {
   .app-topbar { display: none; }
-  .app-sidebar .app-brand > span { font-size: min(1.72vw, 1.5rem); }
+  .app-sidebar .app-brand > span { font-size: min(1.4vw, 1.35rem); }
   .app-sidebar {
-    width: 15%;
+    width: var(--sidebar-width, 15%);
     padding-inline: max(clamp(6px, 1vw, 20px), env(safe-area-inset-left)) clamp(6px, 1vw, 20px);
+    transition: width var(--dur-sidebar-in) var(--ease-drawer), padding var(--dur-sidebar-in) var(--ease-drawer);
+  }
+  .app-sidebar[data-collapsed="true"] {
+    padding-inline: max(12px, env(safe-area-inset-left)) 12px;
+    transition: width var(--dur-sidebar-out) var(--ease-drawer), padding var(--dur-sidebar-out) var(--ease-drawer);
   }
   .app-sidebar-brand {
-    min-height: 32px;
-    padding-top: max(32px, env(safe-area-inset-top));
-    margin-bottom: 22px;
+    min-height: 40px;
+    padding-top: max(28px, env(safe-area-inset-top));
+    margin-bottom: 20px;
+  }
+  .app-workspace,
+  main.sm\:ml-\[15\%\] {
+    margin-left: var(--sidebar-width, 15%);
+    transition: margin-left var(--dur-sidebar-in) var(--ease-drawer);
+  }
+  html:has(.app-sidebar[data-collapsed="true"]) .app-workspace,
+  html:has(.app-sidebar[data-collapsed="true"]) main.sm\:ml-\[15\%\] {
+    transition: margin-left var(--dur-sidebar-out) var(--ease-drawer);
+  }
+  .app-sidebar .sidebar-label,
+  .app-sidebar .app-brand > span {
+    opacity: 1;
+    transform: translateX(0);
+    transition: opacity var(--dur-sidebar-in) var(--ease-enter), transform var(--dur-sidebar-in) var(--ease-enter);
+  }
+  .app-sidebar[data-collapsed="true"] .app-brand > span,
+  .app-sidebar[data-collapsed="true"] .app-nav-button > span,
+  .app-sidebar[data-collapsed="true"] .app-sidebar-account .sidebar-label {
+    opacity: 0;
+    transform: translateX(-6px);
+    width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    pointer-events: none;
+    transition: opacity 140ms var(--ease-exit), transform 140ms var(--ease-exit);
+  }
+  .app-sidebar[data-collapsed="true"] .app-nav-button {
+    justify-content: center;
+    padding-inline: 0;
+    gap: 0;
+    overflow: hidden;
+  }
+  .app-sidebar[data-collapsed="true"] .app-nav-button svg,
+  .app-sidebar[data-collapsed="true"] .app-sidebar-account > button svg {
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+  .app-sidebar[data-collapsed="true"] .app-sidebar-brand {
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .app-sidebar[data-collapsed="true"] .app-brand {
+    justify-content: center;
+    translate: 0 0;
+  }
+  .app-sidebar[data-collapsed="true"] .app-brand > svg {
+    width: 30px;
+    height: 30px;
+  }
+  .app-sidebar[data-collapsed="true"] .app-sidebar-account > button {
+    justify-content: center;
+    padding-inline: 0;
+    gap: 0;
+  }
+  .app-sidebar[data-collapsed="true"] .app-sidebar-account > button:last-child {
+    display: grid;
+    place-items: center;
+    padding-inline: 0;
+  }
+}
+@media (min-width: 640px) and (prefers-reduced-motion: reduce) {
+  .app-sidebar,
+  .app-sidebar .sidebar-label,
+  .app-sidebar .app-brand > span,
+  .app-workspace,
+  main.sm\:ml-\[15\%\] {
+    transition: none !important;
   }
 }
 @media (640px <= width < 1200px) {
-  .app-sidebar { padding-inline: max(6px, env(safe-area-inset-left)) 6px; }
-  .app-nav-button { padding-inline: 7px; gap: 6px; font-size: .9375rem; }
-  .app-nav-button svg { width: 18px; height: 18px; }
-  .app-sidebar .app-brand { gap: 4px; }
-  .app-sidebar .app-brand > svg { width: 24px; height: 24px; }
-  .app-sidebar .app-brand > span { font-size: clamp(15px, 2vw, 24px); }
-  .app-sidebar-account > button { padding-inline: 6px; gap: 5px; font-size: theme("fontSize.sm"); }
-  .app-sidebar-account > button svg { width: 16px; height: 16px; flex: none; }
+  .app-sidebar[data-collapsed="false"] { padding-inline: max(6px, env(safe-area-inset-left)) 6px; }
+  .app-sidebar[data-collapsed="false"] .app-nav-button { padding-inline: 7px; gap: 6px; font-size: .9375rem; }
+  .app-sidebar[data-collapsed="false"] .app-nav-button svg { width: 20px; height: 20px; }
+  .app-sidebar[data-collapsed="false"] .app-brand { gap: 4px; }
+  .app-sidebar[data-collapsed="false"] .app-brand > svg { width: 24px; height: 24px; }
+  .app-sidebar[data-collapsed="false"] .app-brand > span { font-size: clamp(15px, 2vw, 24px); }
+  .app-sidebar[data-collapsed="false"] .app-sidebar-account > button { padding-inline: 6px; gap: 6px; font-size: theme("fontSize.sm"); }
+  .app-sidebar[data-collapsed="false"] .app-sidebar-account > button svg { width: 20px; height: 20px; flex: none; }
+}
+@media (1120px <= width < 1200px) {
+  .app-sidebar[data-collapsed="false"] .app-nav-button svg,
+  .app-sidebar[data-collapsed="false"] .app-sidebar-account > button svg {
+    width: 22px;
+    height: 22px;
+  }
+  .app-sidebar[data-collapsed="false"] .app-brand > svg {
+    width: 22px;
+    height: 22px;
+  }
+  .app-sidebar[data-collapsed="false"] .app-brand > span {
+    font-size: 13.5px;
+  }
+}
+@media (min-width: 1200px) {
+  .app-sidebar[data-collapsed="false"] .app-brand > svg {
+    width: 28px;
+    height: 28px;
+  }
+  .app-sidebar[data-collapsed="false"] .app-brand > span {
+    font-size: min(1.22vw, 1.3rem);
+  }
 }
 @media (960px <= width < 1200px) {
   /* Align the smaller wordmark with the top of the workspace heading. */
-  .app-sidebar .app-brand { translate: 0 calc(1.5vw - 18px); }
+  .app-sidebar[data-collapsed="false"] .app-brand { translate: 0 calc(1.5vw - 18px); }
 }
 @media (640px <= width < 960px) {
   .app-sidebar-brand { container-type: inline-size; justify-content: center; }
@@ -915,6 +1100,10 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
   overscroll-behavior: contain;
 }
 
+/* Static top-layer container for the adaptive Task Modal.
+   All visual positioning and animation live on dedicated child layers so
+   mobile bottom sheets start strictly at translate3d(0, 100%, 0) with zero
+   flex/dialog layout jumps or @starting-style race conditions. */
 dialog.task-sheet-dialog {
   position: fixed;
   inset: var(--task-sheet-top, 0px) 0 auto 0;
@@ -926,9 +1115,6 @@ dialog.task-sheet-dialog {
   padding: 0;
   border: 0;
   background: transparent;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
   overflow: hidden;
   overscroll-behavior: contain;
 }
@@ -936,41 +1122,140 @@ dialog.task-sheet-dialog:not([open]) {
   display: none;
 }
 dialog.task-sheet-dialog::backdrop {
+  background: transparent;
   overflow: hidden;
   overscroll-behavior: contain;
-  background: rgb(0 0 0 / 45%);
+}
+.task-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-scrim-fallback);
+  opacity: 0;
+  pointer-events: auto;
+  touch-action: none;
+  overscroll-behavior: contain;
+  transition: opacity var(--dur-backdrop-out) var(--ease-exit);
+  will-change: opacity;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .task-sheet-backdrop {
+    background: var(--overlay-scrim);
+    -webkit-backdrop-filter: blur(var(--overlay-blur));
+    backdrop-filter: blur(var(--overlay-blur));
+  }
+}
+dialog.task-sheet-dialog[data-phase="open"] .task-sheet-backdrop {
+  opacity: var(--sheet-backdrop-opacity, 1);
+  transition: opacity var(--dur-backdrop-in) var(--ease-enter);
+}
+dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-backdrop-out) var(--ease-exit);
+}
+.task-sheet-positioner {
+  position: fixed;
+  inset: var(--task-sheet-top, 0px) 0 auto 0;
+  height: var(--task-sheet-vh, 100dvh);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  pointer-events: none;
 }
 .task-sheet-panel {
-  max-height: min(88%, calc(100% - max(12px, var(--safe-top))));
+  position: relative;
+  pointer-events: auto;
+  width: 100%;
+  max-height: min(90%, calc(100% - max(12px, var(--safe-top))));
+  transform: translate3d(0, 100%, 0);
+  opacity: 1;
+  transition: transform var(--dur-sheet-out) var(--ease-exit);
+  will-change: transform;
+  box-shadow: 0 -10px 40px rgb(0 0 0 / 16%), 0 20px 60px rgb(0 0 0 / 22%);
+}
+.dark .task-sheet-panel {
+  box-shadow: 0 -12px 44px rgb(0 0 0 / 45%), 0 24px 64px rgb(0 0 0 / 50%);
+}
+dialog.task-sheet-dialog[data-phase="open"] .task-sheet-panel {
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--dur-sheet-in) var(--ease-drawer);
+}
+dialog.task-sheet-dialog[data-phase="closing"] {
+  pointer-events: none;
+}
+dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-panel {
+  transform: translate3d(0, 100%, 0);
+  pointer-events: none;
+  transition: transform var(--dur-sheet-out) cubic-bezier(0.4, 0, 1, 1);
+}
+dialog.task-sheet-dialog[data-swiping="true"] .task-sheet-panel,
+dialog.task-sheet-dialog[data-swiping="true"] .task-sheet-backdrop {
+  transition: none !important;
 }
 @media (max-height: 540px) {
   .task-sheet-panel {
     max-height: calc(100% - max(8px, var(--safe-top)));
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  dialog.task-sheet-dialog[open] .task-sheet-panel {
-    animation: task-sheet-in 220ms var(--ease-ui);
+@media (min-width: 640px) {
+  .task-sheet-positioner {
+    justify-content: center;
+    padding: 24px;
   }
-  dialog.task-sheet-dialog[open]::backdrop {
-    animation: task-sheet-backdrop-in 180ms var(--ease-ui);
+  .task-sheet-panel {
+    width: min(100%, 38rem);
+    max-height: min(88dvh, 46rem);
+    border-radius: 1rem;
+    border: 1px solid var(--ui-line);
+    opacity: 0;
+    transform: translate3d(0, 20px, 0) scale(0.975);
+    transition: transform var(--dur-modal-out) var(--ease-exit), opacity var(--dur-modal-out) var(--ease-exit);
+    will-change: transform, opacity;
   }
-  @keyframes task-sheet-in {
-    from {
-      opacity: 0;
-      transform: translateY(24px);
-    }
+  dialog.task-sheet-dialog[data-phase="open"] .task-sheet-panel {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: transform var(--dur-modal-in) var(--ease-enter), opacity var(--dur-modal-in) var(--ease-enter);
   }
-  @keyframes task-sheet-backdrop-in {
-    from {
-      opacity: 0;
-    }
+  dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-panel {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.975);
+    transition: transform var(--dur-modal-out) cubic-bezier(0.4, 0, 1, 1), opacity var(--dur-modal-out) cubic-bezier(0.4, 0, 1, 1);
   }
 }
+/* Drag handle shown only on mobile bottom sheet */
+.task-sheet-handle-wrap {
+  touch-action: pan-x;
+  cursor: grab;
+}
+.task-sheet-handle-wrap:active {
+  cursor: grabbing;
+}
+.task-sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 9999px;
+  background: rgb(113 113 122 / 36%);
+}
+.dark .task-sheet-handle {
+  background: rgb(212 212 216 / 32%);
+}
 @media (prefers-reduced-motion: reduce) {
-  dialog.task-sheet-dialog[open] .task-sheet-panel,
-  dialog.task-sheet-dialog[open]::backdrop {
-    animation: none !important;
+  .task-sheet-panel,
+  dialog.task-sheet-dialog[data-phase="open"] .task-sheet-panel,
+  dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-panel {
+    transform: none !important;
+    transition: opacity 120ms ease-out !important;
+  }
+  dialog.task-sheet-dialog[data-phase="opening"] .task-sheet-panel,
+  dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-panel {
+    opacity: 0 !important;
+  }
+  .task-sheet-backdrop,
+  dialog.task-sheet-dialog[data-phase="open"] .task-sheet-backdrop,
+  dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-backdrop {
+    transition: opacity 120ms ease-out !important;
   }
 }
 

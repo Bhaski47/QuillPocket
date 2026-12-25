@@ -9,7 +9,7 @@ const publicActions = new Set([
 const privateActions = new Set([
   "GET notes", "PUT notes", "POST notes/delete", "POST notes/search", "POST notes/read",
   "GET notes/session", "POST notes/move", "POST notes/purge",
-  "POST todos/addTodo", "POST todos/updateTodo", "POST todos/deleteTodo",
+  "POST todos/addTodo", "POST todos/updateTodo", "POST todos/deleteTodo", "POST todos/moveToNote",
   "POST calendar/getCalendarDetails", "PUT user/updateUserDetails", "DELETE user/deleteUser",
 ]);
 

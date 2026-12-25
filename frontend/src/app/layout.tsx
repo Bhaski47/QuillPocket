@@ -8,10 +8,15 @@ import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import { Metadata, Viewport } from "next";
 
 export const viewport: Viewport = {
-  themeColor: "#6457F9",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F5F5F7" },
+    { media: "(prefers-color-scheme: dark)", color: "#202127" },
+  ],
+  colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export const metadata: Metadata = {
@@ -62,20 +67,15 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="theme-color" content="#6457F9" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="QuillPocket" />
-      </head>
       <body
         className={`bg-light-backgroundColor dark:bg-dark-backgroundColor text-light-textPrimary dark:text-dark-textPrimary min-h-dvh`}
       >
         <ServiceWorkerRegister />
-        <PWAInstallBanner />
-        <SideBar />
-        <Providers>{children}</Providers>
+        <Providers>
+          <PWAInstallBanner />
+          <SideBar />
+          {children}
+        </Providers>
       </body>
     </html>
   );

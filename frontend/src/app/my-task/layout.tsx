@@ -1,12 +1,8 @@
-import { Metadata, Viewport } from "next";
+import { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Tasks",
   description: "Add Your Todo's",
-};
-
-export const viewport: Viewport = {
-  themeColor: "#4643B5",
 };
 
 export default function TaskLayout({

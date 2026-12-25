@@ -14,7 +14,7 @@ spring.jpa.open-in-view=${SPRING_JPA_OPEN_IN_VIEW:false}
 logging.level.org.hibernate.SQL=${LOGGING_LEVEL_ORG_HIBERNATE_SQL:OFF}
 logging.level.org.hibernate.type.descriptor.sql.BasicBinder=OFF
 logging.level.org.springframework.security=${LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY:WARN}
-app.cors.origins=${APP_CORS_ORIGINS:https://notequick.vercel.app}
+app.cors.origins=${APP_CORS_ORIGINS:https://quillpocket.vercel.app}
 
 jwt.secret=${JWT_SECRET}
 jwt.expiration=${JWT_EXPIRATION:86400000}

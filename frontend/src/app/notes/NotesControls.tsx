@@ -1,6 +1,6 @@
 "use client";
 
-import { LuArchive, LuLayoutGrid, LuList, LuNotebook, LuPlus, LuTrash2 } from "react-icons/lu";
+import { LuLayoutGrid, LuList, LuNotebook, LuPlus, LuTrash2 } from "react-icons/lu";
 import { FilterGroup, FilterLabel, SearchField, SortField, TagFilters } from "@/components/FilterControls";
 import { Skeleton, TagSkeleton } from "@/components/Skeleton";
 import type { Ref } from "react";
@@ -9,7 +9,6 @@ import { options, usePreferences } from "./preferences";
 
 export const collections = {
   ACTIVE: ["Active", LuNotebook],
-  ARCHIVE: ["Archive", LuArchive],
   TRASH: ["Trash", LuTrash2],
 } as const;
 
@@ -55,10 +54,13 @@ export function NotesFilters({
 }) {
   const [prefs, update] = usePreferences();
 
+  const collectionKeys = Object.keys(collections) as (keyof typeof collections)[];
+  const selectedCollectionIndex = Math.max(0, collectionKeys.indexOf(collection as keyof typeof collections));
+
   return (
     <div className="filter-bar">
-      <FilterGroup label="Note collections" selected={Object.keys(collections).indexOf(collection)}>
-        {(Object.keys(collections) as Collection[]).map((key) => {
+      <FilterGroup label="Note collections" selected={selectedCollectionIndex}>
+        {collectionKeys.map((key) => {
           const [label, Icon] = collections[key];
           return (
             <button key={key} type="button" aria-pressed={collection === key} onClick={() => onCollection?.(key)}>

@@ -156,7 +156,7 @@ test("exposed Task pickers and Notes palette stay within narrow and desktop view
     await page.getByRole("menuitemradio", { name: "#research", exact: true }).tap();
     await expect(button(page, "More tags")).toContainText("#research");
     await button(page, "Add New Task").tap();
-    const taskEditor = page.getByRole("region", { name: "Task editor" });
+    const taskEditor = page.getByRole("dialog", { name: "Add new task" });
     const tag = taskEditor.getByRole("combobox", { name: "Add a tag" });
     await tag.scrollIntoViewIfNeeded();
     await tag.focus();

@@ -332,7 +332,7 @@ test("editing and reopening a task leaves a similarly named note private and unc
   await page.goto("/my-task");
   await page.getByText("Add New Task", { exact: true }).click();
   await page.getByLabel("Title").first().fill("Grocery list");
-  await button(page, "Save Changes").click();
+  await button(page, "Create Task").click();
   await button(page, "Edit Grocery list").click();
   await page.getByLabel("Title").first().fill("Groceries");
   await button(page, "Save Changes").click();
@@ -402,7 +402,7 @@ test.describe("mobile collection filters", () => {
     const group = page.getByRole("group", { name: "Note collections" });
     for (const width of [320, 360, 390, 430, 768]) {
       await page.setViewportSize({ width, height: 780 });
-      for (const name of ["Archive", "Trash", "Active"]) {
+      for (const name of ["Trash", "Active"]) {
         const filter = group.getByRole("button", { name, exact: true });
         await expect(filter).toBeInViewport({ ratio: 1 });
         expect(await group.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
@@ -508,7 +508,7 @@ test("editor preserves the workspace background and offers shared tag suggestion
     const background = await page.locator("body").evaluate(el => getComputedStyle(el).backgroundColor);
     await expect(editor).toHaveCSS("background-color", background);
     await expect(editor.locator(".tools")).toHaveCSS("background-color", background);
-    expect(await editor.evaluate(el => getComputedStyle(el, "::backdrop").backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+    expect(await page.locator(".note-modal-backdrop").evaluate(el => getComputedStyle(el).backdropFilter)).toContain("blur");
   }
   const input = page.getByRole("combobox", { name: "Add note tag" });
   await input.fill("wo");
@@ -526,14 +526,16 @@ test("editor preserves the workspace background and offers shared tag suggestion
   await expect(button(page, "Remove tag custom")).toBeVisible();
 });
 
-test("Notes filters only show tags used in this collection", async ({ page }) => {
+test("Notes filters exclude Archive UI and preserve previously archived notes in Active", async ({ page }) => {
   await seed(page, "Tagged", "Text");
+  const archived = await seed(page, "Old archive", "Still accessible");
+  expect((await page.request.post("/api/notes/move", {
+    data: { noteId: archived.noteId, revision: archived.revision, target: "ARCHIVE" },
+  })).ok()).toBe(true);
   await page.goto("/notes");
-  await expect(button(page, "#work")).toBeVisible();
-  await button(page, "Archive").click();
-  await expect(page.getByText("No archived notes")).toBeVisible();
-  await expect(button(page, "#work")).toHaveCount(0);
-  await button(page, "Active").click();
+  await expect(button(page, "Archive")).toHaveCount(0);
+  await expect(button(page, "Open Tagged")).toBeVisible();
+  await expect(button(page, "Open Old archive")).toBeVisible();
   await expect(button(page, "#work")).toBeVisible();
 });
 

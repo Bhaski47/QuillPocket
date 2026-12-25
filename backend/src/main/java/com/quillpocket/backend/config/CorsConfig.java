@@ -13,7 +13,7 @@ import java.util.List;
 public class CorsConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
-            @Value("${app.cors.origins:http://localhost:3000,https://notequick.vercel.app}") List<String> origins) {
+            @Value("${app.cors.origins:http://localhost:3000,https://quillpocket.vercel.app}") List<String> origins) {
         CorsConfiguration policy = new CorsConfiguration();
         policy.setAllowedOrigins(origins);
         policy.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));

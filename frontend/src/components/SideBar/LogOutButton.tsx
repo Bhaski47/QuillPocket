@@ -8,6 +8,7 @@ import {
   ModalContent,
   ModalFooter,
   ModalHeader,
+  Tooltip,
   useDisclosure,
 } from "@heroui/react";
 import axios from "axios";
@@ -17,7 +18,7 @@ import { createPortal } from "react-dom";
 import { MdOutlineLogout } from "react-icons/md";
 import { toast } from "@/utils/toast";
  
-export default function LogOutButton() {
+export default function LogOutButton({ collapsed = false }: { collapsed?: boolean }) {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const name = useUserStore((s) => s.name);
@@ -49,15 +50,29 @@ export default function LogOutButton() {
 
   return (
     <>
-      <Button
-        color="danger"
-        className="w-full my-3 py-5 text-base rounded-lg flex self-start justify-start"
-        startContent={<MdOutlineLogout size={22} />}
-        variant="bordered"
-        onPress={onOpen}
+      <Tooltip
+        content="Log Out"
+        placement="right"
+        delay={120}
+        closeDelay={0}
+        offset={10}
+        isDisabled={!collapsed}
+        classNames={{
+          content:
+            "rounded-lg border border-[var(--ui-line)] bg-[var(--ui-surface)] px-2.5 py-1.5 text-xs font-semibold text-light-textPrimary dark:text-dark-textPrimary shadow-md",
+        }}
       >
-        <p className="text-textPrimary font-bold">Log Out</p>
-      </Button>
+        <Button
+          color="danger"
+          aria-label={collapsed ? "Log Out" : undefined}
+          className={`my-3 h-11 min-h-11 w-full min-w-0 rounded-lg text-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 flex items-center ${collapsed ? "justify-center gap-0 px-0" : "justify-start gap-2.5 px-3"}`}
+          variant="bordered"
+          onPress={onOpen}
+        >
+          <MdOutlineLogout size={22} className="shrink-0" />
+          <span className={`sidebar-label font-bold ${collapsed ? "sr-only" : ""}`}>Log Out</span>
+        </Button>
+      </Tooltip>
 
       <Modal
         isOpen={isOpen}

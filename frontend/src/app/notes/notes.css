@@ -374,40 +374,113 @@
   inset-block: var(--header-inset) env(safe-area-inset-bottom);
   padding: 24px;
 }
-html:has(.note-editor[open]),
-body:has(.note-editor[open]) {
-  overscroll-behavior: none;
-  overflow: hidden;
-}
-.editor-loading {
+/* Single viewport-level portal modal shell covering sidebar + main content identically
+   through loading, editing, and closing with zero layer swaps or flashes. */
+.note-modal-root {
   position: fixed;
-  inset: var(--loader-top) 0 env(safe-area-inset-bottom);
-  z-index: 35;
+  inset: 0;
+  z-index: 60;
+  max-width: none !important;
+  container-type: normal !important;
+  pointer-events: auto;
+  overscroll-behavior: contain;
+}
+.note-modal-root[data-phase="closing"] {
+  pointer-events: none;
+}
+.note-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-scrim-fallback);
+  opacity: 0;
+  pointer-events: auto;
+  touch-action: none;
+  overscroll-behavior: contain;
+  transition: opacity var(--dur-backdrop-out) var(--ease-exit);
+  will-change: opacity;
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .note-modal-backdrop {
+    background: var(--overlay-scrim);
+    -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(1.06);
+    backdrop-filter: blur(var(--overlay-blur)) saturate(1.06);
+  }
+}
+.note-modal-root[data-backdrop-entered="true"][data-phase="loading"] .note-modal-backdrop,
+.note-modal-root[data-backdrop-entered="true"][data-phase="open"] .note-modal-backdrop {
+  opacity: 1;
+  transition: opacity var(--dur-backdrop-in) var(--ease-enter);
+}
+.note-modal-root[data-phase="closing"] .note-modal-backdrop {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-backdrop-out) var(--ease-exit);
+}
+.note-modal-positioner {
+  position: fixed;
+  inset: var(--offset, 0px) 0 auto 0;
+  height: var(--viewport, 100dvh);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.note-modal-loading-card {
   display: grid;
   place-items: center;
+  width: 4rem;
+  height: 4rem;
+  border-radius: 1rem;
+  background: var(--sheet);
+  border: 1px solid var(--edge);
   color: var(--progress);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 16%);
+  pointer-events: auto;
 }
-.notes-app:has(.editor-loading) button:disabled {
-  opacity: 1;
+.notes-app dialog:modal {
+  overscroll-behavior: contain;
 }
 .notes-app dialog::backdrop {
-  background: #08091c66;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--overlay-scrim-fallback);
 }
-.notes-app .note-editor::backdrop {
-  background: transparent;
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .notes-app dialog::backdrop {
+    background: var(--overlay-scrim);
+    -webkit-backdrop-filter: blur(var(--overlay-blur)) saturate(1.06);
+    backdrop-filter: blur(var(--overlay-blur)) saturate(1.06);
+  }
 }
 .note-editor {
+  position: relative;
+  pointer-events: auto;
   color: inherit;
-  margin: auto;
   border-radius: 18px;
   width: min(92vw, 820px);
   height: min(88dvh, 940px);
-  position: fixed;
-  inset: var(--offset, 0px) 0 calc(100% - var(--offset, 0px) - var(--viewport, 100dvh));
   max-height: var(--viewport, 100dvh);
   max-width: none;
-  box-shadow: 0 0 0 1px var(--edge), 0 8px 24px #0002;
+  box-shadow: 0 0 0 1px var(--edge), 0 18px 50px rgb(0 0 0 / 22%);
   overflow: hidden;
+  opacity: 0;
+  transform: translate3d(0, 14px, 0) scale(0.985);
+  transition: opacity var(--dur-modal-out) var(--ease-exit), transform var(--dur-modal-out) var(--ease-exit);
+  will-change: transform, opacity;
+}
+.dark .note-editor {
+  box-shadow: 0 0 0 1px var(--edge), 0 22px 60px rgb(0 0 0 / 48%);
+}
+.note-modal-root[data-editor-entered="true"][data-phase="open"] .note-editor {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition: opacity var(--dur-modal-in) var(--ease-enter), transform var(--dur-modal-in) var(--ease-enter);
+}
+.note-modal-root[data-phase="closing"] .note-editor {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0) scale(0.985);
+  pointer-events: none;
+  transition: opacity var(--dur-modal-out) var(--ease-exit), transform var(--dur-modal-out) var(--ease-exit);
 }
 .note-editor.wide {
   width: min(94vw, 1080px);
@@ -634,19 +707,32 @@ body:has(.note-editor[open]) {
     font-size: theme("fontSize.base");
   }
 }
-.notes-app dialog.note-editor.expanded {
+.notes-app .note-editor.expanded {
   width: 100%;
   height: var(--viewport, 100dvh);
   border-radius: 0;
   padding: var(--header-inset) env(safe-area-inset-right) var(--footer-inset, env(safe-area-inset-bottom)) env(safe-area-inset-left);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .note-editor[open],
   .purge[open] {
     animation: note-in 0.18s var(--ease-ui);
   }
   .editor-frame [role="status"] > span {
     transition: color 150ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .note-editor,
+  .note-modal-root[data-editor-entered="true"][data-phase="open"] .note-editor,
+  .note-modal-root[data-phase="closing"] .note-editor {
+    transform: none !important;
+    transition: opacity 120ms ease-out !important;
+  }
+  .note-modal-backdrop,
+  .note-modal-root[data-backdrop-entered="true"][data-phase="loading"] .note-modal-backdrop,
+  .note-modal-root[data-backdrop-entered="true"][data-phase="open"] .note-modal-backdrop,
+  .note-modal-root[data-phase="closing"] .note-modal-backdrop {
+    transition: opacity 120ms ease-out !important;
   }
 }
 @keyframes note-in {

@@ -1,11 +1,7 @@
-import { Metadata, Viewport } from "next";
+import { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Calendar",
   description: "View your tasks and events",
-};
-
-export const viewport: Viewport = {
-  themeColor: "#4643B5",
 };
 
 export default function CalendarLayout({

@@ -131,7 +131,7 @@ test("Add New Task, date/tag pickers, edit, and persistence work in mobile sheet
   const createWrite = page.waitForResponse(
     (res) => res.url().includes("/api/todos/addTodo") && res.status() === 200,
   );
-  await button(page, "Save Changes").tap();
+  await button(page, "Create Task").tap();
   await createWrite;
   await expect(dialog).toHaveCount(0);
   await expect(page.getByRole("checkbox", { name: "Created in sheet" })).toBeVisible();
@@ -170,6 +170,7 @@ test("dismissal, focus restoration, reduced motion, short screen, and simulated 
   const dialog = page.locator("dialog.task-sheet-dialog[open]");
   await expect(dialog).toBeVisible();
   await expect(dialog.locator(".task-sheet-panel")).toHaveCSS("animation-name", "none");
+  await expect(dialog.locator(".task-sheet-panel")).toHaveCSS("transform", "none");
 
   // Escape on open tag listbox should close only the listbox, not the sheet
   const tagInput = dialog.getByRole("combobox", { name: "Add a tag" });
@@ -197,7 +198,7 @@ test("dismissal, focus restoration, reduced motion, short screen, and simulated 
   await addBtn.tap();
   await expect(dialog).toBeVisible();
   const closeBtn = button(page, "Close");
-  const saveBtn = button(page, "Save Changes");
+  const saveBtn = button(page, "Create Task");
   await expect(closeBtn).toBeVisible();
   await expect(saveBtn).toBeVisible();
   const closeBox = (await closeBtn.boundingBox())!;

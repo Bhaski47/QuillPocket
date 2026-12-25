@@ -5,7 +5,9 @@ import com.quillpocket.backend.dto.calendar.CalendarResponse;
 import com.quillpocket.backend.entity.Todo;
 import com.quillpocket.backend.enums.TodoStatus;
 import org.springframework.data.domain.Sort;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -16,6 +18,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface TodoJpaRepo extends JpaRepository<Todo, UUID> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM Todo t WHERE t.todoId = :todoId")
+    Optional<Todo> findByIdForUpdate(@Param("todoId") UUID todoId);
 
     @Query("SELECT t FROM Todo t WHERE t.status <> 'REMOVED' AND t.userId = :userId")
     Optional<List<Todo>> getActiveTodoListForUser(@Param("userId") String userId);
