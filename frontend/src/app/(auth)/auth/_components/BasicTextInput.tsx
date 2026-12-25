@@ -21,13 +21,7 @@ export default function BasicTextInput({
 
   return (
     <div
-      onKeyDown={(event) => {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          submit();
-        }
-      }}
-      className={`w-full search-surface px-3 flex items-center justify-between transition-colors ${className ?? ""}`}
+      className={`auth-text-field w-full search-surface px-3 flex items-center justify-between transition-colors ${className ?? ""}`}
     >
       <input
         ref={inputRef}
@@ -38,15 +32,23 @@ export default function BasicTextInput({
         autoComplete={autoComplete}
         value={value}
         onChange={onChange}
-        className="min-w-0 flex-1 bg-transparent text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 font-medium outline-none"
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            submit();
+          }
+        }}
+        className="min-w-0 flex-1 bg-transparent text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-500 dark:placeholder:text-zinc-400 font-medium"
       />
       {isPassword && (
-        <div
+        <button
+          type="button"
+          aria-label={showPassword ? "Hide password" : "Show password"}
           className="cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors"
           onClick={() => setShowPassword((prev) => !prev)}
         >
           {showPassword ? <FaRegEye size={18} /> : <FaRegEyeSlash size={18} />}
-        </div>
+        </button>
       )}
     </div>
   );

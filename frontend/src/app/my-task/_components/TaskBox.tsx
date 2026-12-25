@@ -65,6 +65,7 @@ export default function TaskBox({
   onDragHandlePointerUp,
   onDragHandlePointerCancel,
   autoFocusTitle = false,
+  preparing = false,
 }: {
   taskData: taskBoxProps;
   setTaskData: React.Dispatch<React.SetStateAction<taskBoxProps>>;
@@ -83,10 +84,14 @@ export default function TaskBox({
   onDragHandlePointerUp?: React.PointerEventHandler<HTMLDivElement>;
   onDragHandlePointerCancel?: React.PointerEventHandler<HTMLDivElement>;
   autoFocusTitle?: boolean;
+  preparing?: boolean;
 }) {
   const { prefs } = useGeneral();
   const router = useRouter();
-  const [initialTodo] = useState(taskData);
+  // Capture the actual task at activation, never the idle form's placeholder values.
+  const [snapshot, setSnapshot] = useState(preparing ? null : taskData);
+  if (!preparing && !snapshot) setSnapshot(taskData);
+  const initialTodo = snapshot ?? taskData;
   const setTodoListData = useTodoStore((s) => s.setAllTodos);
   const allTodos = useTodoStore((s) => s.allTodos);
   const storeTags = useTodoStore((s) => s.tags);
@@ -205,7 +210,7 @@ export default function TaskBox({
   };
 
   const todayNoon = getNowDateTime();
-  const defaultEndTime = getNowDateTime().add({ minutes: 30 });
+  const defaultEndTime = todayNoon.add({ minutes: 30 });
 
   const hasChanges =
     initialTodo.title !== taskData.title ||

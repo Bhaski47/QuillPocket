@@ -82,7 +82,7 @@ test("rich text, safe links, checklist, colour, keyboard saves and themes", asyn
   await expect(page.getByRole("dialog")).toHaveAttribute("data-color", "sage");
 });
 
-test("organize, duplicate, archive, search, restore and permanently delete", async ({
+test("organize, duplicate, search, restore and permanently delete", async ({
   page,
 }) => {
   const click = (name: string) => button(page, name).click();
@@ -103,14 +103,14 @@ test("organize, duplicate, archive, search, restore and permanently delete", asy
   await expect(button(page, "Open Original (copy)")).toBeVisible();
   await click("Open Original");
   await expect(body(page).getByText("Two", { exact: true })).toBeVisible();
-  await click("Archive note");
+  await click("Close note");
+  await expect(page.getByRole("dialog", { name: "Note editor" })).toHaveCount(0);
+  const search = page.getByRole("searchbox");
+  await search.fill("does not match either note");
   await expect(button(page, "Open Original")).toHaveCount(0);
-  await click("Archive");
-  await page.getByRole("searchbox").fill("two");
-  await click("Open Original");
-  await click("Restore note");
-  await expect(button(page, "Open Original")).toHaveCount(0);
-  await click("Active");
+  await search.fill("two");
+  await expect(button(page, "Open Original")).toBeVisible();
+  await search.clear();
   await click("Actions for Original");
   await click("Move to trash");
   await page.getByRole("dialog").getByRole("button", { name: "Move to trash" }).click();
@@ -334,9 +334,15 @@ test("editing and reopening a task leaves a similarly named note private and unc
   await page.getByLabel("Title").first().fill("Grocery list");
   await button(page, "Create Task").click();
   await button(page, "Edit Grocery list").click();
-  await page.getByLabel("Title").first().fill("Groceries");
+  const taskDialog = page.locator("dialog.task-sheet-dialog[open]");
+  const title = taskDialog.getByLabel("Title", { exact: true });
+  await expect(title).toHaveValue("Grocery list");
+  // The browser can deliver the previous dialog's close event after reopening.
+  await taskDialog.dispatchEvent("close");
+  await expect(title).toBeVisible();
+  await title.fill("Groceries");
   await button(page, "Save Changes").click();
-  const task = page.getByRole("checkbox", { name: "Groceries", exact: true });
+  const task = page.getByRole("checkbox", { name: /^Mark Groceries as (incomplete|complete)$/ });
   let update = page.waitForResponse((r) =>
     r.url().endsWith("/api/todos/updateTodo"),
   );
@@ -558,4 +564,31 @@ test("tag list sorts by usage and stays readable on phones", async ({ page }) =>
   await page.getByRole("searchbox", { name: "Search tags" }).fill("#work");
   await expect(labels).toHaveCount(1);
   await expect(labels.first()).toHaveText("#work");
+});
+
+test("keeps the same editor mounted through its exit", async ({ page }) => {
+  await page.goto("/notes");
+  const create = button(page, "New Note");
+  await create.click();
+  const editor = page.getByRole("dialog", { name: "Note editor" });
+  await expect(editor).toBeVisible();
+
+  // Observe the closing phase even if it completes between Playwright polls.
+  await page.evaluate(() => {
+    const root = document.querySelector(".note-modal-root")!;
+    const original = root.querySelector(".note-editor");
+    const observer = new MutationObserver(() => {
+      if (root.getAttribute("data-phase") !== "closing") return;
+      document.documentElement.dataset.noteEditorRetained =
+        String(root.querySelector(".note-editor") === original);
+      observer.disconnect();
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ["data-phase"] });
+  });
+  await button(page, "Close note").click();
+  await expect(page.locator("html")).toHaveAttribute("data-note-editor-retained", "true");
+  await expect(editor).toHaveCount(0);
+  await expect(create).toBeFocused();
+  await create.click();
+  await expect(editor).toBeVisible();
 });

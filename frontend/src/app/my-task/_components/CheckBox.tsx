@@ -3,7 +3,7 @@ import { useGeneral } from "@/provider/GeneralProvider";
 import TaskBox from "./TaskBox";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { LuListChecks, LuTag } from "react-icons/lu";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { allTodos, taskBoxProps, userDetails } from "@/types";
 import TodoList from "./TodoList";
 import { getAllTags } from "@/actions/getAllTags";
@@ -12,8 +12,13 @@ import { useTodoStore } from "@/store/useTodoStore";
 import { TodoStatus } from "@/enum/TodoStatus";
 import { MOTION_DURATION, MOTION_EASE } from "@/constants/motion";
 
-const CLOSE_FALLBACK_MS = 320;
-const REDUCED_CLOSE_MS = 140;
+const TASK_PANEL_MS = 350;
+const REDUCED_TASK_PANEL_MS = 120;
+const EXIT_FALLBACK_MARGIN_MS = 100;
+const taskPanelTiming = {
+  "--task-panel-duration": `${TASK_PANEL_MS}ms`,
+  "--task-panel-reduced-duration": `${REDUCED_TASK_PANEL_MS}ms`,
+} as CSSProperties;
 
 export default function CheckBox({
   userDetails,
@@ -93,6 +98,21 @@ export default function CheckBox({
   const closingTaskRef = useRef<taskBoxProps>({});
   const activeModalData = useModal ? taskData : closingTask;
 
+  // Mount the expensive date controls in the closed native dialog when idle.
+  // Consume the prepared form once. Closing unmounts it and drops all draft state.
+  const [prepared, setPrepared] = useState(false);
+  if (useModal && prepared) setPrepared(false);
+  useEffect(() => {
+    if (useModal) return;
+    const prepare = () => startTransition(() => setPrepared(true));
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(prepare);
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(prepare, 150);
+    return () => window.clearTimeout(id);
+  }, [useModal]);
+
   const prevOpenRef = useRef(false);
   const requestCloseRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -129,7 +149,7 @@ export default function CheckBox({
     openerRef.current = null;
     if (!target) return;
     requestAnimationFrame(() => {
-      if (target.isConnected) {
+      if (target.isConnected && Object.keys(useTodoStore.getState().currentTodo).length === 0) {
         target.focus({ preventScroll: true });
       }
     });
@@ -174,19 +194,17 @@ export default function CheckBox({
     setClosingTask(closingTaskRef.current);
     isClosingRef.current = true;
     dialog.removeAttribute("data-swiping");
-    if (panelRef.current) {
-      panelRef.current.style.transform = "";
-      void panelRef.current.offsetHeight;
-    }
+    if (panelRef.current) panelRef.current.style.transform = "";
     if (backdropRef.current) backdropRef.current.style.opacity = "";
+    dialog.removeAttribute("data-motion-settled");
     dialog.setAttribute("data-phase", "closing");
 
     const waitMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? REDUCED_CLOSE_MS
-      : CLOSE_FALLBACK_MS;
+      ? REDUCED_TASK_PANEL_MS
+      : TASK_PANEL_MS;
 
     // Fallback safety timer in case transitionend doesn't fire (e.g. background tab).
-    closeTimerRef.current = window.setTimeout(finalizeClose, waitMs);
+    closeTimerRef.current = window.setTimeout(finalizeClose, waitMs + EXIT_FALLBACK_MARGIN_MS);
   }, [cancelPendingFrames, finalizeClose, restoreFocus, setTaskData]);
 
   const requestClose = useCallback(() => {
@@ -280,7 +298,9 @@ export default function CheckBox({
         clearViewportVars();
         return;
       }
-      if (!viewport || viewport.scale !== 1) return;
+      // Keyboard dismissal can resize and pan Safari mid-exit. Keep the
+      // slide anchored to its starting bounds until the dialog closes.
+      if (isClosingRef.current || !viewport || viewport.scale !== 1) return;
       const height = Math.round(viewport.height);
       dialog.style.setProperty("--task-sheet-vh", `${height}px`);
       dialog.style.setProperty("--task-sheet-top", `${Math.round(viewport.offsetTop)}px`);
@@ -297,10 +317,10 @@ export default function CheckBox({
     fit();
 
     if (!dialog.open) {
+      dialog.removeAttribute("data-motion-settled");
       dialog.setAttribute("data-phase", "opening");
       dialog.showModal();
-      // Force initial layout commit at translate3d(0, 100%, 0) before transitioning to 0.
-      if (panelRef.current) void panelRef.current.offsetHeight;
+      // Give the browser a frame at the starting transform before retargeting.
       openRafRef.current = requestAnimationFrame(() => {
         openRafRef.current = null;
         openRaf2Ref.current = requestAnimationFrame(() => {
@@ -436,7 +456,8 @@ export default function CheckBox({
     if (!drag.active) return;
 
     const dy = e.clientY - drag.startY;
-    const shouldDismiss = dy > Math.min(140, drag.panelHeight * 0.3) || drag.velocityY > 0.5;
+    const shouldDismiss = e.type !== "pointercancel" &&
+      (dy > Math.min(140, drag.panelHeight * 0.3) || drag.velocityY > 0.5);
 
     dialog.removeAttribute("data-swiping");
     if (backdropRef.current) backdropRef.current.style.opacity = "";
@@ -531,73 +552,79 @@ export default function CheckBox({
   };
 
   const activeModalMode: "new" | "edit" = activeModalData.mode === "new" ? "new" : "edit";
-  const activeModalKey = activeModalData.todoId ?? activeModalData.mode ?? "closed";
+
+
+  // Editor keystrokes and dialog phases must not remeasure the list's layout animations.
+  const taskList = useMemo(() => (
+    <div
+      ref={listRef}
+      className="ui-panel relative mt-4 w-full max-w-5xl min-w-0 divide-y divide-[var(--ui-line)] overflow-hidden min-[1800px]:col-start-1 min-[1800px]:row-start-2"
+    >
+      <AnimatePresence initial={false} mode="popLayout">
+        {displayedTodos.length > 0 ? (
+          displayedTodos.map((item: taskBoxProps, index: number) => {
+            return (
+              <motion.div
+                key={item.todoId ?? index}
+                layout={reduced ? false : "position"}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0, pointerEvents: "none" }}
+                transition={{ duration: 0.14, ease, layout: { duration: 0.2, ease } }}
+              >
+                <TodoList taskData={item} setTaskData={setTaskData} />
+              </motion.div>
+            );
+          })
+        ) : (
+          <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="empty-state">
+            {selectedTag ? <LuTag size={24} /> : <LuListChecks size={24} />}
+            <h2>
+              {searchQuery
+                ? "No matching tasks"
+                : selectedTag
+                ? `No tasks with tag #${selectedTag}`
+                : statusFilter === "COMPLETED"
+                ? "No completed tasks"
+                : statusFilter === "ACTIVE"
+                ? "No pending tasks"
+                : "No tasks yet"}
+            </h2>
+            <p>
+              {searchQuery
+                ? "Try another search or clear your filters."
+                : selectedTag
+                ? "No tasks match the active tag filter."
+                : statusFilter === "COMPLETED"
+                ? "Tasks marked as completed will appear here."
+                : statusFilter === "ACTIVE"
+                ? "You are all caught up! Add a new task above."
+                : "Choose Add New Task to get started."}
+            </p>
+            {selectedTag && (
+              <button
+                type="button"
+                onClick={() => setSelectedTag(null)}
+                className="mt-2 px-3 py-1 text-sm font-semibold rounded-lg bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white hover:opacity-90 transition-opacity cursor-pointer"
+              >
+                Clear Tag Filter
+              </button>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  ), [displayedTodos, ease, reduced, searchQuery, selectedTag, setSelectedTag, setTaskData, statusFilter]);
 
   return (
     <>
-      <div
-        ref={listRef}
-        className="ui-panel relative mt-4 w-full max-w-5xl min-w-0 divide-y divide-[var(--ui-line)] overflow-hidden min-[1800px]:col-start-1 min-[1800px]:row-start-2"
-      >
-        <AnimatePresence initial={false} mode="popLayout">
-          {displayedTodos.length > 0 ? (
-            displayedTodos.map((item: taskBoxProps, index: number) => {
-              return (
-                <motion.div
-                  key={item.todoId ?? index}
-                  layout={reduced ? false : "position"}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0, pointerEvents: "none" }}
-                  transition={{ duration: 0.14, ease, layout: { duration: 0.2, ease } }}
-                >
-                  <TodoList taskData={item} setTaskData={setTaskData} />
-                </motion.div>
-              );
-            })
-          ) : (
-            <motion.div key="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }} className="empty-state">
-              {selectedTag ? <LuTag size={24} /> : <LuListChecks size={24} />}
-              <h2>
-                {searchQuery
-                  ? "No matching tasks"
-                  : selectedTag
-                  ? `No tasks with tag #${selectedTag}`
-                  : statusFilter === "COMPLETED"
-                  ? "No completed tasks"
-                  : statusFilter === "ACTIVE"
-                  ? "No pending tasks"
-                  : "No tasks yet"}
-              </h2>
-              <p>
-                {searchQuery
-                  ? "Try another search or clear your filters."
-                  : selectedTag
-                  ? "No tasks match the active tag filter."
-                  : statusFilter === "COMPLETED"
-                  ? "Tasks marked as completed will appear here."
-                  : statusFilter === "ACTIVE"
-                  ? "You are all caught up! Add a new task above."
-                  : "Choose Add New Task to get started."}
-              </p>
-              {selectedTag && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedTag(null)}
-                  className="mt-2 px-3 py-1 text-sm font-semibold rounded-lg bg-light-buttonPrimary dark:bg-dark-buttonPrimary text-white hover:opacity-90 transition-opacity cursor-pointer"
-                >
-                  Clear Tag Filter
-                </button>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
+      {taskList}
 
       {/* Adaptive floating modal: static top-layer dialog containing separate
           backdrop, positioning wrapper, and independently animated sheet. */}
       <dialog
         ref={dialogRef}
+        style={taskPanelTiming}
         aria-label={activeModalMode === "new" ? "Add new task" : "Task editor"}
         className="task-sheet-dialog"
         onKeyDownCapture={(e) => {
@@ -621,7 +648,9 @@ export default function CheckBox({
           }
           requestClose();
         }}
-        onClose={() => {
+        onClose={(event) => {
+          // A native close event may arrive after this dialog has reopened.
+          if (event.currentTarget.open) return;
           if (Object.keys(useTodoStore.getState().currentTodo).length > 0 && !isClosingRef.current) {
             dirtyRef.current = false;
             setTaskData({});
@@ -637,21 +666,25 @@ export default function CheckBox({
           onClick={requestClose}
         />
         <div className="task-sheet-positioner">
-          {Object.keys(activeModalData).length > 0 && (
+          {(prepared || Object.keys(activeModalData).length > 0) && (
             <section
               ref={panelRef}
               aria-label="Task editor"
               tabIndex={-1}
               onTransitionEnd={(e) => {
-                if (e.target !== panelRef.current || !isClosingRef.current) return;
-                if (e.propertyName === "transform" || e.propertyName === "opacity") {
+                if (e.target !== panelRef.current) return;
+                const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                if (e.propertyName !== (reduced ? "opacity" : "transform")) return;
+                if (isClosingRef.current) {
                   finalizeClose();
+                } else if (dialogRef.current?.getAttribute("data-phase") === "open") {
+                  dialogRef.current.setAttribute("data-motion-settled", "");
                 }
               }}
               className="task-sheet-panel flex min-h-0 flex-col overflow-hidden rounded-t-2xl border-t border-[var(--ui-line)] bg-[var(--ui-surface)] text-light-textPrimary outline-none dark:text-dark-textPrimary"
             >
               <TaskBox
-                key={activeModalKey}
+                preparing={prepared}
                 taskData={activeModalData}
                 setTaskData={wrappedSetTaskData}
                 mode={activeModalMode}

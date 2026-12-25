@@ -24,6 +24,16 @@
   outline-offset: 2px;
 }
 
+.auth-text-field > input:focus-visible {
+  outline: none;
+}
+@media (forced-colors: active) {
+  .auth-text-field:focus-within {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+}
+
 :root {
   --ui-surface: theme("colors.white");
   --ui-line: theme("colors.light.borderPrimary");
@@ -56,6 +66,14 @@
   --field-bg: var(--ui-surface);
   --field-text: theme("colors.zinc.900");
   background-color: var(--field-bg);
+}
+
+@media (max-width: 767px) {
+  .auth-panel.login-panel {
+    position: relative;
+    top: var(--login-top, 0px);
+    height: var(--login-height, 100%);
+  }
 }
 
 .dark .auth-panel {
@@ -94,6 +112,14 @@ button,
 
 .rbc-allday-cell {
   display: none !important;
+}
+
+/* The desktop time gutter and seven day columns share the grid evenly.
+   Reserve the header gutter before the calendar measures it on mount. */
+@media (width > 900px) {
+  .rbc-calendar .rbc-time-header-gutter {
+    width: 12.5%;
+  }
 }
 
 /* Scroll the week as one unit so the column headings stay aligned. */
@@ -522,13 +548,12 @@ td.rdtYear:hover {
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-press: 120ms;
   --dur-backdrop-in: 220ms;
-  --dur-backdrop-out: 180ms;
   --dur-modal-in: 280ms;
   --dur-modal-out: 190ms;
-  --dur-sheet-in: 320ms;
-  --dur-sheet-out: 250ms;
+  --dur-backdrop-out: 180ms;
   --dur-sidebar-in: 280ms;
-  --dur-sidebar-out: 220ms;
+  --dur-mobile-sidebar: 350ms;
+  --dur-sidebar-layout: 170ms;
   --dur-task-in: 280ms;
   --dur-task-out: 200ms;
   --overlay-scrim: rgb(15 16 28 / 32%);
@@ -724,10 +749,10 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
 }
 @media (width < 640px) and (prefers-reduced-motion: no-preference) {
   .app-sidebar {
-    transition: transform var(--dur-sidebar-in) var(--ease-drawer), visibility 0s, box-shadow var(--dur-sidebar-in) var(--ease-drawer);
+    transition: transform var(--dur-mobile-sidebar) var(--ease-drawer), visibility 0s;
   }
   .app-sidebar[data-open="false"] {
-    transition: transform var(--dur-sidebar-out) var(--ease-exit), visibility 0s linear var(--dur-sidebar-out), box-shadow var(--dur-sidebar-out) var(--ease-exit);
+    transition: transform var(--dur-mobile-sidebar) var(--ease-exit), visibility 0s linear var(--dur-mobile-sidebar);
   }
   .app-sidebar-backdrop {
     transition: opacity var(--dur-backdrop-in) var(--ease-enter), visibility 0s;
@@ -755,11 +780,10 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
   .app-sidebar {
     width: var(--sidebar-width, 15%);
     padding-inline: max(clamp(6px, 1vw, 20px), env(safe-area-inset-left)) clamp(6px, 1vw, 20px);
-    transition: width var(--dur-sidebar-in) var(--ease-drawer), padding var(--dur-sidebar-in) var(--ease-drawer);
+    transition: width var(--dur-sidebar-layout) var(--ease-enter);
   }
   .app-sidebar[data-collapsed="true"] {
     padding-inline: max(12px, env(safe-area-inset-left)) 12px;
-    transition: width var(--dur-sidebar-out) var(--ease-drawer), padding var(--dur-sidebar-out) var(--ease-drawer);
   }
   .app-sidebar-brand {
     min-height: 40px;
@@ -769,11 +793,7 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
   .app-workspace,
   main.sm\:ml-\[15\%\] {
     margin-left: var(--sidebar-width, 15%);
-    transition: margin-left var(--dur-sidebar-in) var(--ease-drawer);
-  }
-  html:has(.app-sidebar[data-collapsed="true"]) .app-workspace,
-  html:has(.app-sidebar[data-collapsed="true"]) main.sm\:ml-\[15\%\] {
-    transition: margin-left var(--dur-sidebar-out) var(--ease-drawer);
+    transition: margin-left var(--dur-sidebar-layout) var(--ease-enter);
   }
   .app-sidebar .sidebar-label,
   .app-sidebar .app-brand > span {
@@ -939,6 +959,11 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
   pointer-events: none;
   border-radius: 9px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .segment-indicator {
+    transition: transform 180ms var(--ease-enter);
+  }
+}
 .segment-indicator, .tag-filters button[aria-pressed="true"] {
   background: var(--segment-fill);
   box-shadow: var(--segment-shadow);
@@ -985,7 +1010,7 @@ body:has(#nprogress) .route-progress { visibility: hidden; }
 }
 .segments button, .notes-app .segments button {
   color: var(--segment-muted);
-  transition: color 330ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: color 150ms var(--ease-enter);
 }
 .segments button[aria-pressed="true"], .tag-filters button[aria-pressed="true"] {
   color: var(--segment-text);
@@ -1140,6 +1165,9 @@ dialog.task-sheet-dialog::backdrop {
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .task-sheet-backdrop {
     background: var(--overlay-scrim);
+  }
+  /* Blur the settled backdrop without running a full-screen filter during sheet motion. */
+  dialog.task-sheet-dialog[data-motion-settled]:not([data-swiping="true"]) .task-sheet-backdrop {
     -webkit-backdrop-filter: blur(var(--overlay-blur));
     backdrop-filter: blur(var(--overlay-blur));
   }
@@ -1170,7 +1198,7 @@ dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-backdrop {
   max-height: min(90%, calc(100% - max(12px, var(--safe-top))));
   transform: translate3d(0, 100%, 0);
   opacity: 1;
-  transition: transform var(--dur-sheet-out) var(--ease-exit);
+  transition: transform var(--task-panel-duration) cubic-bezier(0.25, 0.55, 0.45, 1);
   will-change: transform;
   box-shadow: 0 -10px 40px rgb(0 0 0 / 16%), 0 20px 60px rgb(0 0 0 / 22%);
 }
@@ -1179,7 +1207,7 @@ dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-backdrop {
 }
 dialog.task-sheet-dialog[data-phase="open"] .task-sheet-panel {
   transform: translate3d(0, 0, 0);
-  transition: transform var(--dur-sheet-in) var(--ease-drawer);
+  transition: transform var(--task-panel-duration) cubic-bezier(0.2, 0.65, 0.35, 1);
 }
 dialog.task-sheet-dialog[data-phase="closing"] {
   pointer-events: none;
@@ -1187,7 +1215,7 @@ dialog.task-sheet-dialog[data-phase="closing"] {
 dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-panel {
   transform: translate3d(0, 100%, 0);
   pointer-events: none;
-  transition: transform var(--dur-sheet-out) cubic-bezier(0.4, 0, 1, 1);
+  transition: transform var(--task-panel-duration) cubic-bezier(0.25, 0.55, 0.45, 1);
 }
 dialog.task-sheet-dialog[data-swiping="true"] .task-sheet-panel,
 dialog.task-sheet-dialog[data-swiping="true"] .task-sheet-backdrop {
@@ -1222,18 +1250,18 @@ dialog.task-sheet-dialog[data-swiping="true"] .task-sheet-backdrop {
     border: 1px solid var(--ui-line);
     opacity: 0;
     transform: translate3d(0, 20px, 0) scale(0.975);
-    transition: transform var(--dur-modal-out) var(--ease-exit), opacity var(--dur-modal-out) var(--ease-exit);
+    transition: transform var(--task-panel-duration) cubic-bezier(0.25, 0.55, 0.45, 1), opacity var(--task-panel-duration) var(--ease-exit);
     will-change: transform, opacity;
   }
   dialog.task-sheet-dialog[data-phase="open"] .task-sheet-panel {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    transition: transform var(--dur-modal-in) var(--ease-enter), opacity var(--dur-modal-in) var(--ease-enter);
+    transition: transform var(--task-panel-duration) var(--ease-enter), opacity var(--task-panel-duration) var(--ease-enter);
   }
   dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-panel {
     opacity: 0;
     transform: translate3d(0, 16px, 0) scale(0.975);
-    transition: transform var(--dur-modal-out) cubic-bezier(0.4, 0, 1, 1), opacity var(--dur-modal-out) cubic-bezier(0.4, 0, 1, 1);
+    transition: transform var(--task-panel-duration) cubic-bezier(0.25, 0.55, 0.45, 1), opacity var(--task-panel-duration) var(--ease-exit);
   }
 }
 /* Lock background page scrolling while the task modal dialog is open, without
@@ -1264,7 +1292,7 @@ html:has(dialog.task-sheet-dialog[open]) body {
   dialog.task-sheet-dialog[data-phase="open"] .task-sheet-panel,
   dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-panel {
     transform: none !important;
-    transition: opacity 120ms ease-out !important;
+    transition: opacity var(--task-panel-reduced-duration) ease-out !important;
   }
   dialog.task-sheet-dialog[data-phase="opening"] .task-sheet-panel,
   dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-panel {
@@ -1273,7 +1301,7 @@ html:has(dialog.task-sheet-dialog[open]) body {
   .task-sheet-backdrop,
   dialog.task-sheet-dialog[data-phase="open"] .task-sheet-backdrop,
   dialog.task-sheet-dialog[data-phase="closing"] .task-sheet-backdrop {
-    transition: opacity 120ms ease-out !important;
+    transition: opacity var(--task-panel-reduced-duration) ease-out !important;
   }
 }
 
@@ -1291,6 +1319,11 @@ html:has(dialog.task-sheet-dialog[open]) body {
   @keyframes skeleton-pulse {
     50% { opacity: 0.65; }
   }
+}
+
+/* Keep top toasts below the status bar in standalone mode. */
+.app-toast[data-placement^="top"] {
+  margin-top: var(--safe-top);
 }
 
 /* Toast portals inherit the active theme from the document. */

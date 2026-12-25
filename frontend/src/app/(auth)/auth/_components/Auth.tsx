@@ -1,6 +1,6 @@
 "use client";
 import ForgotPassword from "@/app/(auth)/auth/_components/ForgetPassword";
-import { Button } from "@heroui/react";
+import { Button, getToastQueue } from "@heroui/react";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import NProgress from "nprogress";
@@ -8,6 +8,7 @@ import { isValidEmail } from "@/utils/validation";
 import BasicTextInput from "./BasicTextInput";
 import { toast } from "@/utils/toast";
 import Logo from "@/components/Logo";
+import { clearAuthNotice, rememberAuthNotice } from "@/utils/authNotice";
 
 export default function Auth({ signup = false }: { signup?: boolean }) {
   const [switchAuth, setSwitchAuth] = useState(!signup);
@@ -21,27 +22,86 @@ export default function Auth({ signup = false }: { signup?: boolean }) {
   const [forgotPassword, setForgotPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const loginPanel = React.useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const panel = loginPanel.current;
+    const viewport = window.visualViewport;
+    if (!panel || !viewport || !switchAuth || forgotPassword) return;
+
+    // Safari can pan and shrink the visible area while leaving svh unchanged.
+    let frame = 0;
+    const reset = () => {
+      panel.style.removeProperty("--login-height");
+      panel.style.removeProperty("--login-top");
+    };
+    const fit = () => {
+      const field = document.activeElement;
+      if (window.innerWidth >= 768 || viewport.scale !== 1 ||
+          window.innerHeight - viewport.height < 100) {
+        reset();
+        return;
+      }
+      panel.style.setProperty("--login-height", Math.round(viewport.height) + "px");
+      panel.style.setProperty("--login-top", Math.round(viewport.offsetTop) + "px");
+      // Scroll only the form, leaving the browser's own viewport pan alone.
+      const row = field?.closest(".auth-text-field");
+      if (row && panel.contains(row)) {
+        const bounds = row.getBoundingClientRect();
+        const top = bounds.top - panel.getBoundingClientRect().top;
+        const room = Math.max(0, viewport.height - bounds.height);
+        panel.scrollTop += top - Math.round(room / 2);
+      }
+    };
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    };
+    panel.addEventListener("focusin", schedule);
+    fit();
+    viewport.addEventListener("resize", schedule);
+    viewport.addEventListener("scroll", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      panel.removeEventListener("focusin", schedule);
+      viewport.removeEventListener("resize", schedule);
+      viewport.removeEventListener("scroll", schedule);
+      reset();
+    };
+  }, [switchAuth, forgotPassword]);
+
+  const submitting = React.useRef(false);
+  const failureToast = React.useRef<string | null>(null);
+
+  function showFailure(title: string, message: string, inlineMessage = message) {
+    setError(inlineMessage);
+    const previous = getToastQueue().visibleToasts.find(({ key }) => key === failureToast.current);
+    if (previous?.content.title === title && previous.content.description === message) return;
+    if (previous) toast.close(previous.key);
+    failureToast.current = toast.error(title, message);
+  }
+
   async function handleSubmit(e?: React.FormEvent) {
     if (e && typeof e.preventDefault === "function") {
       e.preventDefault();
     }
-    if (isLoading) return;
+    if (submitting.current) return;
+    clearAuthNotice();
     setError(null);
 
     const currentUserName = (userNameRef.current?.value ?? userName).trim();
     const currentPassword = passwordRef.current?.value ?? password;
 
     if (!currentUserName || currentUserName.length <= 0) {
-      setError("Invalid Username");
-      toast.error("Invalid Username", "Please enter your username");
+      showFailure("Invalid Username", "Please enter your username", "Invalid Username");
       return;
     }
     if (!currentPassword || currentPassword.length <= 0) {
-      setError("Invalid Password");
-      toast.error("Invalid Password", "Please enter your password");
+      showFailure("Invalid Password", "Please enter your password", "Invalid Password");
       return;
     }
 
+    submitting.current = true;
     setIsLoading(true);
     NProgress.start();
     try {
@@ -68,15 +128,23 @@ export default function Auth({ signup = false }: { signup?: boolean }) {
           password: currentPassword,
         });
       }
+      if (switchAuth) rememberAuthNotice("login");
       window.location.replace("/");
     } catch (err) {
-      const message =
-        (axios.isAxiosError(err) && err.response?.data?.message) ||
-        (err instanceof Error && err.message) ||
-        "Something went wrong. Please try again.";
-      setError(message);
-      toast.error(switchAuth ? "Login Failed" : "Sign Up Failed", message);
+      const response = axios.isAxiosError(err) ? err.response : undefined;
+      if (switchAuth) {
+        if (response?.status === 401 || response?.status === 403) {
+          showFailure("Login failed", "Incorrect username or password.");
+        } else if (axios.isAxiosError(err) && !response) {
+          showFailure("Connection failed", "Check your internet connection and try again.");
+        } else {
+          showFailure("Login failed", "Something went wrong. Please try again.");
+        }
+      } else {
+        showFailure("Sign Up Failed", response?.data?.message || "Something went wrong. Please try again.");
+      }
     } finally {
+      submitting.current = false;
       setIsLoading(false);
       NProgress.done();
     }
@@ -145,7 +213,7 @@ export default function Auth({ signup = false }: { signup?: boolean }) {
   return (
     <>
       {switchAuth ? (
-        <div className="flex-1 auth-panel flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
+        <div ref={loginPanel} className="flex-1 auth-panel login-panel flex flex-col items-center sm:w-[35dvw] text-zinc-900 dark:text-zinc-100 h-full overflow-y-auto">
           <main className="w-3/4 sm:w-[80%] max-md:my-auto max-md:max-w-sm max-md:shrink-0 max-md:py-8">
             <div className="md:pt-[25%]">
               <Logo variant="full" size={38} />

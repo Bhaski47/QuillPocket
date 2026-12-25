@@ -19,34 +19,34 @@ test("task filters, failed saves, profile privacy and offline logout", async ({ 
   await page.waitForLoadState("networkidle");
   expect(await page.evaluate(() => document.cookie)).not.toContain("token=");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
-  const task = (name: string) => page.getByRole("checkbox", { name, exact: true });
-  const save = async () => {
-    // HeroUI can change the button's accessible name while the spinner is
-    // visible. Wait for the write before reloading or switching panels.
-    const write = page.waitForResponse(response =>
-      /\/api\/(user\/updateUserDetails|todos\/addTodo)$/.test(response.url()) &&
-      ["PUT", "POST"].includes(response.request().method()));
-    await button("Save Changes").click();
-    expect((await write).ok()).toBeTruthy();
-    await expect(button("Save Changes")).toBeHidden();
+  const task = (name: "First" | "Second") => page.getByRole("checkbox", { name: new RegExp(`^Mark ${name} as (incomplete|complete)$`) });
+  const save = async (action = "Save Changes") => {
+    const [write] = await Promise.all([
+      page.waitForResponse(response =>
+        /\/api\/(user\/updateUserDetails|todos\/addTodo)$/.test(response.url()) &&
+        ["PUT", "POST"].includes(response.request().method())),
+      button(action).click(),
+    ]);
+    expect(write.ok()).toBeTruthy();
+    if (action === "Create Task") {
+      await expect(page.getByRole("region", { name: "Task editor" })).toHaveCount(0);
+    }
   };
   const add = async (title: string) => {
     await page.getByText("Add New Task", { exact: true }).click();
     await page.getByLabel("Title").first().fill(title);
-    await save();
+    await save("Create Task");
   };
   await add("First");
   await page.route("**/api/todos/updateTodo", (route) => route.fulfill({ status: 503 }), { times: 1 });
   await task("First").click();
   await expect(page.getByText("Update failed", { exact: true }).first()).toBeVisible();
   await expect(task("First")).not.toBeChecked();
-  const label = page.locator("label").getByText("First", { exact: true });
-  const strikeWidth = () => label.evaluate(el => parseFloat(getComputedStyle(el, "::before").width));
-  await expect.poll(strikeWidth).toBe(0);
+  const label = page.locator(".task-row").getByText("First", { exact: true });
+  await expect(label).toHaveCSS("text-decoration-line", "none");
   await task("First").click();
   await expect(task("First")).toBeChecked();
-  await expect(label).toHaveCSS("display", "flex");
-  await expect.poll(strikeWidth).toBeGreaterThan(0);
+  await expect(label).toHaveCSS("text-decoration-line", "line-through");
   await page.getByRole("button", { name: /^Pending/ }).click();
   await add("Second");
   await expect(task("Second")).toBeAttached();
@@ -60,7 +60,7 @@ test("task filters, failed saves, profile privacy and offline logout", async ({ 
   await expect(task("First")).toBeChecked();
   await page.reload();
   await expect(task("First")).toBeChecked();
-  await expect.poll(strikeWidth).toBeGreaterThan(0);
+  await expect(label).toHaveCSS("text-decoration-line", "line-through");
 
   await page.getByRole("button", { name: /^Pending/ }).click();
   await button("Edit Second").click();

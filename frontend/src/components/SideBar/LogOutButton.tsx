@@ -16,6 +16,7 @@ import NProgress from "nprogress";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { MdOutlineLogout } from "react-icons/md";
+import { rememberAuthNotice } from "@/utils/authNotice";
 import { toast } from "@/utils/toast";
  
 export default function LogOutButton({ collapsed = false }: { collapsed?: boolean }) {
@@ -36,6 +37,7 @@ export default function LogOutButton({ collapsed = false }: { collapsed?: boolea
       await axios.post("/api/logout");
       clearUserData();
       clearTodoData();
+      rememberAuthNotice("logout");
       window.location.replace("/auth");
     } catch (error) {
       console.error("Logout error:", error);

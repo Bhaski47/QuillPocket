@@ -62,10 +62,9 @@ type EditorModalState =
   | { phase: "closed" }
   | { phase: "loading"; requestId: number; focusTags: boolean }
   | { phase: "open"; requestId: number; note: Note; focusTags: boolean }
-  | { phase: "closing"; requestId: number; note: Note | null; focusTags: boolean };
+  | { phase: "closing"; requestId: number; note: Note | null; focusTags: boolean; reload: boolean };
 
-const NOTE_CLOSE_MS = 200;
-const NOTE_REDUCED_CLOSE_MS = 120;
+const NOTE_CLOSE_FALLBACK_MS = 320;
 type Action =
   "open" | "tags" | "duplicate" | "pin" | "color" | Collection | "PURGE";
 
@@ -248,7 +247,6 @@ export default function Notes({
   const modalRootRef = useRef<HTMLDivElement>(null);
   const editorHandleRef = useRef<NoteEditorHandle>(null);
   const requestIdRef = useRef(0);
-  const closeTimerRef = useRef<number | null>(null);
   const loaded = useRef("");
   const changed = useRef(false);
   const isModalActive = modal.phase !== "closed";
@@ -279,43 +277,50 @@ export default function Notes({
     return () => cancelAnimationFrame(r1);
   }, [modal.phase]);
 
-  const clearCloseTimer = useCallback(() => {
-    if (closeTimerRef.current !== null) {
-      window.clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-  }, []);
-
   const closeModal = useCallback((reloadAfter?: boolean) => {
-    // Idempotent close: never start a second exit or re-trigger while closing/closed.
-    setModal((prev) => {
-      if (prev.phase === "closed" || prev.phase === "closing") return prev;
-      requestIdRef.current += 1;
-      clearCloseTimer();
-      setBusy(false);
-      const shouldReload = Boolean(reloadAfter || changed.current);
-      changed.current = false;
-      const waitMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? NOTE_REDUCED_CLOSE_MS
-        : NOTE_CLOSE_MS;
-      closeTimerRef.current = window.setTimeout(() => {
-        closeTimerRef.current = null;
-        setModal({ phase: "closed" });
-        if (shouldReload) {
-          setPage(0);
-          setRefresh((n) => n + 1);
-        }
-      }, waitMs);
-      return {
-        phase: "closing",
-        requestId: requestIdRef.current,
-        note: prev.phase === "open" ? prev.note : null,
-        focusTags: prev.focusTags,
-      };
-    });
-  }, [clearCloseTimer]);
+    if (modal.phase === "closed" || modal.phase === "closing" ||
+        modal.requestId !== requestIdRef.current) return;
 
-  useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
+    requestIdRef.current += 1;
+    setBusy(false);
+    const reload = Boolean(reloadAfter || changed.current);
+    changed.current = false;
+    setModal({
+      phase: "closing",
+      // Keep the same editor mounted until its exit finishes.
+      requestId: modal.requestId,
+      note: modal.phase === "open" ? modal.note : null,
+      focusTags: modal.focusTags,
+      reload,
+    });
+  }, [modal]);
+
+  useEffect(() => {
+    if (modal.phase !== "closing") return;
+    const node = modalRootRef.current;
+    const layers = node?.querySelectorAll(".note-modal-backdrop, .note-editor");
+    const transitions = Array.from(layers ?? []).flatMap((layer) =>
+      layer.getAnimations().filter((animation) => animation instanceof CSSTransition),
+    );
+
+    let cancelled = false;
+    const finish = () => {
+      if (cancelled) return;
+      cancelled = true;
+      window.clearTimeout(timer);
+      setModal((current) => current === modal ? { phase: "closed" } : current);
+      if (modal.reload) {
+        setPage(0);
+        setRefresh((n) => n + 1);
+      }
+    };
+    const timer = window.setTimeout(finish, NOTE_CLOSE_FALLBACK_MS);
+    void Promise.allSettled(transitions.map((transition) => transition.finished)).then(finish);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [modal]);
 
   // Open a newly moved note when navigated via the "View Note" toast action (/notes?note=<id>).
   const deepLinkHandledRef = useRef(false);
@@ -539,7 +544,6 @@ export default function Notes({
       opener.current =
         document.activeElement?.closest("article")?.querySelector("button") ??
         null;
-      clearCloseTimer();
       const reqId = ++requestIdRef.current;
       const wantTags = action === "tags";
       setBusy(true);
@@ -552,7 +556,7 @@ export default function Notes({
         setModal({ phase: "open", requestId: reqId, note: full, focusTags: wantTags });
       } catch {
         if (requestIdRef.current !== reqId) return;
-        closeModal(false);
+        setModal({ phase: "closing", requestId: reqId, note: null, focusTags: wantTags, reload: false });
         toast.error(
           "Couldn’t update notes",
           "Check your connection or reopen the latest version.",
@@ -638,7 +642,6 @@ export default function Notes({
         disabled={busy || isEditorOpen || opening}
         onCreate={() => {
           switchTo("ACTIVE");
-          clearCloseTimer();
           const reqId = ++requestIdRef.current;
           opener.current = createButton.current;
           setModal({ phase: "open", requestId: reqId, note: newNote(), focusTags: false });

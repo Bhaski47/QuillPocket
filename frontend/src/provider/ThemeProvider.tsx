@@ -2,6 +2,7 @@
 
 import { MotionConfig } from "framer-motion";
 import { ThemeProvider } from "next-themes";
+import AuthNotice from "@/components/AuthNotice";
 import { HeroProvider } from "./HeroProvider";
 
 import NextTopLoader from "nextjs-toploader";
@@ -16,7 +17,10 @@ export function Providers({ children }: { children: React.ReactNode }) {
         disableTransitionOnChange
       >
         <MotionConfig reducedMotion="user">
-          <HeroProvider>{children}</HeroProvider>
+          <HeroProvider>
+            <AuthNotice />
+            {children}
+          </HeroProvider>
         </MotionConfig>
       </ThemeProvider>
     </>

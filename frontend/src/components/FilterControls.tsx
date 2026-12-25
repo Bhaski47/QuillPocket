@@ -1,7 +1,6 @@
 "use client";
 
 import { Dropdown, DropdownItem, DropdownMenu, DropdownTrigger } from "@heroui/react";
-import { motion, useReducedMotion } from "framer-motion";
 import { useRef, type ReactNode } from "react";
 import { LuArrowUpDown, LuChevronDown, LuSearch, LuX } from "react-icons/lu";
 import { overlayContent, overlayOption } from "./OverlayStyles";
@@ -95,15 +94,12 @@ export function FilterGroup({ label, selected, children, compact = false }: {
   children: ReactNode;
   compact?: boolean;
 }) {
-  const reduced = useReducedMotion();
   return (
     <div role="group" aria-label={label} className={compact ? "segments view" : "segments filter-group"}>
-      <motion.span
+      <span
         aria-hidden
         className="segment-indicator"
-        initial={false}
-        animate={{ x: selected * 100 + "%" }}
-        transition={{ type: "tween", duration: reduced ? 0 : 0.33, ease: [0.22, 1, 0.36, 1] }}
+        style={{ transform: `translateX(${selected * 100}%)` }}
       />
       {children}
     </div>

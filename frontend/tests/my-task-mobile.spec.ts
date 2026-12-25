@@ -46,7 +46,7 @@ for (const width of [320, 390] as const) {
     await page.setViewportSize({ width, height: 760 });
     await registerAndSeed(page, 18);
     await page.goto("/my-task");
-    await expect(page.getByRole("checkbox", { name: "Mobile task 1", exact: true })).toBeVisible();
+    await expect(page.getByRole("checkbox", { name: "Mark Mobile task 1 as complete", exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 
     // Verify comfortable tap targets for Add New Task & status filters
@@ -72,9 +72,11 @@ for (const width of [320, 390] as const) {
     await expect(panel).toBeVisible();
 
     // Sheet sits at bottom of viewport and scrollY did not jump
-    const panelBox = (await panel.boundingBox())!;
-    expect(Math.abs(panelBox.y + panelBox.height - 760)).toBeLessThanOrEqual(2);
-    expect(panelBox.y).toBeGreaterThanOrEqual(0);
+    await expect.poll(async () => {
+      const box = (await panel.boundingBox())!;
+      return Math.abs(box.y + box.height - 760);
+    }).toBeLessThanOrEqual(2);
+    expect((await panel.boundingBox())!.y).toBeGreaterThanOrEqual(0);
     expect(await page.evaluate(() => window.scrollY)).toBe(scrolledY);
 
     await button(page, "Close").tap();
@@ -226,7 +228,7 @@ test("dismissal, focus restoration, reduced motion, short screen, and simulated 
   await expect(dialog).toHaveCount(0);
 });
 
-test("wide desktop 1920px keeps inline right editor aligned with tags row and stable list width", async ({
+test("wide desktop keeps task editing centered without moving the task list", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -240,14 +242,118 @@ test("wide desktop 1920px keeps inline right editor aligned with tags row and st
   await button(page, "Edit Mobile task 1").click();
   const editor = page.getByRole("region", { name: "Task editor" });
   await expect(editor).toBeVisible();
-  await expect(page.locator("dialog.task-sheet-dialog")).toHaveCount(0);
+  const dialog = page.locator("dialog.task-sheet-dialog[open]");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "Task editor" })).toBeVisible();
 
   const listAfter = (await listPanel.boundingBox())!;
   expect(Math.abs(listAfter.x - listBefore.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(listAfter.width - listBefore.width)).toBeLessThanOrEqual(1);
 
-  const editorBox = (await editor.boundingBox())!;
-  const tagsAnchorBox = (await page.locator("[data-task-editor-anchor]").boundingBox())!;
-  expect(editorBox.x).toBeGreaterThan(listAfter.x + listAfter.width);
-  expect(Math.abs(editorBox.y - tagsAnchorBox.y)).toBeLessThanOrEqual(2);
+  const panel = dialog.locator(".task-sheet-panel");
+  await expect.poll(async () => {
+    const box = (await panel.boundingBox())!;
+    return Math.abs(box.x + box.width / 2 - 960) + Math.abs(box.y + box.height / 2 - 540);
+  }).toBeLessThanOrEqual(2);
+  await button(page, "Close task editor").click();
+  await expect(dialog).toHaveCount(0);
+  await expect(button(page, "Edit Mobile task 1")).toBeFocused();
+});
+
+for (const width of [390, 1440]) {
+  test(`task panel runs a complete 350ms transition at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await registerAndSeed(page, 1);
+    await page.goto("/my-task");
+    const trigger = button(page, "Add New Task");
+    await trigger.click();
+    const dialog = page.locator("dialog.task-sheet-dialog[open]");
+    const panel = dialog.locator(".task-sheet-panel");
+    await expect(dialog).toHaveAttribute("data-phase", "open");
+    await expect(panel).toHaveCSS("transition-duration", width < 640 ? "0.35s" : "0.35s, 0.35s");
+    await panel.evaluate(async (element) => {
+      await Promise.allSettled(element.getAnimations().map(({ finished }) => finished));
+    });
+
+    await expect(dialog).toHaveAttribute("data-motion-settled", "");
+    // Sample the exit beyond the old 320ms point on the animation timeline.
+    await page.evaluate(() => {
+      const panel = document.querySelector(".task-sheet-panel")!;
+      panel.addEventListener("transitionrun", () => {
+        for (const animation of panel.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 330;
+        }
+        panel.setAttribute("data-exit-sampled", "");
+      }, { once: true });
+    });
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveAttribute("data-exit-sampled", "");
+    await expect(dialog).not.toHaveAttribute("data-motion-settled");
+    const durations = await panel.evaluate((element) =>
+      element.getAnimations().map((animation) => animation.effect?.getComputedTiming().duration),
+    );
+    expect(durations).toContain(350);
+    await panel.evaluate((element) => {
+      for (const animation of element.getAnimations()) animation.play();
+    });
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+}
+
+test("idle task controls stay hidden and start each edit with a clean draft", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await registerAndSeed(page, 2);
+  await page.goto("/my-task");
+  const closed = page.locator("dialog.task-sheet-dialog:not([open]) input[placeholder='Name your task']");
+  const editor = page.getByRole("region", { name: "Task editor" });
+  await expect(closed).toBeAttached();
+  await expect(editor).toHaveCount(0);
+  await expect(closed).not.toBeFocused();
+  await button(page, "Edit Mobile task 1").tap();
+  const title = editor.getByLabel("Title", { exact: true });
+  await expect(title).toHaveValue("Mobile task 1");
+  await button(page, "Close task editor").tap();
+  await expect(closed).toBeAttached();
+  await button(page, "Add New Task").tap();
+  await expect(title).toHaveValue("");
+  await expect(title).toBeFocused();
+  await title.fill("Transient draft");
+  await page.keyboard.press("Escape");
+  await button(page, "Discard").tap();
+  await expect(closed).toBeAttached();
+  await button(page, "Edit Mobile task 2").tap();
+  await expect(title).toHaveValue("Mobile task 2");
+  await page.keyboard.press("Escape");
+  await expect(editor).toHaveCount(0);
+});
+
+test("mobile menu slides for 350ms each way and respects reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await registerAndSeed(page, 0);
+  await page.goto("/my-task");
+  const sidebar = page.locator("#app-sidebar");
+  const open = button(page, "Open sidebar");
+  const close = button(page, "Close sidebar");
+  await sidebar.evaluate((node) => {
+    node.addEventListener("transitionend", (event) => {
+      const transition = event as TransitionEvent;
+      if (transition.target === node && transition.propertyName === "transform") {
+        node.setAttribute("data-last-slide", node.getAttribute("data-open") + "-" + transition.elapsedTime);
+      }
+    });
+  });
+  await open.tap();
+  await expect(sidebar).toHaveAttribute("data-last-slide", "true-0.35");
+  await expect(close).toBeFocused();
+  await close.tap();
+  await expect(sidebar).toHaveAttribute("data-last-slide", "false-0.35");
+  await expect(sidebar).toBeHidden();
+  await expect(open).toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await open.tap();
+  await expect(sidebar).toHaveCSS("transition-property", "opacity, visibility");
+  await page.keyboard.press("Escape");
+  await expect(sidebar).toBeHidden();
 });

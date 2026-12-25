@@ -303,7 +303,15 @@ test("rapid switches leave each indicator aligned with the selected segment", as
         for (const index of [1, 0, (await buttons.count()) - 1]) await buttons.nth(index).tap();
         await expect(buttons.last()).toHaveAttribute("aria-pressed", "true");
         const indicator = group.locator(".segment-indicator");
-        const selectedTint = await page.locator('.app-nav-button[aria-current="page"]').evaluate(el => getComputedStyle(el).backgroundColor);
+        // Resolve the segment's theme token in the same CSS context as the indicator.
+        const selectedTint = await group.evaluate((el) => {
+          const probe = document.createElement("span");
+          probe.style.cssText = "position:absolute; visibility:hidden; background-color:var(--segment-fill)";
+          el.append(probe);
+          const color = getComputedStyle(probe).backgroundColor;
+          probe.remove();
+          return color;
+        });
         expect(selectedTint).not.toBe("rgba(0, 0, 0, 0)");
         await expect(indicator).toHaveCSS("background-color", selectedTint);
         await expect.poll(async () => {

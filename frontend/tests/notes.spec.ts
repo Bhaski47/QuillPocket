@@ -139,8 +139,16 @@ test("private notes, autosave, pinning, retries and deletion", async ({ page, br
   await button("Notes").click();
   await button("Open Ideas").click();
   await button("Remove tag work").click();
-  await button("Save").click();
-  await expect(button("Open Ideas")).toBeVisible();
+  const [tagSave] = await Promise.all([
+    page.waitForResponse((response) =>
+      response.request().method() === "PUT" && response.url().endsWith("/api/notes"),
+    ),
+    button("Save").click(),
+  ]);
+  expect(tagSave.ok()).toBeTruthy();
+  expect(tagSave.request().postDataJSON().tags).not.toContain("work");
+  await expect(page.getByRole("dialog", { name: "Note editor" })).toHaveCount(0);
+  await expect(button("Open Ideas")).not.toContainText("#work");
   await page.reload();
   await expect(button("Open Ideas")).toBeVisible();
   // Detaching a tag only changes the note. It stays in the shared catalog.

@@ -67,11 +67,11 @@ for (const width of [390, 1440]) {
       await title.fill("Draft");
       if (action === "outside") {
         await page.mouse.click(10, 10);
-        await expect(editor).toBeVisible();
-        await editor.getByRole("button", { name: "Close task editor", exact: true }).click();
       } else {
         await editor.getByRole("button", { name: action, exact: true }).click();
       }
+      await expect(editor.getByRole("alert")).toContainText("Discard unsaved changes?");
+      await editor.getByRole("button", { name: "Discard", exact: true }).click();
       await expect(editor).toHaveCount(0);
     }
   });
