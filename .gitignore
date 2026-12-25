@@ -9,4 +9,7 @@ AGENTS.md
 # Java/Spring config
 backend/src/main/resources/application.properties
 backend/src/main/resources/application.yml
+# Markdown files (keep README.md tracked)
+*.md
+!README.md
 
